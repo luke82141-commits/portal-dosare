@@ -26,10 +26,14 @@ import 'rezumat_zilnic_screen.dart';
 import 'widgeturi_screen.dart';
 import '../widgets/meniu_utilitati.dart';
 
-/// Cadrul aplicației: Căutare, Monitorizate, Calendar, Instanțe și Notificări, cu bara de
-/// navigare jos (Figma: „Bară navigare”). La derularea în jos bara se strânge
-/// într-un buton rotund, care o readuce la atingere; la derularea în sus revine
-/// singură. Ultima filă a barei deschide „Utilități”.
+/// Cadrul aplicației: Căutare, Urmărite, Calendar, Legislație și Notificări, cu bara de
+/// navigare jos (Figma: „Bară navigare”). Ultima filă a barei deschide „Utilități”.
+///
+/// Bara nu dispare niciodată, ca utilizatorul să știe mereu unde se află:
+/// - ecranele deschise din file sau din Utilități se deschid într-un navigator
+///   propriu, deasupra barei, așa că bara rămâne și acolo;
+/// - la derularea în jos bara doar se micșorează (rămân iconițele), iar la
+///   derularea în sus își revine.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -42,8 +46,48 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const _filaMonitorizate = 1;
   static const _filaNotificari = 4;
 
-  int _tab = 0;
+  final _tab = ValueNotifier<int>(0);
   bool _baraStransa = false;
+
+  /// Navigatorul din spatele barei: ecranele deschise din file și din
+  /// Utilități ajung aici, deci bara rămâne vizibilă sub ele.
+  final _navigator = GlobalKey<NavigatorState>();
+  late final _observator = _ObservatorEcrane(_laSchimbareEcran);
+
+  /// Este deschis (cel puțin) un ecran peste file.
+  bool _ecranDeschis = false;
+
+  /// Ecranul deschis a pornit din Utilități: fila „Utilități” apare aleasă.
+  bool _dinUtilitati = false;
+
+  void _laSchimbareEcran(Route<dynamic> ruta, {required bool adaugata}) {
+    if (adaugata && (ruta.settings.name?.startsWith(rutaUtilitati) ?? false)) {
+      _dinUtilitati = true;
+    }
+    // Observatorul e chemat chiar în timpul navigării; starea barei se
+    // actualizează după cadrul curent.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final deschis = _navigator.currentState?.canPop() ?? false;
+      setState(() {
+        _ecranDeschis = deschis;
+        if (!deschis) _dinUtilitati = false;
+        // Un ecran nou pornește cu bara întreagă.
+        _baraStransa = false;
+      });
+    });
+  }
+
+  /// Închide ecranele deschise peste file.
+  void _inapoiLaFile() => _navigator.currentState?.popUntil((r) => r.isFirst);
+
+  /// Deschide un ecran deasupra barei, în locul celui deschis acum.
+  void _deschideEcran(Widget ecran) {
+    final navigator = _navigator.currentState;
+    if (navigator == null) return;
+    navigator.popUntil((r) => r.isFirst);
+    navigator.push(MaterialPageRoute(builder: (_) => ecran));
+  }
 
   void _strangeBara(bool strans) {
     if (_baraStransa != strans) setState(() => _baraStransa = strans);
@@ -59,10 +103,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return false;
   }
 
-  void _alegeFila(int i) => setState(() {
-    _tab = i;
-    _baraStransa = false;
-  });
+  void _alegeFila(int i) {
+    _inapoiLaFile();
+    _tab.value = i;
+    setState(() => _baraStransa = false);
+  }
+
+  /// Ecranele filelor, create o singură dată (își păstrează starea).
+  late final List<Widget> _ecraneFile = [
+    CautareScreen(
+      onVeziMonitorizate: () => _alegeFila(_filaMonitorizate),
+      cereriCautare: _cereriCautare,
+    ),
+    const MonitorizateScreen(),
+    const CalendarScreen(),
+    const LegislatieScreen(),
+    const NotificariScreen(),
+  ];
 
   @override
   void initState() {
@@ -70,7 +127,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     MonitorizareService.instance.deschideBiblioteca.addListener(_laNotificare);
     MonitorizareService.instance.deschideRezumat.addListener(_laRezumat);
-    MonitorizareService.instance.deschideMonitorOficial.addListener(_laMonitorOficial);
+    MonitorizareService.instance.deschideMonitorOficial.addListener(
+      _laMonitorOficial,
+    );
     _laNotificare();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _laRezumat();
@@ -121,8 +180,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _ => null,
     };
     if (ecran == null) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ecran));
+    _deschideEcran(ecran);
   }
 
   /// Apăsările lupei rotunde, ascultate de ecranul Căutare.
@@ -131,6 +189,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _cereriCautare.dispose();
+    _tab.dispose();
     _clicuriWidget?.cancel();
     _temporizatorWidgeturi?.cancel();
     BibliotecaService.instance.removeListener(_programeazaWidgeturi);
@@ -140,7 +199,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _laNotificare,
     );
     MonitorizareService.instance.deschideRezumat.removeListener(_laRezumat);
-    MonitorizareService.instance.deschideMonitorOficial.removeListener(_laMonitorOficial);
+    MonitorizareService.instance.deschideMonitorOficial.removeListener(
+      _laMonitorOficial,
+    );
     super.dispose();
   }
 
@@ -190,8 +251,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final semnal = MonitorizareService.instance.deschideRezumat;
     if (!semnal.value || !mounted) return;
     semnal.value = false;
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const RezumatZilnicScreen()));
+    _deschideEcran(const RezumatZilnicScreen());
   }
 
   /// O alertă din Monitorul Oficial deschide ecranul lui.
@@ -199,8 +259,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final semnal = MonitorizareService.instance.deschideMonitorOficial;
     if (!semnal.value || !mounted) return;
     semnal.value = false;
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const MonitorOficialScreen()));
+    _deschideEcran(const MonitorOficialScreen());
   }
 
   void _laNotificare() {
@@ -209,6 +268,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     semnal.value = false;
     if (mounted) _alegeFila(_filaNotificari);
   }
+
+  static const _inaltimeMare = 80.0;
+  static const _inaltimeMica = 56.0;
 
   static const _file = [
     (Icons.search, Icons.search, 'Căutare'),
@@ -233,72 +295,111 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               )
             : Icon(icon);
 
+        final tab = _tab.value;
+        // Pe un ecran deschis din Utilități e aleasă fila „Utilități”.
+        final aleasa = _ecranDeschis && _dinUtilitati ? _file.length : tab;
+        final lupa = _baraStransa && !_ecranDeschis && tab == _filaCautare;
+
         return Scaffold(
           body: NotificationListener<UserScrollNotification>(
             onNotification: _laDerulare,
-            child: IndexedStack(
-              index: _tab,
-              children: [
-                CautareScreen(
-                  onVeziMonitorizate: () => _alegeFila(_filaMonitorizate),
-                  cereriCautare: _cereriCautare,
+            // „Înapoi” (Android) închide întâi ecranul deschis peste file.
+            child: PopScope(
+              canPop: !_ecranDeschis,
+              onPopInvokedWithResult: (closed, _) {
+                if (!closed) _navigator.currentState?.maybePop();
+              },
+              child: Navigator(
+                key: _navigator,
+                observers: [_observator],
+                onGenerateRoute: (_) => MaterialPageRoute(
+                  builder: (_) => ValueListenableBuilder<int>(
+                    valueListenable: _tab,
+                    builder: (_, tab, _) =>
+                        IndexedStack(index: tab, children: _ecraneFile),
+                  ),
                 ),
-                const MonitorizateScreen(),
-                const CalendarScreen(),
-                const LegislatieScreen(),
-                const NotificariScreen(),
-              ],
+              ),
             ),
           ),
-          // Bara strânsă devine butonul rotund din colț, cu fila curentă.
+          // Pe Căutare, cu bara micșorată, lupa rotundă pornește căutarea
+          // (butonul „Caută” al formularului rămâne mai sus, ascuns).
           floatingActionButton: AnimatedScale(
-            scale: _baraStransa ? 1 : 0,
+            scale: lupa ? 1 : 0,
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutBack,
-            // Pe fila Căutare lupa chiar caută (și ascunde tastatura); pe
-            // celelalte readuce bara de navigare.
             child: FloatingActionButton(
-              tooltip: _tab == _filaCautare
-                  ? 'Caută'
-                  : 'Arată bara de navigare',
-              onPressed: !_baraStransa
-                  ? null
-                  : _tab == _filaCautare
-                  ? () => _cereriCautare.value++
-                  : () => _strangeBara(false),
-              child: iconita(_file[_tab].$2, _tab),
+              tooltip: 'Caută',
+              onPressed: lupa ? () => _cereriCautare.value++ : null,
+              child: const Icon(Icons.search),
             ),
           ),
-          bottomNavigationBar: ClipRect(
-            child: AnimatedAlign(
-              alignment: Alignment.topCenter,
-              heightFactor: _baraStransa ? 0 : 1,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              child: NavigationBar(
-                selectedIndex: _tab,
-                labelBehavior:
-                    NavigationDestinationLabelBehavior.onlyShowSelected,
-                onDestinationSelected: (i) => i == _file.length
-                    ? deschideUtilitati(context)
-                    : _alegeFila(i),
-                destinations: [
-                  for (final (i, f) in _file.indexed)
-                    NavigationDestination(
-                      icon: iconita(f.$1, i),
-                      selectedIcon: iconita(f.$2, i),
-                      label: f.$3,
-                    ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.widgets_outlined),
-                    label: 'Utilități',
+          // Micșorată, bara păstrează doar iconițele; nu dispare niciodată.
+          bottomNavigationBar: TweenAnimationBuilder<double>(
+            tween: Tween(end: _baraStransa ? _inaltimeMica : _inaltimeMare),
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            builder: (context, inaltime, _) => NavigationBar(
+              height: inaltime,
+              selectedIndex: aleasa,
+              labelBehavior: _baraStransa
+                  ? NavigationDestinationLabelBehavior.alwaysHide
+                  : NavigationDestinationLabelBehavior.onlyShowSelected,
+              onDestinationSelected: (i) {
+                if (i == _file.length) {
+                  final navigator = _navigator.currentState;
+                  if (navigator != null) {
+                    deschideUtilitati(context, navigator: navigator);
+                  }
+                } else if (i == tab && _ecranDeschis && !_dinUtilitati) {
+                  // Atingerea filei curente închide ecranul deschis din ea.
+                  _inapoiLaFile();
+                } else {
+                  _alegeFila(i);
+                }
+              },
+              destinations: [
+                for (final (i, f) in _file.indexed)
+                  NavigationDestination(
+                    icon: iconita(f.$1, i),
+                    selectedIcon: iconita(f.$2, i),
+                    label: f.$3,
                   ),
-                ],
-              ),
+                const NavigationDestination(
+                  icon: Icon(Icons.widgets_outlined),
+                  selectedIcon: Icon(Icons.widgets),
+                  label: 'Utilități',
+                ),
+              ],
             ),
           ),
         );
       },
     );
+  }
+}
+
+/// Anunță cadrul aplicației când se deschide sau se închide un ecran peste file.
+class _ObservatorEcrane extends NavigatorObserver {
+  final void Function(Route<dynamic> ruta, {required bool adaugata})
+  laSchimbare;
+
+  _ObservatorEcrane(this.laSchimbare);
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      laSchimbare(route, adaugata: true);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      laSchimbare(route, adaugata: false);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      laSchimbare(route, adaugata: false);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (newRoute != null) laSchimbare(newRoute, adaugata: true);
   }
 }

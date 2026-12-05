@@ -18,7 +18,7 @@ void main() {
   });
 
   testWidgets(
-    'La derulare în jos bara se strânge în buton, iar butonul o readuce',
+    'La derulare în jos bara doar se micșorează, iar în sus își revine',
     (tester) async {
       tester.view.physicalSize = const Size(1080, 2000);
       tester.view.devicePixelRatio = 3;
@@ -26,7 +26,7 @@ void main() {
 
       await tester.pumpWidget(const LegalManagementApp());
       await tester.pumpAndSettle();
-      expect(_inaltimeBara(tester), greaterThan(0));
+      final mare = _inaltimeBara(tester);
       expect(_barVizibila(tester), isTrue);
 
       // Legislația are o listă lungă de coduri.
@@ -34,19 +34,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
       await tester.pumpAndSettle();
-      expect(_barVizibila(tester), isFalse);
-
-      await tester.tap(find.byTooltip('Arată bara de navigare'));
-      await tester.pumpAndSettle();
       expect(_barVizibila(tester), isTrue);
+      expect(_inaltimeBara(tester), lessThan(mare));
 
-      // Și derularea în sus o aduce înapoi.
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
-      await tester.pumpAndSettle();
-      expect(_barVizibila(tester), isFalse);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 200));
       await tester.pumpAndSettle();
-      expect(_barVizibila(tester), isTrue);
+      expect(_inaltimeBara(tester), mare);
     },
   );
 
@@ -65,7 +58,7 @@ void main() {
       );
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
       await tester.pumpAndSettle();
-      expect(_barVizibila(tester), isFalse);
+      expect(_barVizibila(tester), isTrue);
 
       await tester.tap(find.byTooltip('Caută'));
       await tester.pump();
@@ -97,6 +90,43 @@ void main() {
     await tester.tap(find.text('Părți urmărite'));
     await tester.pumpAndSettle();
     expect(find.text('Nicio parte urmărită'), findsOneWidget);
+
+    // Bara rămâne pe ecranul deschis, cu „Utilități” aleasă.
+    expect(_barVizibila(tester), isTrue);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      5,
+    );
+
+    // O filă din bară închide ecranul și duce la ea.
+    await tester.tap(find.byIcon(Icons.calendar_month_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Nicio parte urmărită'), findsNothing);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      2,
+    );
+  });
+
+  testWidgets('Înapoi închide ecranul deschis, iar bara rămâne', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const LegalManagementApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.widgets_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Părți urmărite'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nicio parte urmărită'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Nicio parte urmărită'), findsNothing);
+    expect(_barVizibila(tester), isTrue);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
   });
 
   testWidgets('Bara cu șase file încape pe un telefon îngust', (tester) async {
