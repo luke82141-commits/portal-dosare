@@ -62,11 +62,27 @@ class _MeniuUtilitati extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                'Utilități',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            // Foaia ocupă aproape tot ecranul: „X” o închide la vedere
+            // (pe lângă tragerea în jos și „Înapoi”).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 4, 8),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Utilități',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Închide',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
             ),
             _Unealta(
