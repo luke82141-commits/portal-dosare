@@ -108,6 +108,18 @@ void main() {
     );
   });
 
+  testWidgets('Butonul X închide foaia Utilități', (tester) async {
+    await tester.pumpWidget(const LegalManagementApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.widgets_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Părți urmărite'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Închide'));
+    await tester.pumpAndSettle();
+    expect(find.text('Părți urmărite'), findsNothing);
+  });
+
   testWidgets('Înapoi închide ecranul deschis, iar bara rămâne', (
     tester,
   ) async {
