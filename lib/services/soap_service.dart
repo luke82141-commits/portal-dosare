@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
 import '../models/dosar_model.dart';
+import 'portal_nou_service.dart';
 
 /// Rezultatul unei căutări. [limitaAtinsa] este true când serviciul a întors
 /// numărul maxim de dosare (1000) și probabil există mai multe rezultate.
@@ -37,9 +38,17 @@ class PortalOcupatException extends SoapException {
       );
 }
 
-/// Client pentru serviciul web oficial al Ministerului Justiției
-/// (portalquery.just.ro). Serviciul răspunde doar pe HTTP; pe HTTPS
-/// întoarce eroarea 525.
+/// Căutarea dosarelor pe portalurile instanțelor.
+///
+/// Întreabă mereu ambele portaluri și unește rezultatele:
+/// * serviciul web al Ministerului Justiției (portalquery.just.ro, datele
+///   de pe portal.just.ro), care răspunde doar pe HTTP; pe HTTPS întoarce
+///   eroarea 525;
+/// * noul portal al instanțelor (portal.csm1909.ro, ECRIS V), pe care trec
+///   pe rând instanțele din noiembrie 2026 ([PortalNouService]).
+///
+/// Când același dosar (număr + instanță) apare pe ambele, rămâne varianta de
+/// pe portalul nou: după mutare, portal.just.ro nu mai e actualizat.
 class SoapService {
   static final Uri _endpoint = Uri.parse('http://portalquery.just.ro/query.asmx');
   static const String _ns = 'portalquery.just.ro';
@@ -47,7 +56,12 @@ class SoapService {
 
   final http.Client _client;
 
-  SoapService({http.Client? client}) : _client = client ?? http.Client();
+  /// Noul portal. Lipsește în testele care dau doar un client SOAP.
+  final PortalNouService? _portalNou;
+
+  SoapService({http.Client? client, PortalNouService? portalNou})
+    : _client = client ?? http.Client(),
+      _portalNou = portalNou ?? (client == null ? PortalNouService() : null);
 
   /// Pauza minimă între două cereri către portal, pentru toată aplicația
   /// (verificări, căutări, părți urmărite), ca să nu fim limitați (HTTP 429).
@@ -132,7 +146,61 @@ class SoapService {
   ///
   /// Căutarea după număr este exactă: portalul întoarce doar dosarele cu
   /// numărul respectiv, de la toate instanțele la care a ajuns dosarul.
+  ///
+  /// Caută în paralel pe portal.just.ro și pe noul portal. Dacă unul dintre
+  /// ele nu răspunde, întoarce ce a găsit celălalt; eroarea apare doar când
+  /// nu avem niciun rezultat.
   Future<RezultatCautare> cautaDosare({
+    String numarDosar = '',
+    String obiectDosar = '',
+    String numeParte = '',
+    String institutie = '',
+    DateTime? dataStart,
+    DateTime? dataStop,
+  }) async {
+    Future<(T?, Object?)> prinde<T>(Future<T> f) =>
+        f.then<(T?, Object?)>((v) => (v, null), onError: (Object e) => (null, e));
+
+    final vechi = prinde(
+      _cautaPortalJust(
+        numarDosar: numarDosar,
+        obiectDosar: obiectDosar,
+        numeParte: numeParte,
+        institutie: institutie,
+        dataStart: dataStart,
+        dataStop: dataStop,
+      ),
+    );
+    final portalNou = _portalNou;
+    final nou = portalNou == null
+        ? Future<(RezultatPortalNou?, Object?)>.value((null, null))
+        : prinde(
+            portalNou.cautaDosare(
+              numarDosar: numarDosar,
+              obiectDosar: obiectDosar,
+              numeParte: numeParte,
+              institutie: institutie,
+              dataStart: dataStart,
+              dataStop: dataStop,
+            ),
+          );
+
+    final (rVechi, eVechi) = await vechi;
+    final (rNou, eNou) = await nou;
+
+    if (rVechi == null && (rNou == null || rNou.dosare.isEmpty)) {
+      throw eVechi ?? eNou!;
+    }
+    if (rNou == null) return rVechi!;
+    if (rVechi == null) return RezultatCautare(rNou.dosare, rNou.limitaAtinsa);
+    return RezultatCautare(
+      unesteRezultate(rVechi.dosare, rNou.dosare),
+      rVechi.limitaAtinsa || rNou.limitaAtinsa,
+    );
+  }
+
+  /// Doar portal.just.ro (serviciul SOAP).
+  Future<RezultatCautare> _cautaPortalJust({
     String numarDosar = '',
     String obiectDosar = '',
     String numeParte = '',
@@ -199,6 +267,25 @@ class SoapService {
       .replaceAll('<', '&lt;')
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;');
+}
+
+/// Rezultatele de pe portal.just.ro ([vechi]) și de pe noul portal ([noi]),
+/// fără dubluri. Un dosar prezent pe ambele (aceeași cheie număr + instanță)
+/// apare o singură dată, cu datele de pe noul portal, pe locul în care era.
+List<Dosar> unesteRezultate(List<Dosar> vechi, List<Dosar> noi) {
+  String cheie(Dosar d) => d.cheie.toLowerCase();
+  final dupaCheie = {for (final d in noi) cheie(d): d};
+  final folosite = <String>{};
+  final rezultat = <Dosar>[];
+  for (final d in vechi) {
+    final k = cheie(d);
+    if (!folosite.add(k)) continue;
+    rezultat.add(dupaCheie[k] ?? d);
+  }
+  for (final d in noi) {
+    if (folosite.add(cheie(d))) rezultat.add(d);
+  }
+  return rezultat;
 }
 
 /// Cererea SOAP pentru operația CautareDosare. Câmpurile goale se trimit ca

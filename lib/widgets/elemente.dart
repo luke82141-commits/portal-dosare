@@ -477,7 +477,7 @@ class IncarcarePortal extends StatelessWidget {
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Se conectează la portal.just.ro…',
+                  'Se conectează la portalurile instanțelor…',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,

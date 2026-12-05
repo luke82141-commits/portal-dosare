@@ -40,7 +40,7 @@ String textSolutie(Sedinta s, {Dosar? dosar}) {
     if (s.complet.isNotEmpty) 'Complet: ${s.complet}',
     if (document.isNotEmpty) 'Document: $document',
     '',
-    'Sursa: portal.just.ro',
+    'Sursa: ${dosar?.sursaPortal ?? 'portal.just.ro'}',
   ].join('\n');
 }
 
