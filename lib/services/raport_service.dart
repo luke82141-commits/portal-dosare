@@ -343,7 +343,7 @@ Raport construiesteRaport(
 /// Textele fixe de la finalul raportului.
 const mentiuniRaport = [
   'Prezentul raport are caracter informativ și a fost întocmit automat, pe baza informațiilor '
-      'publicate pe portalul instanțelor de judecată (portal.just.ro) și pe site-ul Înaltei Curți '
+      'publicate pe portalurile instanțelor de judecată (portal.just.ro și portal.csm1909.ro) și pe site-ul Înaltei Curți '
       'de Casație și Justiție, disponibile la data întocmirii.',
   'Informațiile cuprinse în raport nu țin loc de comunicare a actelor de procedură și nu substituie '
       'consultarea dosarului la instanță. Pentru calculul termenelor procedurale se vor avea în '

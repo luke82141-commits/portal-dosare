@@ -125,8 +125,8 @@ class _DosarDetaliuScreenState extends State<DosarDetaliuScreen> {
                       Text(
                         salvat?.ultimaVerificare != null
                             ? 'Ultima verificare: ${formateazaDataOra(salvat!.ultimaVerificare)}'
-                                  ' · sursa: portal.just.ro'
-                            : 'Sursa: portal.just.ro',
+                                  ' · sursa: ${dosar.sursaPortal}'
+                            : 'Sursa: ${dosar.sursaPortal}',
                         style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                       ),
                     ],

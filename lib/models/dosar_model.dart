@@ -107,6 +107,10 @@ class Dosar {
   final List<Sedinta> sedinte;
   final List<CaleAtac> caiAtac;
 
+  /// De unde vin datele: gol = portal.just.ro, altfel adresa noului portal
+  /// (portal.csm1909.ro), pe care trec instanțele odată cu ECRIS V.
+  final String sursa;
+
   const Dosar({
     required this.numar,
     required this.data,
@@ -119,7 +123,11 @@ class Dosar {
     required this.sedinte,
     this.dataModificare,
     this.caiAtac = const [],
+    this.sursa = '',
   });
+
+  /// Portalul de pe care sunt luate datele, pentru afișare.
+  String get sursaPortal => sursa.isEmpty ? 'portal.just.ro' : sursa;
 
   /// Același număr de dosar poate exista la mai multe instanțe (fond, apel,
   /// recurs), deci identificarea se face după număr + instanță.
@@ -151,6 +159,7 @@ class Dosar {
         parti: [for (final p in (j['parti'] as List? ?? [])) Parte.fromJson(p)],
         sedinte: [for (final s in (j['sedinte'] as List? ?? [])) Sedinta.fromJson(s)],
         caiAtac: [for (final c in (j['caiAtac'] as List? ?? [])) CaleAtac.fromJson(c)],
+        sursa: j['sursa'] ?? '',
       );
 
   Map<String, dynamic> toJson() => {
@@ -165,6 +174,7 @@ class Dosar {
         'parti': [for (final p in parti) p.toJson()],
         'sedinte': [for (final s in sedinte) s.toJson()],
         'caiAtac': [for (final c in caiAtac) c.toJson()],
+        if (sursa.isNotEmpty) 'sursa': sursa,
       };
 }
 

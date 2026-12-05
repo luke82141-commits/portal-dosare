@@ -264,7 +264,7 @@ class _RezultateScreenState extends State<RezultateScreen> {
             titlu: _eroare is PortalOcupatException ? 'Portalul e ocupat' : 'Portalul nu răspunde',
             text: _eroare is PortalOcupatException
                 ? '$_eroare'
-                : 'Nu am putut obține datele de pe portal.just.ro. '
+                : 'Nu am putut obține datele de pe portalurile instanțelor. '
                       'Dosarele monitorizate rămân disponibile.\n\n$_eroare',
             buton: 'Încearcă din nou',
             butonPrincipal: true,

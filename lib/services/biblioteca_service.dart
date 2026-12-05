@@ -166,7 +166,11 @@ class BibliotecaService extends ChangeNotifier {
                     final n => ' ($n termene)',
                   }}',
             ]
-          : comparaDosare(salvat.dosar, nou);
+          : salvat.dosar.sursa != nou.sursa
+              // Instanța a trecut pe noul portal: formatul datelor diferă puțin,
+              // deci nu anunțăm fiecare câmp ca schimbare, doar mutarea.
+              ? ['Dosarul se urmărește acum pe noul portal al instanțelor (${nou.sursaPortal})']
+              : comparaDosare(salvat.dosar, nou);
       _dosare[i] = salvat.copyWith(
         dosar: nou,
         ultimaVerificare: moment,

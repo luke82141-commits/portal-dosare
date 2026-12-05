@@ -182,7 +182,7 @@ class _CautareScreenState extends State<CautareScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Date preluate direct de pe portal.just.ro',
+                    'Date preluate direct de pe portalurile instanțelor',
                     style: TextStyle(fontSize: 14, color: alb.withValues(alpha: 0.8)),
                   ),
                 ],
