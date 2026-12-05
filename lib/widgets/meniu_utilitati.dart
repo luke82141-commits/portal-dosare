@@ -19,21 +19,39 @@ import 'dosar_iccj.dart';
 /// Foaia „Utilități” din bara de jos: unelte folosite mai rar, ținute în afara
 /// ecranelor principale. Cele de sub „PRO” vor veni cu abonamentul;
 /// în perioada de lansare sunt gratuite pentru toți.
-Future<void> deschideUtilitati(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => const _MeniuUtilitati(),
-    );
+///
+/// Foaia acoperă tot ecranul (și bara); unealta aleasă se deschide în
+/// [navigator] (cel de deasupra barei, ca bara să rămână vizibilă), în locul
+/// ecranului deschis acum.
+Future<void> deschideUtilitati(
+  BuildContext context, {
+  NavigatorState? navigator,
+}) => showModalBottomSheet<void>(
+  context: context,
+  useRootNavigator: true,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (_) => _MeniuUtilitati(navigator ?? Navigator.of(context)),
+);
+
+/// Numele (prefixul) rutelor deschise din Utilități, după care bara știe să
+/// arate fila „Utilități” aleasă.
+const rutaUtilitati = 'utilitati/';
 
 class _MeniuUtilitati extends StatelessWidget {
-  const _MeniuUtilitati();
+  final NavigatorState navigator;
+
+  const _MeniuUtilitati(this.navigator);
 
   void _deschide(BuildContext context, Widget ecran) {
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    navigator.push(MaterialPageRoute(builder: (_) => ecran));
+    Navigator.of(context).pop();
+    navigator.popUntil((r) => r.isFirst);
+    navigator.push(
+      MaterialPageRoute(
+        settings: RouteSettings(name: '$rutaUtilitati${ecran.runtimeType}'),
+        builder: (_) => ecran,
+      ),
+    );
   }
 
   @override
@@ -56,9 +74,8 @@ class _MeniuUtilitati extends StatelessWidget {
               titlu: 'Dosar la Înalta Curte',
               text: 'Urmărește un dosar ÎCCJ după număr (actualizat noaptea)',
               onTap: () {
-                final navigator = Navigator.of(context);
                 final messenger = ScaffoldMessenger.of(context);
-                navigator.pop();
+                Navigator.of(context).pop();
                 adaugaDosarIccj(navigator.context).then((m) {
                   if (m == null) return;
                   messenger.hideCurrentSnackBar();
