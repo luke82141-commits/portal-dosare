@@ -53,4 +53,46 @@ void main() {
       );
     },
   );
+
+  test('Urmărite: după instanță și adăugate recent', () {
+    final acum = DateTime(2026, 12, 6);
+    final lista = [
+      _s('b', DateTime(2026, 12, 20)),
+      _s('a', DateTime(2026, 12, 9)),
+    ];
+    expect(
+      [
+        for (final s in ordineUrmarite(
+          lista,
+          sortare: SortareUrmarite.adaugate,
+          acum: acum,
+        ))
+          s.dosar.numar,
+      ],
+      ['b', 'a'],
+    );
+    expect(
+      [
+        for (final s in ordineUrmarite(
+          lista,
+          sortare: SortareUrmarite.instanta,
+          acum: acum,
+        ))
+          s.dosar.numar,
+      ],
+      ['a', 'b'],
+    );
+    final cuNou = [_s('nou', DateTime(2026, 12, 30), necitite: 1), ...lista];
+    expect(
+      [
+        for (final s in ordineUrmarite(
+          cuNou,
+          sortare: SortareUrmarite.termen,
+          acum: acum,
+        ))
+          s.dosar.numar,
+      ],
+      ['a', 'b', 'nou'],
+    );
+  });
 }
