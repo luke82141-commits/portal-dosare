@@ -621,10 +621,18 @@ class _Bloc extends StatelessWidget {
                     ? [t.ora, t.dosar.instanta, if (t.sedinta.complet.isNotEmpty) 'Complet ${t.sedinta.complet}']
                         .join(' · ')
                     : t.ora,
-                maxLines: detaliat ? 2 : 1,
+                // Un rând, ca în blocul de o oră să încapă și părțile, și obiectul.
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: alb,
               ),
+              if (detaliat && t.dosar.partiPeScurt().isNotEmpty)
+                Text(
+                  t.dosar.partiPeScurt(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: alb,
+                ),
               if (detaliat && t.dosar.obiect.isNotEmpty)
                 Text(
                   t.dosar.obiect,

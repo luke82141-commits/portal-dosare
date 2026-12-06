@@ -136,6 +136,20 @@ class Dosar {
   /// Numele instanței, lizibil: "Judecătoria Sectorul 1 București".
   String get instanta => numeInstanta(institutie);
 
+  /// Părțile pe scurt, pentru liste: „Popescu Ion (Reclamant), Exemplu SRL
+  /// (Pârât) +3”. Ajută la recunoașterea dosarului după nume, nu după număr.
+  /// Gol dacă portalul nu dă părți.
+  String partiPeScurt({int cate = 2}) {
+    final cuNume = [for (final p in parti) if (p.nume.trim().isNotEmpty) p];
+    if (cuNume.isEmpty) return '';
+    final primele = [
+      for (final p in cuNume.take(cate))
+        p.calitate.trim().isEmpty ? p.nume.trim() : '${p.nume.trim()} (${p.calitate.trim()})',
+    ].join(', ');
+    final rest = cuNume.length - cate;
+    return rest > 0 ? '$primele +$rest' : primele;
+  }
+
   /// Ședințele, de la cea mai recentă la cea mai veche.
   List<Sedinta> get sedinteSortate {
     final l = [...sedinte];

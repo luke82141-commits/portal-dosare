@@ -11,7 +11,7 @@ import 'comutare_monitorizare.dart';
 import 'elemente.dart';
 
 /// Cardul compact al unui dosar în liste (Figma: „Card dosar”): număr,
-/// stadiu, instanță, obiect și următorul termen. Tap deschide detaliul.
+/// stadiu, instanță, părțile pe scurt, obiect și următorul termen. Tap deschide detaliul.
 ///
 /// Dacă primește [salvat] cu modificări necitite, arată chip-ul „Nou” și
 /// ultima modificare.
@@ -41,6 +41,7 @@ class DosarCardWidget extends StatelessWidget {
         ? salvat!.modificari.first
         : null;
     final instanta = [dosar.instanta, dosar.sectie].where((e) => e.isNotEmpty).join(' · ');
+    final parti = dosar.partiPeScurt();
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -91,6 +92,27 @@ class DosarCardWidget extends StatelessWidget {
                   ),
                 ],
               ),
+              if (parti.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1),
+                      child: Icon(Icons.people_outline, size: 16, color: AppColors.onSurfaceVariant),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        parti,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, color: AppColors.onSurface),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 8),
               Text(
                 dosar.obiect.isEmpty ? '—' : dosar.obiect,
