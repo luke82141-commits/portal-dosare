@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/dosar_model.dart';
 import '../services/biblioteca_service.dart';
 import '../services/monitorizare_service.dart';
 import '../services/parti_urmarite_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatare.dart';
+import '../utils/termene.dart';
 import '../widgets/dosar_card.dart';
 import '../widgets/elemente.dart';
 import 'dosare_filtrate_screen.dart';
@@ -37,12 +39,27 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
   int? _plafonAscunsLa;
   static const _cheiePlafonAscuns = 'avertizare_plafon_ascunsa_la';
 
+  /// Ordinea aleasă din butonul „Sortează”, ținută minte între deschideri.
+  SortareUrmarite _sortare = SortareUrmarite.noutati;
+  static const _cheieSortare = 'urmarite_sortare';
+
   @override
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((p) {
-      if (mounted) setState(() => _plafonAscunsLa = p.getInt(_cheiePlafonAscuns));
+      if (!mounted) return;
+      setState(() {
+        _plafonAscunsLa = p.getInt(_cheiePlafonAscuns);
+        _sortare = SortareUrmarite.values.asNameMap()[p.getString(_cheieSortare)] ??
+            SortareUrmarite.noutati;
+      });
     });
+  }
+
+  Future<void> _alegeSortare(SortareUrmarite s) async {
+    setState(() => _sortare = s);
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_cheieSortare, s.name);
   }
 
   Future<void> _ascundePlafon(int dosare) async {
@@ -85,7 +102,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
         listenable: BibliotecaService.instance,
         builder: (context, _) {
           final biblioteca = BibliotecaService.instance;
-          final dosare = biblioteca.dosare;
+          final dosare = ordineUrmarite(biblioteca.dosare, sortare: _sortare);
           final verificari = [
             for (final d in dosare)
               if (d.ultimaVerificare != null) d.ultimaVerificare!,
@@ -203,13 +220,47 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                           ),
                         ],
                         if (dosare.length > 1)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: () => _selecteaza(),
-                              icon: const Icon(Icons.checklist, size: 18),
-                              label: const Text('Selectează mai multe'),
-                            ),
+                          Row(
+                            children: [
+                              PopupMenuButton<SortareUrmarite>(
+                                tooltip: 'Sortează',
+                                initialValue: _sortare,
+                                onSelected: _alegeSortare,
+                                itemBuilder: (_) => [
+                                  for (final s in SortareUrmarite.values)
+                                    CheckedPopupMenuItem(
+                                      value: s,
+                                      checked: s == _sortare,
+                                      child: Text(s.eticheta),
+                                    ),
+                                ],
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.sort, size: 18, color: AppColors.primary),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        _sortare.scurt,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                      const Icon(Icons.arrow_drop_down, color: AppColors.primary),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              TextButton.icon(
+                                onPressed: () => _selecteaza(),
+                                icon: const Icon(Icons.checklist, size: 18),
+                                label: const Text('Selectează'),
+                              ),
+                            ],
                           )
                         else
                           const SizedBox(height: 12),
@@ -383,4 +434,45 @@ class _Sumar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ordinile posibile în Urmărite (butonul „Sortează”).
+enum SortareUrmarite {
+  noutati('Noutățile întâi, apoi după termen', 'Noutățile întâi'),
+  termen('După termen', 'După termen'),
+  adaugate('Adăugate recent', 'Adăugate recent'),
+  instanta('După instanță', 'După instanță');
+
+  final String eticheta;
+  final String scurt;
+  const SortareUrmarite(this.eticheta, this.scurt);
+}
+
+/// Ordinea din Urmărite. Implicit ([SortareUrmarite.noutati]): întâi dosarele
+/// cu noutăți necitite, apoi cele cu termenul cel mai apropiat; cele fără
+/// termen viitor rămân la final. La egalitate rămâne ordinea adăugării (cel
+/// mai nou primul).
+List<DosarSalvat> ordineUrmarite(
+  List<DosarSalvat> dosare, {
+  SortareUrmarite sortare = SortareUrmarite.noutati,
+  DateTime? acum,
+}) {
+  if (sortare == SortareUrmarite.adaugate) return dosare;
+  final cuPozitie = [
+    for (final (i, s) in dosare.indexed) (i, s, urmatorulTermen(s.dosar, acum: acum)?.data),
+  ];
+  cuPozitie.sort((a, b) {
+    if (sortare == SortareUrmarite.instanta) {
+      final c = a.$2.dosar.instanta.compareTo(b.$2.dosar.instanta);
+      if (c != 0) return c;
+    } else if (sortare == SortareUrmarite.noutati) {
+      final nouA = a.$2.necitite > 0, nouB = b.$2.necitite > 0;
+      if (nouA != nouB) return nouA ? -1 : 1;
+    }
+    final ta = a.$3, tb = b.$3;
+    if (ta != null && tb != null && ta != tb) return ta.compareTo(tb);
+    if ((ta == null) != (tb == null)) return ta == null ? 1 : -1;
+    return a.$1.compareTo(b.$1);
+  });
+  return [for (final (_, s, _) in cuPozitie) s];
 }
