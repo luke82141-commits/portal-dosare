@@ -392,18 +392,22 @@ class _CautareScreenState extends State<CautareScreen> {
             if (urmatorulTermen(s.dosar) case final t?) (s, t),
         ]..sort((a, b) => a.$2.data!.compareTo(b.$2.data!));
 
+        // La început (niciun dosar urmărit) locul termenelor îl ia un ghid
+        // scurt, ca ecranul să nu rămână gol sub formular.
+        if (BibliotecaService.instance.dosare.isEmpty) return const _PrimiiPasi();
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AntetSectiune(
               'Termene apropiate',
-              actiune: cuTermen.isEmpty ? null : 'Vezi toate',
+              actiune: 'Vezi toate',
               onActiune: widget.onVeziMonitorizate,
             ),
             const SizedBox(height: 8),
             if (cuTermen.isEmpty)
               const Text(
-                'Monitorizează un dosar ca să vezi aici următoarele termene.',
+                'Niciun termen viitor la dosarele urmărite.',
                 style: TextStyle(fontSize: 14, color: AppColors.onSurfaceVariant),
               )
             else
@@ -415,6 +419,81 @@ class _CautareScreenState extends State<CautareScreen> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Ghidul de pe ecranul de start cât timp nu e urmărit niciun dosar: cei
+/// trei pași ai aplicației, în locul spațiului gol de sub formular.
+class _PrimiiPasi extends StatelessWidget {
+  const _PrimiiPasi();
+
+  static const _pasi = [
+    (Icons.search, 'Caută dosarul', 'După număr, nume parte sau obiect, pe ambele portaluri ale instanțelor.'),
+    (Icons.bookmark_add_outlined, 'Urmărește-l', 'Apasă „Adaugă” pe dosar. Îl găsești apoi în Urmărite.'),
+    (Icons.notifications_active_outlined, 'Primești noutățile', 'Termene noi, soluții și documente, cu notificare pe telefon.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.outline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Cum funcționează', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          const Text(
+            'Aici vor apărea termenele apropiate ale dosarelor tale.',
+            style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 14),
+          for (final (i, (icon, titlu, text)) in _pasi.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, size: 20, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${i + 1}. $titlu',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          text,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.35,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -208,6 +208,15 @@ class _NotificareRand extends StatelessWidget {
                           ),
                         ],
                       ),
+                      if (e.dosar.partiPeScurt() case final parti when parti.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          parti,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                        ),
+                      ],
                       const SizedBox(height: 3),
                       Text(
                         '${e.dosar.instanta} — ${e.modificare.text}',

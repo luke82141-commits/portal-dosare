@@ -138,7 +138,14 @@ class _RezumatZilnicScreenState extends State<RezumatZilnicScreen> {
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.fiber_new_outlined, color: AppColors.success),
                     title: Text('${a.dosar.numar} · ${a.dosar.instanta}'),
-                    subtitle: Text(a.modificare.text, maxLines: 3, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      [
+                        if (a.dosar.partiPeScurt() case final p when p.isNotEmpty) p,
+                        a.modificare.text,
+                      ].join('\n'),
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     onTap: () => Navigator.of(
                       context,
                     ).push(MaterialPageRoute(builder: (_) => DosarDetaliuScreen(dosar: a.dosar))),
@@ -188,11 +195,14 @@ class _Termen extends StatelessWidget {
       title: Text(t.dosar.numar),
       subtitle: Text(
         [
-          t.dosar.instanta,
-          if (t.sedinta.complet.isNotEmpty) 'complet ${t.sedinta.complet}',
-          if (t.dosar.obiect.isNotEmpty) t.dosar.obiect,
-        ].join(' · '),
-        maxLines: 2,
+          if (t.dosar.partiPeScurt() case final p when p.isNotEmpty) p,
+          [
+            t.dosar.instanta,
+            if (t.sedinta.complet.isNotEmpty) 'complet ${t.sedinta.complet}',
+            if (t.dosar.obiect.isNotEmpty) t.dosar.obiect,
+          ].join(' · '),
+        ].join('\n'),
+        maxLines: 3,
         overflow: TextOverflow.ellipsis,
       ),
       onTap: () =>
