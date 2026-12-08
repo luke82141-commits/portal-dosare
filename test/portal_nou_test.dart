@@ -108,6 +108,7 @@ void main() {
     PortalNouService.golesteCache();
     SoapService.reseteazaLimita();
     SoapService.pauzaIntreCereri = Duration.zero;
+    PortalNouService.pauzaReincercare = Duration.zero;
   });
 
   test('Denumirea de pe noul portal devine codul de pe portal.just.ro', () {
@@ -250,7 +251,115 @@ void main() {
       sursa: 'portal.csm1909.ro',
     );
     final r = await b.aplicaActualizari([nou], numereVerificate: {'1/2026'});
-    expect(r.single.schimbari, ['Dosarul se urmărește acum pe noul portal al instanțelor (portal.csm1909.ro)']);
+    expect(r.single.schimbari, [
+      'Dosarul se urmărește acum pe noul portal al instanțelor (portal.csm1909.ro)',
+      'Termen nou: 14.12.2026, ora 09:00, complet C1',
+    ]);
     expect(b.dosare.single.dosar.sursa, 'portal.csm1909.ro');
+  });
+
+  Dosar dosarCu(List<Sedinta> sedinte, {String sursa = '', String institutie = 'TribunalulTIMIS', bool faraDetalii = false}) =>
+      Dosar(
+        numar: '1/2026',
+        data: null,
+        institutie: institutie,
+        obiect: 'pretenții',
+        stadiuProcesual: 'Fond',
+        sectie: 'Secția I civilă',
+        categorie: 'Civil',
+        parti: const [Parte(nume: 'A', calitate: 'Reclamant')],
+        sedinte: sedinte,
+        sursa: sursa,
+        faraDetalii: faraDetalii,
+      );
+
+  Sedinta sed(int zi, {String solutie = '', String sumar = '', String complet = 'C1'}) =>
+      Sedinta(complet: complet, data: DateTime(2026, 12, zi), ora: '09:00', solutie: solutie, solutieSumar: sumar);
+
+  test('La mutarea pe noul portal, soluția pronunțată între timp e anunțată', () async {
+    SharedPreferences.setMockInitialValues({});
+    final b = BibliotecaService.instance;
+    await b.incarca();
+    await b.adauga(dosarCu([sed(3)]));
+    // Pe noul portal completul se numește altfel: nu e o schimbare de anunțat.
+    final nou = dosarCu([
+      sed(3, solutie: 'Amână pronunțarea', sumar: 'Amână pronunțarea la 10.12.2026', complet: 'Complet 1'),
+    ], sursa: 'portal.csm1909.ro');
+    final r = await b.aplicaActualizari([nou], numereVerificate: {'1/2026'});
+    expect(r.single.schimbari, [
+      'Dosarul se urmărește acum pe noul portal al instanțelor (portal.csm1909.ro)',
+      'Pronunțare la termenul din 03.12.2026: Amână pronunțarea — Amână pronunțarea la 10.12.2026',
+    ]);
+  });
+
+  test('După mutare, soluțiile de pe noul portal se compară ca de obicei', () async {
+    SharedPreferences.setMockInitialValues({});
+    final b = BibliotecaService.instance;
+    await b.incarca();
+    await b.adauga(dosarCu([sed(10)], sursa: 'portal.csm1909.ro'));
+    final r = await b.aplicaActualizari([
+      dosarCu([sed(10, solutie: 'Admite', sumar: 'Admite cererea.'), sed(20)], sursa: 'portal.csm1909.ro'),
+    ], numereVerificate: {'1/2026'});
+    expect(r.single.schimbari.single,
+        'Pronunțare la termenul din 10.12.2026: Admite — Admite cererea. → termen nou: 20.12.2026, ora 09:00, complet C1');
+  });
+
+  test('Fără detalii de pe noul portal, termenele salvate rămân', () async {
+    SharedPreferences.setMockInitialValues({});
+    final b = BibliotecaService.instance;
+    await b.incarca();
+    await b.adauga(dosarCu([sed(10)], sursa: 'portal.csm1909.ro'));
+    final r = await b.aplicaActualizari([
+      dosarCu(const [], sursa: 'portal.csm1909.ro', faraDetalii: true),
+    ], numereVerificate: {'1/2026'});
+    expect(r, isEmpty);
+    expect(b.dosare.single.dosar.sedinte.length, 1);
+    expect(b.dosare.length, 1);
+  });
+
+  test('Instanța scrisă cu alte majuscule e același dosar, cu cheia păstrată', () async {
+    SharedPreferences.setMockInitialValues({});
+    final b = BibliotecaService.instance;
+    await b.incarca();
+    await b.adauga(dosarCu([sed(10)], institutie: 'JudecatoriaDARABANI'));
+    final r = await b.aplicaActualizari([
+      dosarCu([sed(10, solutie: 'Admite')], institutie: 'JudecatoriaDarabani', sursa: 'portal.csm1909.ro'),
+    ], numereVerificate: {'1/2026'});
+    expect(b.dosare.length, 1);
+    expect(b.dosare.single.dosar.institutie, 'JudecatoriaDARABANI');
+    expect(r.single.schimbari.last, 'Pronunțare la termenul din 10.12.2026: Admite');
+  });
+
+  test('Detaliile se cer din nou o dată când prima cerere eșuează', () async {
+    var cereriDetalii = 0;
+    final client = MockClient((r) async {
+      if (r.url.path.endsWith('/Cautare/CautaDosare')) return _json([_lista.first]);
+      if (r.url.path.endsWith('/Dosar')) {
+        cereriDetalii++;
+        return cereriDetalii == 1 ? http.Response('ocupat', 503) : _json(_detaliu);
+      }
+      return _json(_instante);
+    });
+    final r = await PortalNouService(client: client).cautaDosare(numarDosar: '5234/30/2025');
+    expect(cereriDetalii, 2);
+    expect(r.dosare.single.faraDetalii, isFalse);
+    expect(r.dosare.single.sedinte, hasLength(1));
+  });
+
+  test('Soluția din ședința de pe noul portal ajunge în dosar', () {
+    final d = dosarDinDetalii({
+      ..._detaliu,
+      'sedinte': [
+        {
+          'dataSedinta': '2026-11-20T00:00:00',
+          'complet': 'LA3',
+          'tipSolutie': 'Admite',
+          'solutiePeScurt': 'Admite apelul.',
+        },
+      ],
+    });
+    expect(d.sedinte.single.arePronuntare, isTrue);
+    expect(d.sedinte.single.solutie, 'Admite');
+    expect(d.sedinte.single.solutieSumar, 'Admite apelul.');
   });
 }

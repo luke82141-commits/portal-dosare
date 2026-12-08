@@ -52,6 +52,16 @@ List<String> comparaDosare(Dosar vechi, Dosar nou) {
   return schimbari;
 }
 
+/// Ce s-a schimbat când dosarul a trecut de pe portal.just.ro pe noul
+/// portal al instanțelor. Formatul datelor diferă puțin între cele două
+/// portaluri (denumirile completelor, ale documentelor, ale secțiilor), deci
+/// nu anunțăm fiecare câmp, ci doar mutarea și ce contează cu adevărat:
+/// soluțiile pronunțate și termenele noi apărute după mutare.
+List<String> comparaLaMutare(Dosar vechi, Dosar nou) => [
+      'Dosarul se urmărește acum pe noul portal al instanțelor (${nou.sursaPortal})',
+      ..._comparaSedinte(vechi.sedinte, nou.sedinte, doarEsential: true),
+    ];
+
 /// O intrare din lista de schimbări a unui termen. Toate schimbările găsite
 /// la aceeași verificare pentru același termen ajung într-o singură intrare,
 /// ca utilizatorul să primească o notificare, nu câte una pentru fiecare câmp.
@@ -68,7 +78,9 @@ class _IntrareTermen {
   _IntrareTermen(this.data, this.text, {this.pronuntare = false, this.termenNou = false});
 }
 
-List<String> _comparaSedinte(List<Sedinta> vechi, List<Sedinta> noi) {
+/// [doarEsential]: doar soluții noi și termene noi; fără ore, complete,
+/// documente, soluții reformulate sau ședințe dispărute.
+List<String> _comparaSedinte(List<Sedinta> vechi, List<Sedinta> noi, {bool doarEsential = false}) {
   final intrari = <_IntrareTermen>[];
 
   // Ședințele se potrivesc după dată; dacă sunt mai multe în aceeași zi, în
@@ -119,6 +131,13 @@ List<String> _comparaSedinte(List<Sedinta> vechi, List<Sedinta> noi) {
       var pronuntare = false;
 
       final v = perechi[i];
+      if (doarEsential) {
+        if (n.arePronuntare && !v.arePronuntare) {
+          intrari.add(_IntrareTermen(n.data, 'Pronunțare la termenul din $ziua: ${_solutie(n)}',
+              pronuntare: true));
+        }
+        continue;
+      }
       if (v.solutie != n.solutie || v.solutieSumar != n.solutieSumar) {
         if (!n.arePronuntare) {
           lungi.add('Soluția de la termenul din $ziua a fost retrasă de pe portal');
@@ -179,6 +198,7 @@ List<String> _comparaSedinte(List<Sedinta> vechi, List<Sedinta> noi) {
   }
 
   final schimbari = [for (final e in intrari) e.text];
+  if (doarEsential) return schimbari;
 
   for (final entry in gVechi.entries) {
     final ramase = gNoi[entry.key]?.length ?? 0;

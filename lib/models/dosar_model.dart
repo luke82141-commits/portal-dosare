@@ -111,6 +111,12 @@ class Dosar {
   /// (portal.csm1909.ro), pe care trec instanțele odată cu ECRIS V.
   final String sursa;
 
+  /// True când noul portal a dat doar rândul din lista de rezultate, fără
+  /// detalii (ședințe, părți complete), de obicei pentru că cererea de
+  /// detalii a eșuat. Un asemenea dosar nu înlocuiește datele salvate. Nu se
+  /// salvează.
+  final bool faraDetalii;
+
   const Dosar({
     required this.numar,
     required this.data,
@@ -124,6 +130,7 @@ class Dosar {
     this.dataModificare,
     this.caiAtac = const [],
     this.sursa = '',
+    this.faraDetalii = false,
   });
 
   /// Portalul de pe care sunt luate datele, pentru afișare.
@@ -132,6 +139,24 @@ class Dosar {
   /// Același număr de dosar poate exista la mai multe instanțe (fond, apel,
   /// recurs), deci identificarea se face după număr + instanță.
   String get cheie => '$numar|$institutie';
+
+  /// Același dosar, cu codul instanței scris altfel (ex. aceeași instanță,
+  /// cu majuscule diferite pe cele două portaluri).
+  Dosar cuInstitutia(String cod) => Dosar(
+        numar: numar,
+        data: data,
+        institutie: cod,
+        obiect: obiect,
+        stadiuProcesual: stadiuProcesual,
+        sectie: sectie,
+        categorie: categorie,
+        dataModificare: dataModificare,
+        parti: parti,
+        sedinte: sedinte,
+        caiAtac: caiAtac,
+        sursa: sursa,
+        faraDetalii: faraDetalii,
+      );
 
   /// Numele instanței, lizibil: "Judecătoria Sectorul 1 București".
   String get instanta => numeInstanta(institutie);

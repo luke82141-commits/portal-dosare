@@ -142,18 +142,27 @@ class BibliotecaService extends ChangeNotifier {
   }) async {
     await incarca();
     final moment = acum ?? DateTime.now();
-    final dupaCheie = {for (final d in proaspete) d.cheie: d};
+    // Codul instanței poate avea alte majuscule pe noul portal decât pe
+    // portal.just.ro: potrivim fără să ținem cont de ele.
+    final dupaCheie = {for (final d in proaspete) d.cheie.toLowerCase(): d};
     final rezultate = <RezultatVerificare>[];
 
     for (var i = 0; i < _dosare.length; i++) {
       final salvat = _dosare[i];
       if (!numereVerificate.contains(salvat.dosar.numar)) continue;
 
-      final nou = dupaCheie[salvat.dosar.cheie];
-      if (nou == null) {
+      final gasit = dupaCheie[salvat.dosar.cheie.toLowerCase()];
+      // Fără detalii (noul portal n-a dat ședințele) păstrăm datele salvate,
+      // altfel termenele ar dispărea și ar reapărea ca „noi” la verificarea
+      // următoare.
+      if (gasit == null || gasit.faraDetalii) {
         _dosare[i] = salvat.copyWith(ultimaVerificare: moment);
         continue;
       }
+      // Cheia rămâne cea salvată: de ea țin culoarea, notificările etc.
+      final nou = gasit.institutie == salvat.dosar.institutie
+          ? gasit
+          : gasit.cuInstitutia(salvat.dosar.institutie);
 
       // Un dosar ÎCCJ adăugat ziua primește datele la prima verificare de
       // noapte: o singură veste, nu câte una pentru fiecare termen.
@@ -167,9 +176,9 @@ class BibliotecaService extends ChangeNotifier {
                   }}',
             ]
           : salvat.dosar.sursa != nou.sursa
-              // Instanța a trecut pe noul portal: formatul datelor diferă puțin,
-              // deci nu anunțăm fiecare câmp ca schimbare, doar mutarea.
-              ? ['Dosarul se urmărește acum pe noul portal al instanțelor (${nou.sursaPortal})']
+              // Instanța a trecut pe noul portal: anunțăm mutarea și soluțiile
+              // sau termenele noi, nu fiecare câmp scris altfel.
+              ? comparaLaMutare(salvat.dosar, nou)
               : comparaDosare(salvat.dosar, nou);
       _dosare[i] = salvat.copyWith(
         dosar: nou,
@@ -184,8 +193,12 @@ class BibliotecaService extends ChangeNotifier {
     }
 
     final urmarite = numereUrmarite;
+    final salvate = {for (final s in _dosare) s.dosar.cheie.toLowerCase()};
     for (final d in proaspete) {
-      if (!urmarite.contains(d.numar) || contine(d.cheie) || _ignorate.contains(d.cheie)) {
+      if (!urmarite.contains(d.numar) ||
+          salvate.contains(d.cheie.toLowerCase()) ||
+          _ignorate.contains(d.cheie) ||
+          d.faraDetalii) {
         continue;
       }
       final text =

@@ -43,7 +43,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const _filaCautare = 0;
-  static const _filaMonitorizate = 1;
   static const _filaNotificari = 4;
 
   final _tab = ValueNotifier<int>(0);
@@ -112,7 +111,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Ecranele filelor, create o singură dată (își păstrează starea).
   late final List<Widget> _ecraneFile = [
     CautareScreen(
-      onVeziMonitorizate: () => _alegeFila(_filaMonitorizate),
       cereriCautare: _cereriCautare,
     ),
     const MonitorizateScreen(),

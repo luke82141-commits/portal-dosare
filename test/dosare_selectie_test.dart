@@ -32,6 +32,16 @@ DosarSalvat _s(Dosar d, {List<DateTime> modificari = const []}) => DosarSalvat(
 void main() {
   final acum = DateTime(2026, 11, 14, 15);
 
+  test('Termenele de după 7 zile, pentru „Vezi toate” de pe start', () {
+    final l = dosareCuTermenDupaSaptamana([
+      _s(_d('1/1/2026', termen: DateTime(2026, 11, 20))),
+      _s(_d('2/1/2026', termen: DateTime(2026, 12, 3))),
+      _s(_d('3/1/2026', termen: DateTime(2026, 11, 21))),
+      _s(_d('4/1/2026')),
+    ], acum: acum);
+    expect([for (final s in l) s.dosar.numar], ['3/1/2026', '2/1/2026']);
+  });
+
   test('Termenele din 7 zile, în ordinea zilei și orei', () {
     final l = dosareCuTermenInSaptamana([
       _s(_d('1/1/2026', termen: DateTime(2026, 11, 20))),

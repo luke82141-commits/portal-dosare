@@ -8,7 +8,9 @@ import '../widgets/dosar_card.dart';
 import '../widgets/elemente.dart';
 
 /// Ce arată ecranul deschis din căsuțele de sus de pe „Monitorizate”.
-enum SelectieDosare { actualizari, termene }
+/// [termeneUlterioare]: deschis din „Vezi toate” de pe ecranul de start,
+/// pentru termenele de după cele 7 zile arătate acolo.
+enum SelectieDosare { actualizari, termene, termeneUlterioare }
 
 /// Dosarele cu actualizări necitite, cele mai recente întâi.
 List<DosarSalvat> dosareCuActualizari(List<DosarSalvat> dosare) {
@@ -32,6 +34,18 @@ List<DosarSalvat> dosareCuTermenInSaptamana(List<DosarSalvat> dosare, {DateTime?
   return [for (final (s, _) in l) s];
 }
 
+/// Dosarele cu următorul termen peste cel puțin 7 zile (după cele din
+/// [dosareCuTermenInSaptamana]), cel mai apropiat întâi.
+List<DosarSalvat> dosareCuTermenDupaSaptamana(List<DosarSalvat> dosare, {DateTime? acum}) {
+  final azi = DateUtils.dateOnly(acum ?? DateTime.now());
+  final l = [
+    for (final s in dosare)
+      if (urmatorulTermen(s.dosar, acum: acum) case final t?)
+        if (t.data!.difference(azi).inDays >= 7) (s, t),
+  ]..sort((a, b) => _momentTermen(a.$2).compareTo(_momentTermen(b.$2)));
+  return [for (final (s, _) in l) s];
+}
+
 /// Data termenului plus ora, ca termenele din aceeași zi să iasă în ordine.
 DateTime _momentTermen(Sedinta t) {
   final p = t.ora.split(':');
@@ -47,24 +61,39 @@ class DosareSelectieScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actualizari = selectie == SelectieDosare.actualizari;
+    final ulterioare = selectie == SelectieDosare.termeneUlterioare;
     return Scaffold(
-      appBar: AppBar(title: Text(actualizari ? 'Actualizări noi' : 'Termene în 7 zile')),
+      appBar: AppBar(
+        title: Text(switch (selectie) {
+          SelectieDosare.actualizari => 'Actualizări noi',
+          SelectieDosare.termene => 'Termene în 7 zile',
+          SelectieDosare.termeneUlterioare => 'Termene după 7 zile',
+        }),
+      ),
       body: ListenableBuilder(
         listenable: BibliotecaService.instance,
         builder: (context, _) {
           final toate = BibliotecaService.instance.dosare;
-          final dosare = actualizari
-              ? dosareCuActualizari(toate)
-              : dosareCuTermenInSaptamana(toate);
+          final dosare = switch (selectie) {
+            SelectieDosare.actualizari => dosareCuActualizari(toate),
+            SelectieDosare.termene => dosareCuTermenInSaptamana(toate),
+            SelectieDosare.termeneUlterioare => dosareCuTermenDupaSaptamana(toate),
+          };
           if (dosare.isEmpty) {
             return Padding(
               padding: const EdgeInsets.all(16),
               child: StareMesaj(
                 icon: actualizari ? Icons.done_all : Icons.event_available,
-                titlu: actualizari ? 'Nicio actualizare nouă' : 'Niciun termen în 7 zile',
+                titlu: actualizari
+                    ? 'Nicio actualizare nouă'
+                    : ulterioare
+                        ? 'Niciun termen după 7 zile'
+                        : 'Niciun termen în 7 zile',
                 text: actualizari
                     ? 'Le-ai văzut pe toate. Aici apar dosarele în care portalul a adus ceva nou.'
-                    : 'Niciun dosar urmărit nu are termen în următoarea săptămână.',
+                    : ulterioare
+                        ? 'Toate termenele viitoare sunt în următoarea săptămână, pe ecranul de start.'
+                        : 'Niciun dosar urmărit nu are termen în următoarea săptămână.',
               ),
             );
           }

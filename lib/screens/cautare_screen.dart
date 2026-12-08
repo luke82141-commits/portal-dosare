@@ -3,26 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/instante_portal.dart';
-import '../models/dosar_model.dart';
 import '../services/biblioteca_service.dart';
 import '../services/cautari_recente_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatare.dart';
-import '../utils/termene.dart';
 import '../widgets/dosar_card.dart';
 import '../widgets/elemente.dart';
+import 'dosare_selectie_screen.dart';
 import 'rezultate_screen.dart';
 
 /// Ecranul principal de căutare (Figma: „01 · Căutare”).
 class CautareScreen extends StatefulWidget {
-  /// Deschide fila „Monitorizate” (butonul „Vezi toate”).
-  final VoidCallback? onVeziMonitorizate;
-
   /// Pornește căutarea din afara ecranului (butonul rotund cu lupa, când bara
   /// de jos e strânsă): fiecare incrementare înseamnă o apăsare.
   final ValueListenable<int>? cereriCautare;
 
-  const CautareScreen({super.key, this.onVeziMonitorizate, this.cereriCautare});
+  const CautareScreen({super.key, this.cereriCautare});
 
   @override
   State<CautareScreen> createState() => _CautareScreenState();
@@ -383,35 +379,42 @@ class _CautareScreenState extends State<CautareScreen> {
     );
   }
 
+  /// Toate dosarele cu termen în următoarele 7 zile; „Vezi toate” duce la
+  /// termenele de după.
   Widget _termene() {
     return ListenableBuilder(
       listenable: BibliotecaService.instance,
       builder: (context, _) {
-        final cuTermen = <(DosarSalvat, Sedinta)>[
-          for (final s in BibliotecaService.instance.dosare)
-            if (urmatorulTermen(s.dosar) case final t?) (s, t),
-        ]..sort((a, b) => a.$2.data!.compareTo(b.$2.data!));
-
+        final toate = BibliotecaService.instance.dosare;
         // La început (niciun dosar urmărit) locul termenelor îl ia un ghid
         // scurt, ca ecranul să nu rămână gol sub formular.
-        if (BibliotecaService.instance.dosare.isEmpty) return const _PrimiiPasi();
+        if (toate.isEmpty) return const _PrimiiPasi();
+
+        final apropiate = dosareCuTermenInSaptamana(toate);
+        final ulterioare = dosareCuTermenDupaSaptamana(toate).length;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AntetSectiune(
-              'Termene apropiate',
-              actiune: 'Vezi toate',
-              onActiune: widget.onVeziMonitorizate,
+              apropiate.isEmpty ? 'Termene în următoarele 7 zile' : 'Termene în următoarele 7 zile (${apropiate.length})',
+              actiune: ulterioare == 0 ? null : 'Vezi toate',
+              onActiune: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const DosareSelectieScreen(selectie: SelectieDosare.termeneUlterioare),
+                ),
+              ),
             ),
             const SizedBox(height: 8),
-            if (cuTermen.isEmpty)
-              const Text(
-                'Niciun termen viitor la dosarele urmărite.',
-                style: TextStyle(fontSize: 14, color: AppColors.onSurfaceVariant),
+            if (apropiate.isEmpty)
+              Text(
+                ulterioare == 0
+                    ? 'Niciun termen viitor la dosarele urmărite.'
+                    : 'Niciun termen în următoarele 7 zile. Următoarele sunt la „Vezi toate”.',
+                style: const TextStyle(fontSize: 14, color: AppColors.onSurfaceVariant),
               )
             else
-              for (final (s, _) in cuTermen.take(3))
+              for (final s in apropiate)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: DosarCardWidget(key: ValueKey(s.dosar.cheie), dosar: s.dosar, salvat: s),
