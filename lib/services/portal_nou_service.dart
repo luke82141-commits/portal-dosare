@@ -33,6 +33,9 @@ class PortalNouService {
 
   static const Duration _timeout = Duration(seconds: 30);
 
+  /// Cât așteptăm înainte de a cere din nou detaliile unui dosar.
+  static Duration pauzaReincercare = const Duration(seconds: 2);
+
   /// Lista instanțelor se schimbă doar când mai trece o curte de apel pe
   /// portal; o ținem minte câteva ore.
   static List<InstantaNoua>? _instante;
@@ -154,11 +157,16 @@ class PortalNouService {
     final detalii = await _inParalel(cuDetalii, (d) async {
       final id = d['dosarId'];
       if (id == null) return dosarDinLista(d);
-      try {
-        final j = await _cere('Dosar', {'dosarId': id, 'utilizatorId': null});
-        if (j is Map<String, dynamic>) return dosarDinDetalii(j, rezumat: d);
-      } catch (_) {
-        // Fără detalii rămân măcar datele din listă.
+      // O a doua încercare, după o scurtă pauză: fără detalii nu avem
+      // ședințele, deci nici soluțiile.
+      for (var incercare = 0; incercare < 2; incercare++) {
+        if (incercare > 0) await Future<void>.delayed(pauzaReincercare);
+        try {
+          final j = await _cere('Dosar', {'dosarId': id, 'utilizatorId': null});
+          if (j is Map<String, dynamic>) return dosarDinDetalii(j, rezumat: d);
+        } catch (_) {
+          // Mai încercăm o dată; apoi rămân măcar datele din listă.
+        }
       }
       return dosarDinLista(d);
     });
@@ -260,6 +268,7 @@ Dosar dosarDinLista(Map<String, dynamic> d) => Dosar(
       ],
       sedinte: const [],
       sursa: PortalNouService.sursa,
+      faraDetalii: true,
     );
 
 /// Dosarul complet, din răspunsul `POST Dosar`.
@@ -276,8 +285,8 @@ Dosar dosarDinDetalii(Map<String, dynamic> j, {Map<String, dynamic>? rezumat}) {
           complet: _text(s['complet']),
           data: _data(s['dataSedinta']),
           ora: _text(s['oraEstimata'] ?? s['ora']),
-          solutie: _text(s['tipSolutie']),
-          solutieSumar: _text(s['solutiePeScurt']),
+          solutie: _text(s['tipSolutie'] ?? s['denumireTipSolutie'] ?? s['solutie']),
+          solutieSumar: _text(s['solutiePeScurt'] ?? s['solutieSumar'] ?? s['detaliiSolutie']),
           dataPronuntare: _data(s['dataPronuntare']),
           document: _text(doc['tipDocument'] ?? doc['denumireTipDocument']),
           numarDocument: _text(doc['numarDocument']),

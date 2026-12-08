@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/home_screen.dart';
 import 'services/monitorizare_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/inchide_tastatura.dart';
 
 void main() async {
   // Obligatoriu înainte de orice operație cu pluginuri.
@@ -30,6 +31,8 @@ class LegalManagementApp extends StatelessWidget {
       theme: construiesteTema(),
       scrollBehavior: const FaraIntindere(),
       home: const HomeScreen(),
+      // Tastatura se închide la o atingere în afara câmpului sau la derulare.
+      builder: (context, child) => InchideTastatura(child: child!),
       debugShowCheckedModeBanner: false,
       // Calendarele și dialogurile sistemului în română (zi/lună/an, luni prima).
       locale: const Locale('ro', 'RO'),

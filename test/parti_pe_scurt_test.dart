@@ -69,6 +69,6 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Cum funcționează'), findsOneWidget);
-    expect(find.text('Termene apropiate'), findsNothing);
+    expect(find.textContaining('Termene în următoarele'), findsNothing);
   });
 }
