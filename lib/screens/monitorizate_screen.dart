@@ -27,9 +27,15 @@ class MonitorizateScreen extends StatefulWidget {
 class _MonitorizateScreenState extends State<MonitorizateScreen> {
   final _derulare = ScrollController();
 
+  /// Căutarea în dosarele urmărite, după număr: doar în ce e salvat pe
+  /// telefon, fără nicio cerere la portal.
+  final _cautare = TextEditingController();
+  String _filtru = '';
+
   @override
   void dispose() {
     _derulare.dispose();
+    _cautare.dispose();
     super.dispose();
   }
 
@@ -49,7 +55,8 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
       if (!mounted) return;
       setState(() {
         _plafonAscunsLa = p.getInt(_cheiePlafonAscuns);
-        _sortare = SortareUrmarite.values.asNameMap()[p.getString(_cheieSortare)] ??
+        _sortare =
+            SortareUrmarite.values.asNameMap()[p.getString(_cheieSortare)] ??
             SortareUrmarite.noutati;
       });
     });
@@ -117,6 +124,12 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
         builder: (context, _) {
           final biblioteca = BibliotecaService.instance;
           final dosare = ordineUrmarite(biblioteca.dosare, sortare: _sortare);
+          final afisate = _filtru.isEmpty
+              ? dosare
+              : [
+                  for (final d in dosare)
+                    if (potrivesteNumar(d.dosar.numar, _filtru)) d,
+                ];
           final verificari = [
             for (final d in dosare)
               if (d.ultimaVerificare != null) d.ultimaVerificare!,
@@ -175,7 +188,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                       progres != null && progres.total > 0
                           ? 'Se verifică pe portal: ${progres.gata} din ${progres.total} dosare…'
                           : descriereProgramVerificare(dosare.length) +
-                              '${verificari.isEmpty ? '' : ' · ultima: ${formateazaDataOra(verificari.last)}'}',
+                                '${verificari.isEmpty ? '' : ' · ultima: ${formateazaDataOra(verificari.last)}'}',
                       style: const TextStyle(
                         fontSize: 13,
                         height: 1.38,
@@ -236,6 +249,30 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                             onInchide: () => _ascundePlafon(dosare.length),
                           ),
                         ],
+                        if (dosare.length > 1) ...[
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _cautare,
+                            onChanged: (t) => setState(() => _filtru = t),
+                            keyboardType: TextInputType.text,
+                            textInputAction: TextInputAction.search,
+                            decoration: InputDecoration(
+                              hintText: 'Caută după numărul dosarului',
+                              prefixIcon: const Icon(Icons.search),
+                              isDense: true,
+                              suffixIcon: _filtru.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Șterge',
+                                      icon: const Icon(Icons.close),
+                                      onPressed: () => setState(() {
+                                        _cautare.clear();
+                                        _filtru = '';
+                                      }),
+                                    ),
+                            ),
+                          ),
+                        ],
                         if (dosare.length > 1)
                           Row(
                             children: [
@@ -289,7 +326,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
           // Cardurile se construiesc doar când apar pe ecran: cu sute de
           // dosare, o listă construită dintr-odată ar merge greu. Bara din
           // dreapta se trage cu degetul ca să ajungi repede sus sau jos.
-          return RefreshIndicator(
+          return RefreshIndicator.adaptive(
             onRefresh: _laTragere,
             child: Scrollbar(
               controller: _derulare,
@@ -299,10 +336,20 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
               child: ListView.builder(
                 controller: _derulare,
                 padding: const EdgeInsets.only(bottom: 24),
-                itemCount: sus.length + dosare.length,
+                itemCount:
+                    sus.length + afisate.length + (afisate.isEmpty && _filtru.isNotEmpty ? 1 : 0),
                 itemBuilder: (context, i) {
                   if (i < sus.length) return sus[i];
-                  final s = dosare[i - sus.length];
+                  if (afisate.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                      child: Text(
+                        'Niciun dosar urmărit cu acest număr.',
+                        style: TextStyle(color: AppColors.onSurfaceVariant),
+                      ),
+                    );
+                  }
+                  final s = afisate[i - sus.length];
                   return Padding(
                     padding: EdgeInsets.fromLTRB(16, i == sus.length ? 0 : 12, 16, 0),
                     child: DosarCardWidget(
@@ -492,4 +539,14 @@ List<DosarSalvat> ordineUrmarite(
     return a.$1.compareTo(b.$1);
   });
   return [for (final (_, s, _) in cuPozitie) s];
+}
+
+/// Dacă numărul unui dosar conține ce s-a scris în căutare. Nu contează
+/// spațiile, majusculele sau separatorul („14993/299/2026”, „14993 299”,
+/// „299/2026”).
+bool potrivesteNumar(String numar, String cautat) {
+  String curat(String t) => t.toLowerCase().replaceAll(RegExp(r'[\s\-_.\\]+'), '/');
+  final c = curat(cautat.trim());
+  if (c.isEmpty) return true;
+  return curat(numar).contains(c);
 }

@@ -7,6 +7,7 @@ import '../models/dosar_model.dart';
 import '../services/biblioteca_service.dart';
 import '../services/client_service.dart';
 import '../services/legislatie_service.dart';
+import '../services/monitorizare_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatare.dart';
 import '../utils/ruta.dart';
@@ -40,6 +41,34 @@ class _DosarDetaliuScreenState extends State<DosarDetaliuScreen> {
     });
   }
 
+  bool _verifica = false;
+
+  /// Verifică pe loc doar acest dosar pe portal.
+  Future<void> _verificaAcum(Dosar dosar) async {
+    if (_verifica) return;
+    setState(() => _verifica = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final schimbari = await MonitorizareService.instance.verificaDosar(dosar);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            schimbari.isEmpty
+                ? 'Nicio modificare pe portal.'
+                : schimbari.length == 1
+                ? 'O modificare nouă.'
+                : '${schimbari.length} modificări noi.',
+          ),
+        ),
+      );
+      BibliotecaService.instance.marcheazaCitit(dosar.cheie);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Verificarea a eșuat: $e')));
+    } finally {
+      if (mounted) setState(() => _verifica = false);
+    }
+  }
+
   DosarSalvat? _salvat() {
     for (final d in BibliotecaService.instance.dosare) {
       if (d.dosar.cheie == widget.dosar.cheie) return d;
@@ -60,7 +89,9 @@ class _DosarDetaliuScreenState extends State<DosarDetaliuScreen> {
             final dosar = salvat?.dosar ?? widget.dosar;
             final sedinte = dosar.sedinteSortate;
 
-            return ListView(
+            final lista = ListView(
+              // Ca trasul în jos să meargă și când pagina e scurtă.
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               children: [
                 _Antet(dosar: dosar, monitorizat: salvat != null),
@@ -122,6 +153,15 @@ class _DosarDetaliuScreenState extends State<DosarDetaliuScreen> {
                         ),
                       ],
                       const SizedBox(height: 16),
+                      if (salvat != null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _verifica ? null : () => _verificaAcum(dosar),
+                            icon: const Icon(Icons.refresh, size: 18),
+                            label: Text(_verifica ? 'Se verifică…' : 'Verifică acum pe portal'),
+                          ),
+                        ),
                       Text(
                         salvat?.ultimaVerificare != null
                             ? 'Ultima verificare: ${formateazaDataOra(salvat!.ultimaVerificare)}'
@@ -134,6 +174,9 @@ class _DosarDetaliuScreenState extends State<DosarDetaliuScreen> {
                 ),
               ],
             );
+            // Trasul în jos verifică pe loc dosarul urmărit.
+            if (salvat == null) return lista;
+            return RefreshIndicator.adaptive(onRefresh: () => _verificaAcum(dosar), child: lista);
           },
         ),
       ),
@@ -597,7 +640,8 @@ class _InformatiiGenerale extends StatelessWidget {
                 ),
               ),
             ],
-            if (trimiteriDinObiect(dosar.obiect) case final trimiteri when trimiteri.isNotEmpty) ...[
+            if (trimiteriDinObiect(dosar.obiect) case final trimiteri
+                when trimiteri.isNotEmpty) ...[
               const Divider(),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -619,10 +663,8 @@ class _InformatiiGenerale extends StatelessWidget {
                             icon: Icons.menu_book_outlined,
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
-                                builder: (_) => LegislatieScreen(
-                                  cerereInitiala: t.cerere,
-                                  tipInitial: t.tip,
-                                ),
+                                builder: (_) =>
+                                    LegislatieScreen(cerereInitiala: t.cerere, tipInitial: t.tip),
                               ),
                             ),
                           ),
