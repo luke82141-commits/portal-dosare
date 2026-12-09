@@ -60,24 +60,52 @@ class ProgresVerificare {
   const ProgresVerificare(this.gata, this.total);
 }
 
-/// Numerele de verificat, începând cu cele verificate de cel mai mult timp
-/// (sau niciodată).
-List<String> ordineVerificare(List<DosarSalvat> dosare, Set<String> numere) {
-  final cea = <String, DateTime?>{};
+/// Ordinea în care verificăm dosarele, după cât de probabil e să se fi
+/// schimbat ceva:
+/// 1. dosarele cu termen azi sau în ultimele 7 zile încă fără soluție pe
+///    portal (soluția apare de obicei în zilele de după termen);
+/// 2. dosarele cu termen în următoarele 3 zile (amânări, schimbări de complet
+///    sau de oră);
+/// 3. restul.
+/// În fiecare grupă, întâi cele verificate de cel mai mult timp (sau
+/// niciodată): o verificare întreruptă continuă data viitoare cu ele.
+List<String> ordineVerificare(List<DosarSalvat> dosare, Set<String> numere, {DateTime? acum}) {
+  final moment = acum ?? DateTime.now();
+  final azi = DateTime(moment.year, moment.month, moment.day);
+  final dela = azi.subtract(const Duration(days: 7));
+  final panaLa = azi.add(const Duration(days: 4));
+
+  int grupa(DosarSalvat d) {
+    var g = 2;
+    for (final s in d.dosar.sedinte) {
+      final data = s.data;
+      if (data == null) continue;
+      final zi = DateTime(data.year, data.month, data.day);
+      if (!zi.isBefore(dela) && !zi.isAfter(azi) && !s.arePronuntare) return 0;
+      if (zi.isAfter(azi) && zi.isBefore(panaLa)) g = 1;
+    }
+    return g;
+  }
+
+  final grupe = <String, int>{};
+  final verificat = <String, int>{};
   for (final d in dosare) {
     final numar = d.dosar.numar;
     if (!numere.contains(numar)) continue;
-    final v = d.ultimaVerificare;
-    if (!cea.containsKey(numar)) {
-      cea[numar] = v;
-    } else {
-      final vechi = cea[numar];
-      if (vechi != null && (v == null || v.isBefore(vechi))) cea[numar] = v;
-    }
+    // Același număr poate fi salvat la mai multe instanțe (fond, apel):
+    // contează cea mai urgentă și cea mai veche verificare.
+    final g = grupa(d);
+    final v = d.ultimaVerificare?.millisecondsSinceEpoch ?? 0;
+    grupe[numar] = grupe.containsKey(numar) && grupe[numar]! < g ? grupe[numar]! : g;
+    verificat[numar] = verificat.containsKey(numar) && verificat[numar]! < v
+        ? verificat[numar]!
+        : v;
   }
   final ordine = [...numere];
-  int cheie(String n) => cea[n]?.millisecondsSinceEpoch ?? 0;
-  ordine.sort((a, b) => cheie(a).compareTo(cheie(b)));
+  ordine.sort((a, b) {
+    final g = (grupe[a] ?? 2).compareTo(grupe[b] ?? 2);
+    return g != 0 ? g : (verificat[a] ?? 0).compareTo(verificat[b] ?? 0);
+  });
   return ordine;
 }
 
@@ -439,9 +467,8 @@ class MonitorizareService {
       await salveazaLotul();
     }
 
-    // Întâi dosarele verificate de cel mai mult timp: dacă verificarea e
-    // întreruptă, data viitoare continuă cu cele rămase.
-    final ordine = ordineVerificare(biblioteca.dosare, numere);
+    // Întâi dosarele la care e cel mai probabil să fi apărut ceva nou.
+    final ordine = ordineVerificare(biblioteca.dosare, numere, acum: acum);
 
     // Pe rând, ca să nu aglomerăm portalul.
     for (var i = 0; i < ordine.length; i++) {
@@ -466,6 +493,27 @@ class MonitorizareService {
       throw ultimaEroare;
     }
     return rezultate;
+  }
+
+  /// Verifică pe loc un singur dosar (din pagina lui), fără să aștepte
+  /// verificarea tuturor. Întoarce schimbările găsite (goală dacă nu s-a
+  /// schimbat nimic).
+  Future<List<String>> verificaDosar(Dosar dosar, {SoapService? soap, IccjService? iccj}) async {
+    final numar = dosar.numar;
+    final List<Dosar> gasite;
+    if (dosar.institutie == codIccj) {
+      gasite = await (iccj ?? IccjService()).cautaDosar(numar);
+    } else {
+      gasite = (await (soap ?? SoapService()).cautaDosare(numarDosar: numar)).dosare;
+    }
+    final rezultate = await BibliotecaService.instance.aplicaActualizari(
+      [
+        for (final d in gasite)
+          if (d.numar == numar) d,
+      ],
+      numereVerificate: {numar},
+    );
+    return [for (final r in rezultate) ...r.schimbari];
   }
 
   Future<void> _notifica(RezultatVerificare r) async {
