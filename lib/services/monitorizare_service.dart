@@ -52,6 +52,35 @@ String descriereProgramVerificare(int dosare) => dosare > plafonDosare
           '(peste $plafonDosare de dosare)'
     : 'Verificare automată din oră în oră în zilele lucrătoare, la 4 ore noaptea și în weekend';
 
+/// Cât a ajuns o verificare: [gata] dosare din [total].
+class ProgresVerificare {
+  final int gata;
+  final int total;
+
+  const ProgresVerificare(this.gata, this.total);
+}
+
+/// Numerele de verificat, începând cu cele verificate de cel mai mult timp
+/// (sau niciodată).
+List<String> ordineVerificare(List<DosarSalvat> dosare, Set<String> numere) {
+  final cea = <String, DateTime?>{};
+  for (final d in dosare) {
+    final numar = d.dosar.numar;
+    if (!numere.contains(numar)) continue;
+    final v = d.ultimaVerificare;
+    if (!cea.containsKey(numar)) {
+      cea[numar] = v;
+    } else {
+      final vechi = cea[numar];
+      if (vechi != null && (v == null || v.isBefore(vechi))) cea[numar] = v;
+    }
+  }
+  final ordine = [...numere];
+  int cheie(String n) => cea[n]?.millisecondsSinceEpoch ?? 0;
+  ordine.sort((a, b) => cheie(a).compareTo(cheie(b)));
+  return ordine;
+}
+
 /// Punctul de intrare al verificării din fundal. Rulează într-un isolate
 /// separat, pornit de Android chiar dacă aplicația este închisă.
 @pragma('vm:entry-point')
@@ -153,11 +182,54 @@ class MonitorizareService {
   /// [programata] = rularea orară din fundal: portalul e întrebat doar dacă
   /// a trecut [intervalVerificare] de la ultima verificare completă. Dosarele
   /// ÎCCJ se verifică oricum în fereastra lor de noapte.
+  /// Verificarea care rulează acum, dacă e vreuna.
+  Future<List<RezultatVerificare>>? _inCurs;
+
+  /// Cât a ajuns verificarea în curs (dosare verificate din total), sau null
+  /// când nu rulează nicio verificare. Ecranul Monitorizate îl arată.
+  final ValueNotifier<ProgresVerificare?> progres = ValueNotifier(null);
+
+  /// Câte dosare verificăm înainte să salvăm ce am aflat: o verificare
+  /// întreruptă (aplicația închisă, telefonul blocat) nu pierde tot.
+  static int dosarePeLot = 10;
+
+  /// Verifică toate dosarele urmărite. Dacă o verificare rulează deja (de
+  /// exemplu cea pornită la deschiderea aplicației), nu pornește încă una
+  /// în paralel, ci o așteaptă pe aceea: două verificări simultane ale
+  /// acelorași dosare împart aceeași coadă de cereri și nu se mai termină.
   Future<List<RezultatVerificare>> verificaToate({
     SoapService? soap,
     IccjService? iccj,
     DateTime? acum,
     bool programata = false,
+  }) {
+    final existenta = _inCurs;
+    if (existenta != null) return existenta;
+    progres.value = const ProgresVerificare(0, 0);
+    final noua = _ruleaza(soap: soap, iccj: iccj, acum: acum, programata: programata);
+    _inCurs = noua;
+    return noua;
+  }
+
+  Future<List<RezultatVerificare>> _ruleaza({
+    SoapService? soap,
+    IccjService? iccj,
+    DateTime? acum,
+    required bool programata,
+  }) async {
+    try {
+      return await _verificaToate(soap: soap, iccj: iccj, acum: acum, programata: programata);
+    } finally {
+      _inCurs = null;
+      progres.value = null;
+    }
+  }
+
+  Future<List<RezultatVerificare>> _verificaToate({
+    SoapService? soap,
+    IccjService? iccj,
+    DateTime? acum,
+    required bool programata,
   }) async {
     final serviciu = soap ?? SoapService();
     final moment = acum ?? DateTime.now();
@@ -333,7 +405,25 @@ class MonitorizareService {
 
     final proaspete = <Dosar>[];
     final verificate = <String>{};
+    final rezultate = <RezultatVerificare>[];
+    var verificateTotal = 0;
     Object? ultimaEroare;
+
+    // Salvează ce am aflat până acum și anunță schimbările.
+    Future<void> salveazaLotul() async {
+      if (verificate.isEmpty) return;
+      final lot = await biblioteca.aplicaActualizari(
+        List.of(proaspete),
+        numereVerificate: Set.of(verificate),
+      );
+      verificateTotal += verificate.length;
+      proaspete.clear();
+      verificate.clear();
+      rezultate.addAll(lot);
+      for (final r in lot) {
+        await _notifica(r);
+      }
+    }
 
     if (numereIccj.isNotEmpty && IccjService.inFereastra(acum)) {
       final scj = iccj ?? IccjService();
@@ -346,10 +436,17 @@ class MonitorizareService {
           debugPrint('Verificarea ÎCCJ a eșuat pentru $numar: $e');
         }
       }
+      await salveazaLotul();
     }
 
+    // Întâi dosarele verificate de cel mai mult timp: dacă verificarea e
+    // întreruptă, data viitoare continuă cu cele rămase.
+    final ordine = ordineVerificare(biblioteca.dosare, numere);
+
     // Pe rând, ca să nu aglomerăm portalul.
-    for (final numar in numere) {
+    for (var i = 0; i < ordine.length; i++) {
+      progres.value = ProgresVerificare(i, ordine.length);
+      final numar = ordine[i];
       try {
         final rezultat = await serviciu.cautaDosare(numarDosar: numar);
         proaspete.addAll(rezultat.dosare.where((d) => d.numar == numar));
@@ -361,15 +458,12 @@ class MonitorizareService {
       } catch (e) {
         ultimaEroare = e;
       }
+      if (verificate.length >= dosarePeLot) await salveazaLotul();
     }
+    await salveazaLotul();
 
-    if (verificate.isEmpty && ultimaEroare != null) {
+    if (verificateTotal == 0 && ultimaEroare != null) {
       throw ultimaEroare;
-    }
-
-    final rezultate = await biblioteca.aplicaActualizari(proaspete, numereVerificate: verificate);
-    for (final r in rezultate) {
-      await _notifica(r);
     }
     return rezultate;
   }

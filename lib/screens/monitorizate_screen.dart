@@ -25,7 +25,6 @@ class MonitorizateScreen extends StatefulWidget {
 }
 
 class _MonitorizateScreenState extends State<MonitorizateScreen> {
-  bool _verifica = false;
   final _derulare = ScrollController();
 
   @override
@@ -71,12 +70,26 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
   bool _aratPlafon(int dosare) =>
       dosare > plafonDosare && (_plafonAscunsLa == null || dosare > _plafonAscunsLa!);
 
+  /// Trasul în jos pornește verificarea, dar nu ține rotița de sus până la
+  /// capăt: cu multe dosare durează minute întregi. Cât a ajuns se vede sub
+  /// titlu și în butonul de verificare.
+  Future<void> _laTragere() async {
+    _verificaAcum();
+  }
+
   Future<void> _verificaAcum() async {
-    if (_verifica) return;
-    setState(() => _verifica = true);
     final messenger = ScaffoldMessenger.of(context);
+    final monitorizare = MonitorizareService.instance;
+    if (monitorizare.progres.value != null) {
+      // Rulează deja una (de ex. cea de la deschiderea aplicației): nu
+      // pornim încă una, doar spunem cât a ajuns.
+      final p = monitorizare.progres.value!;
+      messenger.showSnackBar(
+        SnackBar(content: Text('Verificarea e deja în curs: ${p.gata} din ${p.total} dosare.')),
+      );
+      return;
+    }
     try {
-      final monitorizare = MonitorizareService.instance;
       final rezultate = await monitorizare.verificaToate();
       final noi = monitorizare.dosareNoiParti.fold(0, (s, r) => s + r.dosareNoi.length);
       final mesaje = [
@@ -90,8 +103,6 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
       );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Verificarea a eșuat: $e')));
-    } finally {
-      if (mounted) setState(() => _verifica = false);
     }
   }
 
@@ -99,7 +110,10 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: ListenableBuilder(
-        listenable: BibliotecaService.instance,
+        listenable: Listenable.merge([
+          BibliotecaService.instance,
+          MonitorizareService.instance.progres,
+        ]),
         builder: (context, _) {
           final biblioteca = BibliotecaService.instance;
           final dosare = ordineUrmarite(biblioteca.dosare, sortare: _sortare);
@@ -108,6 +122,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
               if (d.ultimaVerificare != null) d.ultimaVerificare!,
           ]..sort();
           final peSaptamana = dosareCuTermenInSaptamana(dosare).length;
+          final progres = MonitorizareService.instance.progres.value;
 
           final sus = <Widget>[
             SafeArea(
@@ -157,8 +172,10 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      descriereProgramVerificare(dosare.length) +
-                          '${verificari.isEmpty ? '' : ' · ultima: ${formateazaDataOra(verificari.last)}'}',
+                      progres != null && progres.total > 0
+                          ? 'Se verifică pe portal: ${progres.gata} din ${progres.total} dosare…'
+                          : descriereProgramVerificare(dosare.length) +
+                              '${verificari.isEmpty ? '' : ' · ultima: ${formateazaDataOra(verificari.last)}'}',
                       style: const TextStyle(
                         fontSize: 13,
                         height: 1.38,
@@ -273,7 +290,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
           // dosare, o listă construită dintr-odată ar merge greu. Bara din
           // dreapta se trage cu degetul ca să ajungi repede sus sau jos.
           return RefreshIndicator(
-            onRefresh: _verificaAcum,
+            onRefresh: _laTragere,
             child: Scrollbar(
               controller: _derulare,
               interactive: true,
@@ -363,7 +380,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
       child: SizedBox(
         width: 40,
         height: 40,
-        child: _verifica
+        child: MonitorizareService.instance.progres.value != null
             ? const Padding(
                 padding: EdgeInsets.all(11),
                 child: CircularProgressIndicator(strokeWidth: 2),
