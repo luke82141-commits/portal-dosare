@@ -54,11 +54,11 @@ const _principale = [
   Sectiune.cautare,
   Sectiune.urmarite,
   Sectiune.calendar,
-  Sectiune.legislatie,
   Sectiune.notificari,
 ];
 const _unelte = [Sectiune.instante, Sectiune.parti, Sectiune.calculator, Sectiune.iccj];
 const _pro = [
+  Sectiune.legislatie,
   Sectiune.rezumat,
   Sectiune.monitorOficial,
   Sectiune.rapoarte,
