@@ -27,7 +27,11 @@ class _AcasaDesktopState extends State<AcasaDesktop> {
 
   String _salut(DateTime acum) {
     final ora = acum.hour;
-    final s = ora < 11 ? 'Bună dimineața' : ora < 18 ? 'Bună ziua' : 'Bună seara';
+    final s = ora < 11
+        ? 'Bună dimineața'
+        : ora < 18
+        ? 'Bună ziua'
+        : 'Bună seara';
     final prenume = (ContWeb.nume ?? '').trim().split(' ').first;
     return prenume.isEmpty ? s : '$s, $prenume';
   }
@@ -66,35 +70,59 @@ class _AcasaDesktopState extends State<AcasaDesktop> {
             children: [
               AntetPagina(
                 _salut(acum),
-                sub: '${dataAzi[0].toUpperCase()}${dataAzi.substring(1)}'
+                sub:
+                    '${dataAzi[0].toUpperCase()}${dataAzi.substring(1)}'
                     '${verificat == null ? '' : ' · ultima verificare a portalurilor ${candRelativ(verificat, acum: acum)}'}',
                 actiuni: [
-                  Buton('Caută dosar', icon: Icons.search, onPressed: () => nav.mergiLa(Sectiune.cautare)),
-                  Buton('Urmărește un dosar', icon: Icons.add, principal: true,
-                      onPressed: () => nav.mergiLa(Sectiune.cautare)),
+                  Buton(
+                    'Caută dosar',
+                    icon: Icons.search,
+                    onPressed: () => nav.mergiLa(Sectiune.cautare),
+                  ),
+                  Buton(
+                    'Urmărește un dosar',
+                    icon: Icons.add,
+                    principal: true,
+                    onPressed: () => nav.mergiLa(Sectiune.cautare),
+                  ),
                 ],
               ),
               Row(
                 children: [
-                  _Cifra('Dosare urmărite', '${dosare.length}',
-                      instante == 0 ? 'niciun dosar încă' : 'pe $instante ${instante == 1 ? 'instanță' : 'instanțe'}',
-                      onTap: () => nav.mergiLa(Sectiune.urmarite)),
-                  _Cifra('Termene în următoarele 7 zile', '${saptamana.length}',
-                      saptamana.isEmpty
-                          ? 'niciun termen'
-                          : 'primul ${ziScurta(saptamana.first.data, acum: acum).toLowerCase()}'
+                  _Cifra(
+                    'Dosare urmărite',
+                    '${dosare.length}',
+                    instante == 0
+                        ? 'niciun dosar încă'
+                        : 'pe $instante ${instante == 1 ? 'instanță' : 'instanțe'}',
+                    onTap: () => nav.mergiLa(Sectiune.urmarite),
+                  ),
+                  _Cifra(
+                    'Termene în următoarele 7 zile',
+                    '${saptamana.length}',
+                    saptamana.isEmpty
+                        ? 'niciun termen'
+                        : 'primul ${ziScurta(saptamana.first.data, acum: acum).toLowerCase()}'
                               '${saptamana.first.sedinta.ora.isEmpty ? '' : ', ora ${saptamana.first.sedinta.ora}'}',
-                      culoare: D.navy, onTap: () => nav.mergiLa(Sectiune.calendar)),
-                  _Cifra('Actualizări necitite', '$necitite',
-                      necitite == 0 ? 'ești la zi' : 'vezi notificările',
-                      culoare: necitite == 0 ? D.textSecundar : D.verde,
-                      onTap: () => nav.mergiLa(Sectiune.notificari)),
-                  _Cifra('Termene procedurale', '${procedurale.length}',
-                      procedurale.isEmpty
-                          ? 'niciunul în curs'
-                          : '${procedurale.first.act} până pe ${dataScurta(procedurale.first.ultimaZi).substring(0, 5)}',
-                      culoare: procedurale.isEmpty ? D.textSecundar : D.portocaliu,
-                      onTap: () => nav.mergiLa(Sectiune.calculator)),
+                    culoare: D.navy,
+                    onTap: () => nav.mergiLa(Sectiune.calendar),
+                  ),
+                  _Cifra(
+                    'Actualizări necitite',
+                    '$necitite',
+                    necitite == 0 ? 'ești la zi' : 'vezi notificările',
+                    culoare: necitite == 0 ? D.textSecundar : D.verde,
+                    onTap: () => nav.mergiLa(Sectiune.notificari),
+                  ),
+                  _Cifra(
+                    'Termene procedurale',
+                    '${procedurale.length}',
+                    procedurale.isEmpty
+                        ? 'niciunul în curs'
+                        : '${procedurale.first.act} până pe ${dataScurta(procedurale.first.ultimaZi).substring(0, 5)}',
+                    culoare: procedurale.isEmpty ? D.textSecundar : D.portocaliu,
+                    onTap: () => nav.mergiLa(Sectiune.calculator),
+                  ),
                 ].expand((w) => [Expanded(child: w), const SizedBox(width: 16)]).toList()..removeLast(),
               ),
               const SizedBox(height: 20),
@@ -130,11 +158,26 @@ class _Cifra extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(titlu, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: D.textSecundar)),
+            Text(
+              titlu,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: D.textSecundar),
+            ),
             const SizedBox(height: 6),
-            Text(valoare, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
+            Text(
+              valoare,
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.5,
+              ),
+            ),
             const SizedBox(height: 2),
-            Text(jos, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: culoare)),
+            Text(
+              jos,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: culoare),
+            ),
           ],
         ),
       ),
@@ -166,8 +209,11 @@ class _TermeneUrmatoare extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AntetPanou('Termene următoare', legatura: 'Vezi calendarul',
-              onLegatura: () => nav.mergiLa(Sectiune.calendar)),
+          AntetPanou(
+            'Termene următoare',
+            legatura: 'Vezi calendarul',
+            onLegatura: () => nav.mergiLa(Sectiune.calendar),
+          ),
           Tabel(
             coloane: const ['Data', 'Dosar', 'Părți', 'Instanța'],
             flex: const [16, 26, 26, 28],
@@ -182,16 +228,21 @@ class _TermeneUrmatoare extends StatelessWidget {
                 () {
                   final d = t.salvat.dosar;
                   final (p1, p2) = partiDouaRanduri(d);
-                  final ora = [t.sedinta.ora, if (t.sedinta.complet.isNotEmpty) t.sedinta.complet]
-                      .where((x) => x.isNotEmpty)
-                      .join(' · ');
+                  final ora = [
+                    t.sedinta.ora,
+                    if (t.sedinta.complet.isNotEmpty) t.sedinta.complet,
+                  ].where((x) => x.isNotEmpty).join(' · ');
                   return <Widget>[
                     DouaRanduri(textRand(ziScurta(t.data, acum: acum), ingrosat: true), ora),
                     DouaRanduri(
-                      Row(children: [
-                        _Punct(CuloriDosareService.instance.culoare(d)),
-                        Flexible(child: Text(d.numar, style: stilNumar, overflow: TextOverflow.ellipsis)),
-                      ]),
+                      Row(
+                        children: [
+                          _Punct(CuloriDosareService.instance.culoare(d)),
+                          Flexible(
+                            child: Text(d.numar, style: stilNumar, overflow: TextOverflow.ellipsis),
+                          ),
+                        ],
+                      ),
                       d.obiect,
                     ),
                     DouaRanduri(textRand(p1), p2),
@@ -218,8 +269,11 @@ class _CeSaSchimbat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AntetPanou('Ce s-a schimbat', legatura: 'Toate',
-              onLegatura: () => nav.mergiLa(Sectiune.notificari)),
+          AntetPanou(
+            'Ce s-a schimbat',
+            legatura: 'Toate',
+            onLegatura: () => nav.mergiLa(Sectiune.notificari),
+          ),
           if (schimbari.isEmpty)
             const PanouGol(
               icon: Icons.notifications_none,
@@ -255,20 +309,31 @@ class _CeSaSchimbat extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(children: [
-                            Text(s.salvat.dosar.numar, style: stilNumar.copyWith(fontSize: 13.5)),
-                            if (s.necitita) ...[
-                              const SizedBox(width: 6),
-                              Container(width: 7, height: 7,
-                                  decoration: BoxDecoration(color: D.rosu, shape: BoxShape.circle)),
+                          Row(
+                            children: [
+                              Text(s.salvat.dosar.numar, style: stilNumar.copyWith(fontSize: 13.5)),
+                              if (s.necitita) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(color: D.rosu, shape: BoxShape.circle),
+                                ),
+                              ],
                             ],
-                          ]),
+                          ),
                           const SizedBox(height: 2),
-                          Text(s.modificare.text, maxLines: 3, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 14, color: D.text)),
+                          Text(
+                            s.modificare.text,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 14, color: D.text),
+                          ),
                           const SizedBox(height: 2),
-                          Text('${candRelativ(s.modificare.detectataLa, acum: acum)} · ${s.salvat.dosar.instanta}',
-                              style: stilMic),
+                          Text(
+                            '${candRelativ(s.modificare.detectataLa, acum: acum)} · ${s.salvat.dosar.instanta}',
+                            style: stilMic,
+                          ),
                         ],
                       ),
                     ),

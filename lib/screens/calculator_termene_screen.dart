@@ -14,7 +14,7 @@ String dataCuZi(DateTime d) =>
     '${zileleSaptamanii[d.weekday - 1].toLowerCase()}, '
     '${formateazaData(d)}';
 
-String _durataText(int n, UnitateTermen u) => switch (u) {
+String durataText(int n, UnitateTermen u) => switch (u) {
   UnitateTermen.zile => n == 1 ? '1 zi' : _cuDe(n, 'zile'),
   UnitateTermen.luni => n == 1 ? '1 lună' : _cuDe(n, 'luni'),
   UnitateTermen.ani => n == 1 ? '1 an' : _cuDe(n, 'ani'),
@@ -29,17 +29,71 @@ String _cuDe(int n, String plural) {
 List<String> explicatieCalcul(DateTime start, int durata, UnitateTermen unitate, CalculTermen c) {
   return [
     if (unitate == UnitateTermen.zile)
-      'Termenul de ${_durataText(durata, unitate)} se calculează pe zile libere: nu se '
+      'Termenul de ${durataText(durata, unitate)} se calculează pe zile libere: nu se '
           'socotesc ziua de la care curge (${formateazaData(start)}) și ziua în care se '
           'împlinește. Actul se poate face până pe ${dataCuZi(c.implinire)} inclusiv.'
     else
-      'Termenul de ${_durataText(durata, unitate)} se împlinește în ziua corespunzătoare '
+      'Termenul de ${durataText(durata, unitate)} se împlinește în ziua corespunzătoare '
           '(${dataCuZi(c.implinire)}); dacă luna nu are o asemenea zi, în ultima zi a lunii.',
     for (final (zi, motiv) in c.prelungiri)
       '${formateazaData(zi)} nu e zi lucrătoare ($motiv), așa că termenul se prelungește.',
     'Actul trimis prin poștă sau curier ori depus electronic până la ora 24 a ultimei zile '
         'se consideră făcut în termen (art. 182–183 CPC).',
   ];
+}
+
+/// Pune ultima zi a termenului în calendarul ales la Sincronizare (pe site,
+/// Google Calendar), cu amintire în ziua dinainte, la ora 9.
+Future<void> adaugaTermenInCalendar(
+  BuildContext context, {
+  required String numeAct,
+  required String dosar,
+  required DateTime start,
+  required int durata,
+  required UnitateTermen unitate,
+  required String? temei,
+  required CalculTermen calcul,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final sync = CalendarSyncService.instance;
+  if (!sync.configurat) {
+    messenger.showSnackBar(
+      SnackBar(
+        persist: false,
+        showCloseIcon: true,
+        content: const Text('Alege întâi calendarul în care trimitem termenele.'),
+        action: SnackBarAction(
+          label: 'Alege',
+          onPressed: () =>
+              Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const SincronizareCalendarScreen())),
+        ),
+      ),
+    );
+    return;
+  }
+  try {
+    final zi = calcul.ultimaZi;
+    await sync.calendareTelefon.creeaza(
+      calendarId: sync.calendarId!,
+      titlu: 'Ultima zi: $numeAct${dosar.isEmpty ? '' : ' · dosar $dosar'}',
+      start: zi,
+      sfarsit: DateTime(zi.year, zi.month, zi.day + 1),
+      totaZiua: true,
+      descriere: [
+        'Termen calculat de la ${formateazaData(start)} (${durataText(durata, unitate)}).',
+        if (temei != null) 'Temei: $temei.',
+      ].join('\n'),
+      locatie: '',
+      // Cu o zi înainte, la ora 9.
+      amintire: const Duration(hours: 15),
+    );
+    messenger.showSnackBar(
+      SnackBar(content: Text('Adăugat în calendarul „${sync.numeCalendar ?? ''}”.')),
+    );
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Nu am putut adăuga în calendar: $e')));
+  }
 }
 
 /// Calculatorul de termene procedurale (Pro).
@@ -106,49 +160,16 @@ class _CalculatorTermeneScreenState extends State<CalculatorTermeneScreen> {
     );
   }
 
-  Future<void> _inCalendar(CalculTermen c) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final sync = CalendarSyncService.instance;
-    if (!sync.configurat) {
-      messenger.showSnackBar(
-        SnackBar(
-          persist: false,
-          showCloseIcon: true,
-          content: const Text('Alege întâi calendarul în care trimitem termenele.'),
-          action: SnackBarAction(
-            label: 'Alege',
-            onPressed: () =>
-                Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const SincronizareCalendarScreen())),
-          ),
-        ),
-      );
-      return;
-    }
-    try {
-      final zi = c.ultimaZi;
-      await sync.calendareTelefon.creeaza(
-        calendarId: sync.calendarId!,
-        titlu: 'Ultima zi: $_numeAct${_dosar.isEmpty ? '' : ' · dosar $_dosar'}',
-        start: zi,
-        sfarsit: DateTime(zi.year, zi.month, zi.day + 1),
-        totaZiua: true,
-        descriere: [
-          'Termen calculat de la ${formateazaData(_start)}'
-              ' (${_durataText(_n!, _unitate)}).',
-          if (_act != null) 'Temei: ${_act!.temei}.',
-        ].join('\n'),
-        locatie: '',
-        // Cu o zi înainte, la ora 9.
-        amintire: const Duration(hours: 15),
-      );
-      messenger.showSnackBar(
-        SnackBar(content: Text('Adăugat în calendarul „${sync.numeCalendar ?? ''}”.')),
-      );
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Nu am putut adăuga în calendar: $e')));
-    }
-  }
+  Future<void> _inCalendar(CalculTermen c) => adaugaTermenInCalendar(
+    context,
+    numeAct: _numeAct,
+    dosar: _dosar,
+    start: _start!,
+    durata: _n!,
+    unitate: _unitate,
+    temei: _act?.temei,
+    calcul: c,
+  );
 
   @override
   Widget build(BuildContext context) {

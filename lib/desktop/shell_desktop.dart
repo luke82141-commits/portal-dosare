@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../models/dosar_model.dart';
 import '../screens/backup_screen.dart';
 import '../widgets/comutator_tema.dart';
-import '../screens/calculator_termene_screen.dart';
 import '../screens/calendar_screen.dart';
 import '../screens/excel_screen.dart';
 import '../screens/instante_screen.dart';
@@ -23,6 +22,7 @@ import 'acasa_desktop.dart';
 import 'cautare_desktop.dart';
 import 'dosar_desktop.dart';
 import 'stil.dart';
+import 'calculator_desktop.dart';
 import 'statistici_desktop.dart';
 import 'urmarite_desktop.dart';
 
@@ -116,7 +116,7 @@ class _ShellDesktopState extends State<ShellDesktop> {
     Sectiune.notificari => const _Centrat(NotificariScreen()),
     Sectiune.instante => const _Centrat(InstanteScreen()),
     Sectiune.parti => const _Centrat(PartiUrmariteScreen()),
-    Sectiune.calculator => const _Centrat(CalculatorTermeneScreen()),
+    Sectiune.calculator => const CalculatorDesktop(),
     Sectiune.rezumat => const _Centrat(RezumatZilnicScreen()),
     Sectiune.monitorOficial => const _Centrat(MonitorOficialScreen()),
     Sectiune.rapoarte => const _Centrat(RapoarteScreen()),

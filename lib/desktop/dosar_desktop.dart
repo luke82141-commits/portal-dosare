@@ -50,16 +50,22 @@ class _DosarDesktopState extends State<DosarDesktop> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final s = await MonitorizareService.instance.verificaDosar(dosar);
-      messenger.showSnackBar(SnackBar(
-        content: Text(s.isEmpty
-            ? 'Nicio modificare pe portal.'
-            : s.length == 1
-            ? 'O modificare nouă.'
-            : '${s.length} modificări noi.'),
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            s.isEmpty
+                ? 'Nicio modificare pe portal.'
+                : s.length == 1
+                ? 'O modificare nouă.'
+                : '${s.length} modificări noi.',
+          ),
+        ),
+      );
       BibliotecaService.instance.marcheazaCitit(dosar.cheie);
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Portalul nu răspunde acum. Încearcă din nou.')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Portalul nu răspunde acum. Încearcă din nou.')),
+      );
     } finally {
       if (mounted) setState(() => _verifica = false);
     }
@@ -85,7 +91,11 @@ class _DosarDesktopState extends State<DosarDesktop> {
         final salvat = _salvat();
         final dosar = salvat?.dosar ?? widget.dosar;
         final urmarit = salvat != null;
-        final viitoare = dosar.sedinte.where((s) => s.data != null && !s.data!.isBefore(DateTime(acum.year, acum.month, acum.day))).length;
+        final viitoare = dosar.sedinte
+            .where(
+              (s) => s.data != null && !s.data!.isBefore(DateTime(acum.year, acum.month, acum.day)),
+            )
+            .length;
         final inregistrat = dosar.data == null
             ? ''
             : ' · înregistrat pe ${MaterialLocalizations.of(context).formatMediumDate(dosar.data!)}';
@@ -125,7 +135,11 @@ class _DosarDesktopState extends State<DosarDesktop> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            [dosar.obiect, dosar.instanta, dosar.sectie].where((e) => e.isNotEmpty).join(' · ') +
+                            [
+                                  dosar.obiect,
+                                  dosar.instanta,
+                                  dosar.sectie,
+                                ].where((e) => e.isNotEmpty).join(' · ') +
                                 inregistrat,
                             style: stilSub,
                           ),
@@ -136,7 +150,10 @@ class _DosarDesktopState extends State<DosarDesktop> {
                     Buton(
                       'Traseu',
                       icon: Icons.place_outlined,
-                      onPressed: () => launchUrl(rutaGoogleMaps(dosar.instanta), mode: LaunchMode.externalApplication),
+                      onPressed: () => launchUrl(
+                        rutaGoogleMaps(dosar.instanta),
+                        mode: LaunchMode.externalApplication,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Buton(
@@ -172,7 +189,10 @@ class _DosarDesktopState extends State<DosarDesktop> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const Text('Detalii', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                              const Text(
+                                'Detalii',
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                              ),
                               const SizedBox(height: 8),
                               for (final (a, b) in [
                                 ('Obiect', dosar.obiect),
@@ -180,10 +200,16 @@ class _DosarDesktopState extends State<DosarDesktop> {
                                 ('Secție', dosar.sectie),
                                 ('Categorie caz', dosar.categorie),
                                 ('Data înregistrării', dataScurta(dosar.data)),
-                                ('Termene', '${dosar.sedinte.length} ședințe${viitoare == 0 ? '' : ', $viitoare ${viitoare == 1 ? 'viitoare' : 'viitoare'}'}'),
+                                (
+                                  'Termene',
+                                  '${dosar.sedinte.length} ședințe${viitoare == 0 ? '' : ', $viitoare ${viitoare == 1 ? 'viitoare' : 'viitoare'}'}',
+                                ),
                                 ('Sursa', dosar.sursaPortal),
                                 if (salvat?.ultimaVerificare != null)
-                                  ('Ultima verificare', candRelativ(salvat!.ultimaVerificare!, acum: acum)),
+                                  (
+                                    'Ultima verificare',
+                                    candRelativ(salvat!.ultimaVerificare!, acum: acum),
+                                  ),
                               ])
                                 if (b.isNotEmpty)
                                   Container(
@@ -194,8 +220,16 @@ class _DosarDesktopState extends State<DosarDesktop> {
                                     child: Row(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        SizedBox(width: 150, child: Text(a, style: TextStyle(color: D.textSecundar))),
-                                        Expanded(child: SelectableText(b, style: const TextStyle(fontWeight: FontWeight.w500))),
+                                        SizedBox(
+                                          width: 150,
+                                          child: Text(a, style: TextStyle(color: D.textSecundar)),
+                                        ),
+                                        Expanded(
+                                          child: SelectableText(
+                                            b,
+                                            style: const TextStyle(fontWeight: FontWeight.w500),
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -216,7 +250,10 @@ class _DosarDesktopState extends State<DosarDesktop> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(m.text),
-                                        Text(candRelativ(m.detectataLa, acum: acum), style: stilMic),
+                                        Text(
+                                          candRelativ(m.detectataLa, acum: acum),
+                                          style: stilMic,
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -287,7 +324,10 @@ class _Parti extends StatelessWidget {
         children: [
           const AntetPanou('Părți'),
           if (dosar.parti.isEmpty)
-            Padding(padding: EdgeInsets.all(20), child: Text('Portalul nu dă părțile acestui dosar.', style: stilSub)),
+            Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('Portalul nu dă părțile acestui dosar.', style: stilSub),
+            ),
           for (final (i, p) in dosar.parti.indexed) ...[
             if (i > 0) Divider(height: 1, color: D.linieFina),
             Padding(
@@ -306,7 +346,9 @@ class _Parti extends StatelessWidget {
                   ),
                   Text(p.calitate, style: stilMic),
                   IconButton(
-                    tooltip: clienti.esteClient(dosar.numar, p) ? 'Nu mai e partea mea' : 'Marchează drept partea mea',
+                    tooltip: clienti.esteClient(dosar.numar, p)
+                        ? 'Nu mai e partea mea'
+                        : 'Marchează drept partea mea',
                     icon: Icon(
                       clienti.esteClient(dosar.numar, p) ? Icons.star : Icons.star_border,
                       size: 20,
@@ -334,7 +376,11 @@ class _Sedinte extends StatelessWidget {
     final sedinte = dosar.sedinteSortate;
     final urmator = urmatorulTermen(dosar, acum);
     if (sedinte.isEmpty) {
-      return const PanouGol(icon: Icons.event_busy_outlined, titlu: 'Nicio ședință', text: 'Portalul nu are încă ședințe pentru acest dosar.');
+      return const PanouGol(
+        icon: Icons.event_busy_outlined,
+        titlu: 'Nicio ședință',
+        text: 'Portalul nu are încă ședințe pentru acest dosar.',
+      );
     }
     final loc = MaterialLocalizations.of(context);
     return Padding(
@@ -345,7 +391,9 @@ class _Sedinte extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
-                border: i == sedinte.length - 1 ? null : Border(bottom: BorderSide(color: D.linieFina)),
+                border: i == sedinte.length - 1
+                    ? null
+                    : Border(bottom: BorderSide(color: D.linieFina)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,26 +413,47 @@ class _Sedinte extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Text(s.data == null ? 'Fără dată' : loc.formatFullDate(s.data!).split(', ').last,
-                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                            Text(
+                              s.data == null
+                                  ? 'Fără dată'
+                                  : loc.formatFullDate(s.data!).split(', ').last,
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
                             const SizedBox(width: 8),
-                            Text([s.ora, if (s.complet.isNotEmpty) 'Complet ${s.complet}'].where((x) => x.isNotEmpty).join(' · '),
-                                style: stilMic),
+                            Text(
+                              [
+                                s.ora,
+                                if (s.complet.isNotEmpty) 'Complet ${s.complet}',
+                              ].where((x) => x.isNotEmpty).join(' · '),
+                              style: stilMic,
+                            ),
                             const Spacer(),
                             if (identical(s, urmator))
                               const Eticheta('Următorul termen')
                             else if (s.solutie.isNotEmpty)
-                              Eticheta(s.solutie, tip: s.solutie.toLowerCase().startsWith('amân') ? TipEticheta.galben : TipEticheta.gri),
+                              Eticheta(
+                                s.solutie,
+                                tip: s.solutie.toLowerCase().startsWith('amân')
+                                    ? TipEticheta.galben
+                                    : TipEticheta.gri,
+                              ),
                           ],
                         ),
                         if (s.solutieSumar.isNotEmpty) ...[
                           const SizedBox(height: 6),
-                          SelectableText(s.solutieSumar, style: TextStyle(color: D.textMediu, height: 1.5)),
+                          SelectableText(
+                            s.solutieSumar,
+                            style: TextStyle(color: D.textMediu, height: 1.5),
+                          ),
                         ],
                         if (s.document.isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Text(
-                            [numeDocument(s.document), if (s.numarDocument.isNotEmpty) 'nr. ${s.numarDocument}', if (s.dataDocument != null) dataScurta(s.dataDocument)].join(' · '),
+                            [
+                              numeDocument(s.document),
+                              if (s.numarDocument.isNotEmpty) 'nr. ${s.numarDocument}',
+                              if (s.dataDocument != null) dataScurta(s.dataDocument),
+                            ].join(' · '),
                             style: stilMic,
                           ),
                         ],
@@ -407,7 +476,11 @@ class _CaiAtac extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (dosar.caiAtac.isEmpty) {
-      return const PanouGol(icon: Icons.gavel_outlined, titlu: 'Nicio cale de atac', text: 'Portalul nu arată căi de atac declarate.');
+      return const PanouGol(
+        icon: Icons.gavel_outlined,
+        titlu: 'Nicio cale de atac',
+        text: 'Portalul nu arată căi de atac declarate.',
+      );
     }
     return Tabel(
       coloane: const ['Data', 'Tip', 'Declarată de'],

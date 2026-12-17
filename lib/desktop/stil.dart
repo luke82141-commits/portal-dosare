@@ -10,33 +10,21 @@ abstract final class D {
   static Color get navy => AppColors.primary;
   static Color get buton => AppColors.butonPlin;
   static Color get panou => temaNoapte ? const Color(0xFF151B27) : Colors.white;
-  static Color get antetTabel =>
-      temaNoapte ? const Color(0xFF121824) : const Color(0xFFFAFBFC);
+  static Color get antetTabel => temaNoapte ? const Color(0xFF121824) : const Color(0xFFFAFBFC);
   static Color get hover => temaNoapte ? const Color(0xFF1A2130) : const Color(0xFFF8F9FC);
   static Color get gri => temaNoapte ? const Color(0xFF6B7487) : const Color(0xFF9CA3AF);
-  static Color get iconMeniu =>
-      temaNoapte ? const Color(0xFFC3C9D6) : const Color(0xFF4B5563);
-  static Color get fundal =>
-      temaNoapte ? const Color(0xFF0E131D) : const Color(0xFFF6F7FB);
-  static Color get linie =>
-      temaNoapte ? const Color(0xFF273042) : const Color(0xFFE6E8EF);
-  static Color get linieFina =>
-      temaNoapte ? const Color(0xFF1F2735) : const Color(0xFFF0F1F5);
-  static Color get text =>
-      temaNoapte ? const Color(0xFFE5E8EF) : const Color(0xFF111827);
-  static Color get textSecundar =>
-      temaNoapte ? const Color(0xFF98A1B3) : const Color(0xFF6B7280);
-  static Color get textMediu =>
-      temaNoapte ? const Color(0xFFC3C9D6) : const Color(0xFF374151);
-  static Color get soft =>
-      temaNoapte ? const Color(0xFF1E2A4A) : const Color(0xFFEEF2FF);
+  static Color get iconMeniu => temaNoapte ? const Color(0xFFC3C9D6) : const Color(0xFF4B5563);
+  static Color get fundal => temaNoapte ? const Color(0xFF0E131D) : const Color(0xFFF6F7FB);
+  static Color get linie => temaNoapte ? const Color(0xFF273042) : const Color(0xFFE6E8EF);
+  static Color get linieFina => temaNoapte ? const Color(0xFF1F2735) : const Color(0xFFF0F1F5);
+  static Color get text => temaNoapte ? const Color(0xFFE5E8EF) : const Color(0xFF111827);
+  static Color get textSecundar => temaNoapte ? const Color(0xFF98A1B3) : const Color(0xFF6B7280);
+  static Color get textMediu => temaNoapte ? const Color(0xFFC3C9D6) : const Color(0xFF374151);
+  static Color get soft => temaNoapte ? const Color(0xFF1E2A4A) : const Color(0xFFEEF2FF);
   static Color get auriu => AppColors.accent;
-  static Color get verde =>
-      temaNoapte ? const Color(0xFF4ADE9B) : const Color(0xFF0F8A5F);
-  static Color get portocaliu =>
-      temaNoapte ? const Color(0xFFF5B454) : const Color(0xFFB45309);
-  static Color get rosu =>
-      temaNoapte ? const Color(0xFFF87171) : const Color(0xFFB42318);
+  static Color get verde => temaNoapte ? const Color(0xFF4ADE9B) : const Color(0xFF0F8A5F);
+  static Color get portocaliu => temaNoapte ? const Color(0xFFF5B454) : const Color(0xFFB45309);
+  static Color get rosu => temaNoapte ? const Color(0xFFF87171) : const Color(0xFFB42318);
 
   /// Lățimea de la care se folosește versiunea pentru calculator.
   static const latimeMinima = 1024.0;
@@ -102,14 +90,15 @@ class AntetPanou extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: D.linie))),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: D.linie)),
+    ),
     child: Row(
       children: [
         Text(titlu, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
         const Spacer(),
         ?dreapta,
-        if (legatura != null)
-          TextButton(onPressed: onLegatura, child: Text('$legatura →')),
+        if (legatura != null) TextButton(onPressed: onLegatura, child: Text('$legatura →')),
       ],
     ),
   );
@@ -136,10 +125,7 @@ class Eticheta extends StatelessWidget {
         temaNoapte ? const Color(0xFF33240C) : const Color(0xFFFFFBEB),
         D.portocaliu,
       ),
-      TipEticheta.rosu => (
-        temaNoapte ? const Color(0xFF3A1717) : const Color(0xFFFEF2F2),
-        D.rosu,
-      ),
+      TipEticheta.rosu => (temaNoapte ? const Color(0xFF3A1717) : const Color(0xFFFEF2F2), D.rosu),
       TipEticheta.gri => (
         temaNoapte ? const Color(0xFF222A38) : const Color(0xFFF3F4F6),
         D.iconMeniu,
@@ -193,9 +179,7 @@ class Buton extends StatelessWidget {
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: mic ? 12 : 16, vertical: mic ? 10 : 16),
       ),
-      shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-      ),
+      shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(9))),
       textStyle: const WidgetStatePropertyAll(
         TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600, fontSize: 13.5),
       ),
@@ -249,17 +233,11 @@ class AntetPagina extends StatelessWidget {
             children: [
               ?deasupra,
               Text(titlu, style: stilTitlu),
-              if (sub != null) ...[
-                const SizedBox(height: 4),
-                Text(sub!, style: stilSub),
-              ],
+              if (sub != null) ...[const SizedBox(height: 4), Text(sub!, style: stilSub)],
             ],
           ),
         ),
-        for (final (i, a) in actiuni.indexed) ...[
-          if (i > 0) const SizedBox(width: 10),
-          a,
-        ],
+        for (final (i, a) in actiuni.indexed) ...[if (i > 0) const SizedBox(width: 10), a],
       ],
     ),
   );
@@ -299,9 +277,7 @@ class Tabel extends StatelessWidget {
       Container(
         color: D.antetTabel,
         padding: const EdgeInsets.fromLTRB(20, 10, 4, 10),
-        child: _rand([
-          for (final c in coloane) Text(c.toUpperCase(), style: stilAntetTabel),
-        ]),
+        child: _rand([for (final c in coloane) Text(c.toUpperCase(), style: stilAntetTabel)]),
       ),
       Divider(height: 1, color: D.linie),
       if (randuri.isEmpty && gol != null) gol!,
@@ -310,10 +286,7 @@ class Tabel extends StatelessWidget {
         InkWell(
           onTap: onRand == null ? null : () => onRand!(i),
           hoverColor: D.hover,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 13, 4, 13),
-            child: _rand(r),
-          ),
+          child: Padding(padding: const EdgeInsets.fromLTRB(20, 13, 4, 13), child: _rand(r)),
         ),
       ],
     ],
@@ -356,7 +329,13 @@ class PanouGol extends StatelessWidget {
   final String titlu;
   final String text;
   final Widget? actiune;
-  const PanouGol({super.key, required this.icon, required this.titlu, required this.text, this.actiune});
+  const PanouGol({
+    super.key,
+    required this.icon,
+    required this.titlu,
+    required this.text,
+    this.actiune,
+  });
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -375,7 +354,20 @@ class PanouGol extends StatelessWidget {
 }
 
 const _zile = ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'];
-const _luni = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sep.', 'oct.', 'nov.', 'dec.'];
+const _luni = [
+  'ian.',
+  'feb.',
+  'mar.',
+  'apr.',
+  'mai',
+  'iun.',
+  'iul.',
+  'aug.',
+  'sep.',
+  'oct.',
+  'nov.',
+  'dec.',
+];
 
 /// „Azi”, „Mâine”, „Vin 18 dec.”.
 String ziScurta(DateTime d, {DateTime? acum}) {
