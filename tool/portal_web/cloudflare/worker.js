@@ -54,6 +54,17 @@ export default {
         const r = await fetch(t + '/', { headers: { 'User-Agent': 'Mozilla/5.0' } }).catch((e) => ({ status: 'eroare ' + e.message }));
         text += `legislatie ${t.split(':')[0]}: ${r.status}\n`;
       }
+      // Proba SOAP: cere un token (nu are date personale), ca să vedem ce răspunde serviciul.
+      const plic = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><GetToken xmlns="http://tempuri.org/" /></s:Body></s:Envelope>';
+      for (const t of TINTE) {
+        const r = await fetch(t + '/apiws/FreeWebService.svc/SOAP', {
+          method: 'POST',
+          headers: { 'User-Agent': 'Mozilla/5.0 (PortalDosare)', 'Content-Type': 'text/xml; charset=utf-8', SOAPAction: '"http://tempuri.org/IFreeWebService/GetToken"' },
+          body: plic,
+        }).catch((e) => new Response('eroare ' + e.message, { status: 599 }));
+        const corp = (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300);
+        text += `\nsoap ${t.split(':')[0]}: ${r.status}\n${corp}\n`;
+      }
       return new Response(text, { headers: cors });
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
