@@ -68,13 +68,6 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
     setState(() => _eroare = null);
     try {
       final c = await _sync.calendareTelefon.calendare();
-      // Pe site e un singur calendar, al site-ului: îl alegem direct.
-      if (kIsWeb && c.isNotEmpty && _sync.calendarId != c.first.id) {
-        _sync
-          ..calendarId = c.first.id
-          ..numeCalendar = c.first.nume;
-        await _sync.salveaza();
-      }
       if (mounted) setState(() => _calendare = c);
     } catch (e) {
       if (mounted) setState(() => _eroare = e);
@@ -197,9 +190,9 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
             children: [
               Text(
                 kIsWeb
-                    ? 'Termenele apar în Google Calendar, într-un calendar separat „${CalendareGoogle.numeCalendar}”, '
-                          'la data și ora fiecărei ședințe, cu instanța ca locație. Le vezi pe telefon și pe calculator. '
-                          'Site-ul are acces doar la acest calendar, nu și la celelalte. Nimic nu se dublează.'
+                    ? 'Termenele apar în calendarul Google ales, la data și ora fiecărei ședințe, cu instanța '
+                          'ca locație. Le vezi pe telefon și pe calculator. Dosarele trecute deja în calendar le poți '
+                          'aduce pe site cu „Caută dosare în calendare”. Nimic nu se șterge și nimic nu se dublează.'
                     : 'Dosarele apar în calendarul ales (Google, iCloud sau altul configurat în telefon), '
                           'la data și ora fiecărei ședințe, cu instanța ca locație. Așa, Google Calendar și Maps '
                           'îți pot spune când să pleci ca să ajungi la timp. Nimic nu se șterge și nimic nu se dublează.',
@@ -208,9 +201,9 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
               const SizedBox(height: 16),
               _cardCalendar(),
               const SizedBox(height: 16),
-              // Pe site avem acces doar la calendarul nostru, deci nu putem
-              // căuta dosare în celelalte; în schimb, fișierul .ics.
-              kIsWeb ? _cardIcs() : _cardImport(),
+              _cardImport(),
+              // Pe site, și fișierul .ics (Outlook, Apple Calendar).
+              if (kIsWeb) ...[const SizedBox(height: 16), _cardIcs()],
               const SizedBox(height: 16),
               _cardDosare(),
             ],
@@ -238,7 +231,8 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Dă acces site-ului la Google Calendar. Se deschide fereastra Google, '
+            'Dă acces site-ului la Google Calendar: vede lista calendarelor tale, citește dosarele '
+            'din evenimente și pune termenele în calendarul ales. Se deschide fereastra Google, '
             'cu același cont cu care ai intrat.',
             style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
           ),

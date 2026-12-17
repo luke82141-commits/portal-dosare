@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -106,26 +107,47 @@ void main() {
       expect(g.calendare(), throwsA(isA<FaraAccesGoogleCalendar>()));
     });
 
-    test('creează calendarul site-ului o singură dată', () async {
+    test('listează calendarele în care se poate scrie, pe pagini', () async {
       final cereri = <http.Request>[];
       final g = CalendareGoogle(
         client: MockClient((r) async {
           cereri.add(r);
-          if (r.method == 'POST') {
-            return http.Response(jsonEncode({'id': 'cal1', 'summary': CalendareGoogle.numeCalendar}), 200);
-          }
-          return http.Response(jsonEncode({'id': 'cal1', 'summary': CalendareGoogle.numeCalendar}), 200);
+          final pagina = r.url.queryParameters['pageToken'];
+          return http.Response(
+            jsonEncode(pagina == null
+                ? {
+                    'items': [
+                      {'id': 'luke@exemplu.ro', 'summary': 'Luke', 'primary': true, 'backgroundColor': '#9fe1e7'},
+                    ],
+                    'nextPageToken': 'p2',
+                  }
+                : {
+                    'items': [
+                      {'id': 'abc@group.calendar.google.com', 'summary': 'Termene', 'summaryOverride': 'Termene instanță'},
+                    ],
+                  }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
         }),
         token: ({bool interactiv = false}) async => 'tok',
       );
-      final c1 = await g.calendare();
-      expect(c1.single.id, 'cal1');
-      expect(cereri.single.method, 'POST');
-      expect(cereri.single.headers['Authorization'], 'Bearer tok');
-      final c2 = await g.calendare();
-      expect(c2.single.id, 'cal1');
-      expect(cereri.last.method, 'GET');
+      final c = await g.calendare();
+      expect(c.map((e) => e.id), ['luke@exemplu.ro', 'abc@group.calendar.google.com']);
+      expect(c.last.nume, 'Termene instanță');
+      expect(c.first.culoare, const Color(0xFF9FE1E7));
+      expect(cereri.first.url.path, endsWith('/users/me/calendarList'));
+      expect(cereri.first.url.queryParameters['minAccessRole'], 'writer');
+      expect(cereri.first.headers['Authorization'], 'Bearer tok');
       expect(cereri, hasLength(2));
+    });
+
+    test('accesul vechi, prea îngust (403), cere reconectare', () async {
+      final g = CalendareGoogle(
+        client: MockClient((_) async => http.Response('', 403)),
+        token: ({bool interactiv = false}) async => 'vechi',
+      );
+      expect(g.calendare(), throwsA(isA<FaraAccesGoogleCalendar>()));
     });
 
     test('un 401 (acces expirat) cere reconectare', () async {
