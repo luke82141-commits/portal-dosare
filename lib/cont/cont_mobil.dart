@@ -19,6 +19,7 @@ import '../services/parti_urmarite_service.dart';
 import '../services/setari_notificari_service.dart';
 import '../services/termene_procedurale_service.dart';
 import '../theme/tema_service.dart';
+import '../web/cont.dart';
 import 'imbinare.dart';
 
 /// Contul Google în aplicația de pe telefon: aceleași date ca pe site.
@@ -56,9 +57,10 @@ class ContMobil extends ChangeNotifier {
   bool seSincronizeaza = false;
   Object? ultimaEroare;
 
-  bool get conectat => _refresh != null && _uid != null;
-  String? get email => _email;
-  String? get nume => _nume;
+  /// Pe site, contul e cel cu care s-a intrat pe pagină.
+  bool get conectat => kIsWeb ? ContWeb.uid != null : _refresh != null && _uid != null;
+  String? get email => kIsWeb ? ContWeb.email : _email;
+  String? get nume => kIsWeb ? ContWeb.nume : _nume;
 
   Future<void> incarca() async {
     final prefs = await SharedPreferences.getInstance();
@@ -94,7 +96,9 @@ class ContMobil extends ChangeNotifier {
   Future<void> conecteaza() async {
     final aleator = Random.secure();
     final cheie = List<int>.generate(32, (_) => aleator.nextInt(256));
-    final stare = base64Url.encode(List<int>.generate(16, (_) => aleator.nextInt(256))).replaceAll('=', '');
+    final stare = base64Url
+        .encode(List<int>.generate(16, (_) => aleator.nextInt(256)))
+        .replaceAll('=', '');
     final k = base64Url.encode(cheie).replaceAll('=', '');
     final raspuns = await FlutterWebAuth2.authenticate(
       url: '$site/#app=1&k=$k&s=$stare',
@@ -123,11 +127,7 @@ class ContMobil extends ChangeNotifier {
   static Future<String> decripteaza(String d, List<int> cheie) async {
     final octeti = base64Url.decode(base64Url.normalize(d));
     final alg = AesGcm.with256bits();
-    final cutie = SecretBox.fromConcatenation(
-      octeti,
-      nonceLength: 12,
-      macLength: 16,
-    );
+    final cutie = SecretBox.fromConcatenation(octeti, nonceLength: 12, macLength: 16);
     final clar = await alg.decrypt(cutie, secretKey: SecretKey(cheie));
     return utf8.decode(clar);
   }
@@ -142,6 +142,11 @@ class ContMobil extends ChangeNotifier {
   }
 
   Future<String> _token() async {
+    if (kIsWeb) {
+      final t = await ContWeb.token();
+      if (t == null) throw Exception('Intră din nou în cont.');
+      return t;
+    }
     if (_idToken != null && DateTime.now().isBefore(_expira)) return _idToken!;
     final r = await _http.post(
       Uri.parse('https://securetoken.googleapis.com/v1/token?key=$_apiKey'),
@@ -165,8 +170,7 @@ class ContMobil extends ChangeNotifier {
   String get _baza =>
       'https://firestore.googleapis.com/v1/projects/$_proiect/databases/(default)/documents';
 
-  static String idDocument(String cheie) =>
-      Uri.encodeComponent(cheie).replaceAll('.', '%2E');
+  static String idDocument(String cheie) => Uri.encodeComponent(cheie).replaceAll('.', '%2E');
 
   /// Tot ce e pe cont: cheie → text JSON.
   Future<Map<String, String>> citesteCont() async {
@@ -174,10 +178,8 @@ class ContMobil extends ChangeNotifier {
     String? pagina;
     do {
       final r = await _http.get(
-        Uri.parse('$_baza/users/$_uid/prefs').replace(queryParameters: {
-          'pageSize': '300',
-          'pageToken': ?pagina,
-        }),
+        Uri.parse('$_baza/users/$_uid/prefs')
+            .replace(queryParameters: {'pageSize': '300', 'pageToken': ?pagina}),
         headers: {'Authorization': 'Bearer ${await _token()}'},
       );
       if (r.statusCode != 200) throw Exception('Contul a răspuns ${r.statusCode}.');
@@ -216,10 +218,7 @@ class ContMobil extends ChangeNotifier {
     ];
     final r = await _http.post(
       Uri.parse('$_baza:commit'),
-      headers: {
-        'Authorization': 'Bearer ${await _token()}',
-        'Content-Type': 'application/json',
-      },
+      headers: {'Authorization': 'Bearer ${await _token()}', 'Content-Type': 'application/json'},
       body: jsonEncode({'writes': scrieri}),
     );
     if (r.statusCode != 200) throw Exception('Salvarea pe cont a eșuat (${r.statusCode}).');
@@ -265,6 +264,7 @@ class ContMobil extends ChangeNotifier {
     ultimaEroare = null;
     notifyListeners();
     try {
+      if (kIsWeb) _uid = ContWeb.uid;
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
       final cont = await citesteCont();
@@ -284,8 +284,8 @@ class ContMobil extends ChangeNotifier {
         final rezultat = primaData && local != null && peCont != null
             ? imbina(null, local, peCont)
             : primaData
-                ? local ?? peCont
-                : imbina(baza[cheie], local, peCont);
+            ? local ?? peCont
+            : imbina(baza[cheie], local, peCont);
         if (rezultat != local) {
           await scrieLocal(prefs, cheie, rezultat);
           schimbatLocal = true;
@@ -300,7 +300,7 @@ class ContMobil extends ChangeNotifier {
       await _scrie(deTrimis);
       await prefs.setString(_cheieBaza, jsonEncode(nouaBaza));
       ultimaSincronizare = DateTime.now();
-      await _salveazaCont();
+      if (!kIsWeb) await _salveazaCont();
       if (schimbatLocal) await _reincarcaEcranele();
     } catch (e) {
       ultimaEroare = e;
@@ -326,11 +326,32 @@ class ContMobil extends ChangeNotifier {
 
   Timer? _ceas;
 
-  /// Pe telefon: sincronizare la pornire, la revenirea în aplicație și la
-  /// câteva minute cât e deschisă.
+  Timer? _ceasSchimbari;
+
+  /// Sincronizare la pornire, la revenirea în aplicație și la câteva minute
+  /// cât e deschisă. Pe site, în plus, la câteva secunde după ce schimbi
+  /// ceva (pagina nu mai scrie singură aceste date peste cont).
   void pornesteAutomat() {
-    if (kIsWeb) return;
+    if (kIsWeb) {
+      if (!conectat) return;
+      ContWeb.predaChei(chei, sincronizeaza);
+      _ceasSchimbari ??= Timer.periodic(const Duration(seconds: 5), (_) async {
+        if (_inCurs == null && await schimbatLocal()) sincronizeaza();
+      });
+    }
     _ceas ??= Timer.periodic(const Duration(minutes: 2), (_) => sincronizeaza());
     sincronizeaza();
+  }
+
+  /// Dacă ceva s-a schimbat aici de la ultima sincronizare.
+  Future<bool> schimbatLocal() async {
+    final prefs = await SharedPreferences.getInstance();
+    final bazaText = prefs.getString(_cheieBaza);
+    if (bazaText == null) return true;
+    final baza = Map<String, String>.from(jsonDecode(bazaText) as Map);
+    for (final cheie in chei) {
+      if (valoareLocala(prefs, cheie) != baza[cheie]) return true;
+    }
+    return false;
   }
 }

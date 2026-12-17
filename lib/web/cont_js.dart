@@ -3,12 +3,17 @@ import 'dart:js_interop';
 @JS('portalCont')
 external _PortalCont? get _cont;
 
+@JS('portalSincronizeaza')
+external set _portalSincronizeaza(JSFunction f);
+
 @JS('PORTAL_RELEU_LEGISLATIE')
 external JSString? get _releuLegislatie;
 
 extension type _PortalCont._(JSObject _) implements JSObject {
   external JSString? get email;
   external JSString? get nume;
+  external JSString? get uid;
+  external void predaChei(JSArray<JSString> chei);
   external JSPromise<JSString?> token(JSBoolean reinnoit);
   external JSPromise<JSAny?> iesire();
   external JSPromise<JSString?> tokenCalendar(JSBoolean interactiv);
@@ -21,6 +26,16 @@ class ContWeb {
   static bool get activ => _cont != null;
   static String? get email => _cont?.email?.toDart;
   static String? get nume => _cont?.nume?.toDart;
+  static String? get uid => _cont?.uid?.toDart;
+
+  /// Spune paginii că aceste chei le sincronizează aplicația (cu îmbinare),
+  /// iar [sincronizeaza] e chemată de pagină la revenire și la ieșire.
+  static void predaChei(List<String> chei, Future<void> Function() sincronizeaza) {
+    final c = _cont;
+    if (c == null) return;
+    c.predaChei([for (final k in chei) k.toJS].toJS);
+    _portalSincronizeaza = (() => sincronizeaza().toJS).toJS;
+  }
 
   /// Releul Cloudflare pentru legislatie.just.ro (web/firebase_config.js),
   /// sau null dacă nu e configurat.

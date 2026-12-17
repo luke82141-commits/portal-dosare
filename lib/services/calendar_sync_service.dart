@@ -210,7 +210,13 @@ class CalendarSyncService extends ChangeNotifier {
 
   /// Dosarele alese pentru sincronizare (cheile lor). Null = toate.
   Set<String>? dosareAlese;
+
+  /// Calendarele bifate pentru „Adaugă din calendar” (id-uri). Null = toate.
+  Set<String>? calendareCitite;
   DateTime? ultimaSincronizare;
+
+  bool citesteDin(String calendarId) =>
+      calendareCitite == null || calendareCitite!.contains(calendarId);
 
   bool get configurat => calendarId != null;
 
@@ -226,6 +232,8 @@ class CalendarSyncService extends ChangeNotifier {
     zileIstoric = (j['zileIstoric'] as int?) ?? 0;
     final alese = j['dosare'] as List?;
     dosareAlese = alese == null ? null : {for (final a in alese) a as String};
+    final citite = j['citite'] as List?;
+    calendareCitite = citite == null ? null : {for (final a in citite) a as String};
     final u = j['ultima'] as String?;
     ultimaSincronizare = u == null ? null : DateTime.tryParse(u);
     notifyListeners();
@@ -242,6 +250,7 @@ class CalendarSyncService extends ChangeNotifier {
         'simbol': simbol,
         'zileIstoric': zileIstoric,
         'dosare': dosareAlese?.toList(),
+        'citite': calendareCitite?.toList(),
         'ultima': ultimaSincronizare?.toIso8601String(),
       }),
     );

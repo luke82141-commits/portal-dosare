@@ -123,6 +123,13 @@ function pornesteCont(config) {
 
   let pornita = false;
   let salvate = {};         // ce știm că e deja pe cont
+  // Cheile pe care aplicația le sincronizează singură, cu îmbinare (ca pe
+  // telefon): pagina nu le mai scrie peste cont.
+  const cheiAplicatie = new Set();
+  const gestionataDeAplicatie = (k) => cheiAplicatie.has(k) || k.startsWith('cont_mobil');
+  const sincronizeazaAplicatia = () =>
+    (window.portalSincronizeaza ? window.portalSincronizeaza() : Promise.resolve())
+      .catch((e) => console.error('Sincronizarea a eșuat:', e));
   let salvareInCurs = null;
 
   $('cont-google').addEventListener('click', async () => {
@@ -159,7 +166,7 @@ function pornesteCont(config) {
       const batch = writeBatch(db);
       let schimbari = 0;
       for (const [k, v] of Object.entries(acum)) {
-        if (salvate[k] === v) continue;
+        if (salvate[k] === v || gestionataDeAplicatie(k)) continue;
         if (v.length > MAX_VALOARE) {
           console.warn(`„${k}” e prea mare pentru cont (${v.length} caractere); rămâne doar în browser.`);
           continue;
@@ -170,7 +177,7 @@ function pornesteCont(config) {
         schimbari++;
       }
       for (const k of Object.keys(salvate)) {
-        if (!(k in acum)) {
+        if (!(k in acum) && !gestionataDeAplicatie(k)) {
           batch.delete(doc(db, 'users', user.uid, 'prefs', idDocument(k)));
           schimbari++;
         }
@@ -180,7 +187,7 @@ function pornesteCont(config) {
         // O singură tranzacție are max. 500 de operații: rar (prima salvare),
         // așa că trimitem tot, câte una.
         for (const [k, v] of Object.entries(acum)) {
-          if (salvate[k] === v || v.length > MAX_VALOARE) continue;
+          if (salvate[k] === v || v.length > MAX_VALOARE || gestionataDeAplicatie(k)) continue;
           const b = writeBatch(db);
           b.set(doc(db, 'users', user.uid, 'prefs', idDocument(k)), { cheie: k, v, t: serverTimestamp() });
           await b.commit();
@@ -207,6 +214,9 @@ function pornesteCont(config) {
     // Contul are întâietate; ce e doar în browser se urcă la prima salvare.
     for (const [k, v] of Object.entries(peCont)) localStorage.setItem(PREFIX + k, v);
     localStorage.setItem(MARCAJ, user.uid);
+    // Punctul de plecare pentru îmbinarea făcută de aplicație: ce era pe cont
+    // la intrare (același format ca shared_preferences: un text JSON).
+    localStorage.setItem(PREFIX + 'cont_mobil_baza_v1', JSON.stringify(JSON.stringify(peCont)));
     salvate = peCont;
   }
 
@@ -214,6 +224,9 @@ function pornesteCont(config) {
   window.portalCont = {
     email: null,
     nume: null,
+    uid: null,
+    // Aplicația anunță cheile pe care le sincronizează ea, cu îmbinare.
+    predaChei: (lista) => { for (const k of lista) cheiAplicatie.add(String(k)); },
     token: (reinnoit) => auth.currentUser
       ? auth.currentUser.getIdToken(!!reinnoit) : Promise.resolve(null),
     // Acces la Google Calendar, cerut abia când utilizatorul apasă
@@ -239,6 +252,7 @@ function pornesteCont(config) {
     },
     iesire: async () => {
       calendar.token = null;
+      await sincronizeazaAplicatia();
       await salveaza();
       stergePreferinte();
       localStorage.removeItem(MARCAJ);
@@ -276,10 +290,13 @@ function pornesteCont(config) {
     }
     window.portalCont.email = user.email;
     window.portalCont.nume = user.displayName;
+    window.portalCont.uid = user.uid;
     pornita = true;
     setInterval(salveaza, INTERVAL_SALVARE);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') salveaza();
+      // La revenirea pe pagină aducem ce s-a schimbat pe telefon.
+      else sincronizeazaAplicatia();
     });
     window.addEventListener('pagehide', () => { salveaza(); });
     window.pornesteAplicatia();

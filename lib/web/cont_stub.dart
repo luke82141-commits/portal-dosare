@@ -5,6 +5,8 @@ class ContWeb {
   static bool get activ => false;
   static String? get email => null;
   static String? get nume => null;
+  static String? get uid => null;
+  static void predaChei(List<String> chei, Future<void> Function() sincronizeaza) {}
   static Uri? get releuLegislatie => null;
 
   static Future<String?> token({bool reinnoit = false}) async => null;
