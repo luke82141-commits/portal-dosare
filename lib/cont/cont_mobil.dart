@@ -44,6 +44,7 @@ class ContMobil extends ChangeNotifier {
   static const chei = [
     ...BackupService.chei,
     'clientul_meu_v1',
+    'partile_mele_v1',
     'termene_procedurale_v1',
     'legislatie_acte_salvate',
     'tema_v1',

@@ -60,7 +60,7 @@ void main() {
         _dosar('2/105/2026', 'TribunalulPRAHOVA'),
         _dosar('3/281/2026', 'JudecatoriaPLOIESTI'),
       ]);
-      await ClientService.instance.comuta('1/105/2026', _alfa);
+      await ClientService.instance.comuta(_dosar('1/105/2026', 'TribunalulPRAHOVA'), _alfa);
       final r = filtreazaPentruSelectie(
         b.dosare,
         institutie: 'TribunalulPRAHOVA',

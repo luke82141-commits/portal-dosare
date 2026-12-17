@@ -74,7 +74,10 @@ class _ExcelScreenState extends State<ExcelScreen> {
           if (!ProService.instance.activ) return const _Blocat();
           final dosare = BibliotecaService.instance.dosare;
           final numere = {for (final s in dosare) s.dosar.numar};
-          final cuClient = numere.where((n) => ClientService.instance.client(n) != null).length;
+          final cuClient = {
+            for (final s in dosare)
+              if (ClientService.instance.areParteaMea(s.dosar)) s.dosar.numar,
+          }.length;
           final aniTermene = {
             for (final s in dosare)
               for (final t in s.dosar.sedinte)
