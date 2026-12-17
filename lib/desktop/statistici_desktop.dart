@@ -1,0 +1,864 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../models/dosar_model.dart';
+import '../screens/statistici_screen.dart';
+import '../services/biblioteca_service.dart';
+import '../services/client_service.dart';
+import '../services/excel_service.dart' show ultimaHotarare;
+import '../services/pro_service.dart';
+import '../services/raport_service.dart' show TipSolutie;
+import '../services/statistici_service.dart';
+import 'filtre_urmarite.dart';
+import 'stil.dart';
+
+const _culoriSolutii = {
+  TipSolutie.admite: Color(0xFF2A78D6),
+  TipSolutie.admiteInParte: Color(0xFFEB6834),
+  TipSolutie.respinge: Color(0xFF1BAF7A),
+  TipSolutie.alta: Color(0xFFEDA100),
+};
+const _albastru = Color(0xFF2A78D6);
+Color get _griSerie => temaNoapte ? const Color(0xFF4A5263) : const Color(0xFFC9CDD6);
+
+const _lunileScurt = [
+  'Ian',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mai',
+  'Iun',
+  'Iul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Noi',
+  'Dec',
+];
+const _lunileLung = [
+  'Ianuarie',
+  'Februarie',
+  'Martie',
+  'Aprilie',
+  'Mai',
+  'Iunie',
+  'Iulie',
+  'August',
+  'Septembrie',
+  'Octombrie',
+  'Noiembrie',
+  'Decembrie',
+];
+
+/// Rezultatul ultimei hotărâri pentru partea marcată („Favorabil”,
+/// „Parțial”, „Nefavorabil”), „În curs” fără hotărâre, null dacă partea nu
+/// e marcată sau calitatea e neclară.
+String? rezultatParteaMea(Dosar d, ClientService clienti) {
+  final p = clienti.parteaClientului(d);
+  if (p == null) return null;
+  final h = ultimaHotarare(d);
+  if (h == null) return 'În curs';
+  final r = rezultatPentruClient(p, h);
+  return r.isEmpty ? null : r;
+}
+
+/// Statistici pe calculator (macheta 6): filtre sus, cifre, termene pe
+/// lună comparate cu anul trecut, rezultatul pentru partea mea, soluții pe
+/// faze și dosare pe instanțe.
+class StatisticiDesktop extends StatefulWidget {
+  const StatisticiDesktop({super.key});
+
+  @override
+  State<StatisticiDesktop> createState() => _StatisticiDesktopState();
+}
+
+class _StatisticiDesktopState extends State<StatisticiDesktop> {
+  int _an = DateTime.now().year;
+  final _filtre = FiltreUrmarite();
+  bool _tabel = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ProService.instance.incarca();
+    ClientService.instance.incarca();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        ProService.instance,
+        BibliotecaService.instance,
+        ClientService.instance,
+      ]),
+      builder: (context, _) {
+        if (!ProService.instance.activ) {
+          return const Center(child: SizedBox(width: 760, child: StatisticiScreen()));
+        }
+        final clienti = ClientService.instance;
+        final toate = BibliotecaService.instance.dosare;
+        final toateCriteriile = criterii([for (final s in toate) ?anulDosarului(s.dosar)], clienti);
+        final alese = [
+          for (final t in ['Instanța', 'Materie', 'Stadiu', 'Partea mea'])
+            toateCriteriile.firstWhere((c) => c.titlu == t),
+        ];
+        final filtrate = [
+          for (final s in toate)
+            if (_filtre.potriveste(s, alese)) s,
+        ];
+        final st = calculeazaStatistici(filtrate, _an);
+        final ani = {
+          DateTime.now().year,
+          for (final s in toate) ...[
+            ?s.dosar.data?.year,
+            for (final t in s.dosar.sedinte) ?t.data?.year,
+          ],
+        }.toList()..sort((a, b) => b.compareTo(a));
+
+        // Dosarele „din perioadă”: cu termen sau înregistrate în anul ales.
+        final dinAn = [
+          for (final s in filtrate)
+            if (s.dosar.data?.year == _an || s.dosar.sedinte.any((t) => t.data?.year == _an)) s,
+        ];
+        final rezultate = <String, int>{};
+        for (final s in dinAn) {
+          final r = rezultatParteaMea(s.dosar, clienti);
+          if (r != null) rezultate[r] = (rezultate[r] ?? 0) + 1;
+        }
+        final peInstante = <String, int>{};
+        for (final s in dinAn) {
+          peInstante[s.dosar.instanta] = (peInstante[s.dosar.instanta] ?? 0) + 1;
+        }
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AntetPagina(
+                'Statistici',
+                sub: 'Dosarele urmărite, după filtrele alese. Comparat cu anul dinainte.',
+                actiuni: [
+                  Buton(
+                    _tabel ? 'Vezi ca grafic' : 'Vezi ca tabel',
+                    icon: _tabel ? Icons.bar_chart : Icons.table_chart_outlined,
+                    onPressed: () => setState(() => _tabel = !_tabel),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _AlegeAn(an: _an, ani: ani, onAles: (a) => setState(() => _an = a)),
+                  for (final c in alese)
+                    ButonCriteriu(
+                      criteriu: c,
+                      filtre: _filtre,
+                      dosare: toate,
+                      laSchimbare: () => setState(() {}),
+                    ),
+                  if (!_filtre.gol)
+                    TextButton(
+                      onPressed: () => setState(_filtre.sterge),
+                      child: const Text('Resetează'),
+                    ),
+                  if (!_filtre.gol)
+                    Text(
+                      '${filtrate.length} din ${toate.length} dosare',
+                      style: TextStyle(fontSize: 13.5, color: D.textSecundar),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              _Cifre(st: st, dinAn: dinAn.length, rezultate: rezultate),
+              const SizedBox(height: 18),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 13,
+                      child: _TermenePeLuna(st: st, tabel: _tabel),
+                    ),
+                    const SizedBox(width: 18),
+                    Expanded(flex: 7, child: _RezultatParteaMea(rezultate: rezultate)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 11,
+                      child: _SolutiiPeFaze(st: st, tabel: _tabel),
+                    ),
+                    const SizedBox(width: 18),
+                    Expanded(flex: 9, child: _PeInstante(numar: peInstante)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _AlegeAn extends StatelessWidget {
+  final int an;
+  final List<int> ani;
+  final ValueChanged<int> onAles;
+  const _AlegeAn({required this.an, required this.ani, required this.onAles});
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<int>(
+    tooltip: 'Perioada',
+    initialValue: an,
+    position: PopupMenuPosition.under,
+    onSelected: onAles,
+    itemBuilder: (_) => [for (final a in ani) PopupMenuItem(value: a, child: Text('Anul $a'))],
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: D.soft,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: D.navy),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Perioada  ', style: TextStyle(fontSize: 13.5, color: D.textSecundar)),
+          Text(
+            'Anul $an',
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: D.navy),
+          ),
+          const SizedBox(width: 4),
+          Icon(Icons.arrow_drop_down, size: 20, color: D.navy),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Card extends StatelessWidget {
+  final String titlu;
+  final String? sub;
+  final Widget? dreapta;
+  final Widget child;
+  const _Card({required this.titlu, this.sub, this.dreapta, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Panou(
+    padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                titlu,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: D.text),
+              ),
+            ),
+            ?dreapta,
+          ],
+        ),
+        if (sub != null) ...[
+          const SizedBox(height: 4),
+          Text(sub!, style: TextStyle(fontSize: 13, color: D.textSecundar)),
+        ],
+        const SizedBox(height: 16),
+        child,
+      ],
+    ),
+  );
+}
+
+class _Legenda extends StatelessWidget {
+  final Color culoare;
+  final String text;
+  const _Legenda(this.culoare, this.text);
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(color: culoare, borderRadius: BorderRadius.circular(2)),
+      ),
+      const SizedBox(width: 6),
+      Text(text, style: TextStyle(fontSize: 13, color: D.textMediu)),
+    ],
+  );
+}
+
+class _Cifre extends StatelessWidget {
+  final Statistici st;
+  final int dinAn;
+  final Map<String, int> rezultate;
+  const _Cifre({required this.st, required this.dinAn, required this.rezultate});
+
+  @override
+  Widget build(BuildContext context) {
+    final anTrecut = st.an - 1;
+    final dif = st.totalDosare - st.totalDosareAnTrecut;
+    final fav = rezultate['Favorabil'] ?? 0;
+    final incheiate = fav + (rezultate['Parțial'] ?? 0) + (rezultate['Nefavorabil'] ?? 0);
+    Widget tila(String titlu, String valoare, String sub, {bool? crestere}) => Expanded(
+      child: Panou(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(titlu, style: TextStyle(fontSize: 13.5, color: D.textSecundar)),
+            const SizedBox(height: 6),
+            Text(
+              valoare,
+              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: D.text),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                if (crestere != null) ...[
+                  Icon(
+                    crestere ? Icons.arrow_upward : Icons.arrow_downward,
+                    size: 14,
+                    color: crestere ? D.verde : D.rosu,
+                  ),
+                  const SizedBox(width: 3),
+                ],
+                Flexible(
+                  child: Text(
+                    sub.isEmpty ? ' ' : sub,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: crestere == null ? D.textSecundar : (crestere ? D.verde : D.rosu),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final varTermene = variatie(st.totalTermene, st.totalTermeneAnTrecut, anTrecut);
+    return Row(
+      children: [
+        tila(
+          'Dosare înregistrate în ${st.an}',
+          '${st.totalDosare}',
+          st.totalDosareAnTrecut == 0 && dif == 0
+              ? '$dinAn dosare cu activitate în ${st.an}'
+              : '${dif.abs()} ${dif >= 0 ? 'mai multe' : 'mai puține'} decât în $anTrecut',
+          crestere: st.totalDosareAnTrecut == 0 && dif == 0 ? null : dif >= 0,
+        ),
+        const SizedBox(width: 16),
+        tila(
+          'Termene',
+          '${st.totalTermene}',
+          varTermene,
+          crestere: varTermene.isEmpty || varTermene.startsWith('la fel')
+              ? null
+              : st.totalTermene >= st.totalTermeneAnTrecut,
+        ),
+        const SizedBox(width: 16),
+        tila(
+          'Amânări',
+          '${st.amanari}',
+          st.totalTermene == 0
+              ? ''
+              : '${(st.amanari * 100 / st.totalTermene).round()}% din termene',
+        ),
+        const SizedBox(width: 16),
+        tila(
+          'Rezultat favorabil părții mele',
+          incheiate == 0 ? '—' : '${(fav * 100 / incheiate).round()}%',
+          incheiate == 0
+              ? 'Marchează „partea mea” în dosare'
+              : '$fav din $incheiate dosare cu hotărâre',
+        ),
+      ],
+    );
+  }
+}
+
+double _maxRotund(int m) {
+  if (m <= 4) return 4;
+  final pas = math.pow(10, (math.log(m) / math.ln10).floor()).toDouble();
+  for (final k in [1, 2, 2.5, 5, 10]) {
+    if (k * pas >= m) return k * pas;
+  }
+  return m.toDouble();
+}
+
+class _TermenePeLuna extends StatefulWidget {
+  final Statistici st;
+  final bool tabel;
+  const _TermenePeLuna({required this.st, required this.tabel});
+
+  @override
+  State<_TermenePeLuna> createState() => _TermenePeLunaState();
+}
+
+class _TermenePeLunaState extends State<_TermenePeLuna> {
+  int? _luna;
+
+  @override
+  Widget build(BuildContext context) {
+    final st = widget.st;
+    final an = st.an;
+    return _Card(
+      titlu: 'Termene pe lună',
+      dreapta: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _Legenda(_albastru, '$an'),
+          const SizedBox(width: 14),
+          _Legenda(_griSerie, '${an - 1}'),
+        ],
+      ),
+      child: widget.tabel ? _tabel(st) : _grafic(st),
+    );
+  }
+
+  Widget _tabel(Statistici st) {
+    TextStyle s([bool b = false]) =>
+        TextStyle(fontSize: 13.5, color: D.text, fontWeight: b ? FontWeight.w600 : FontWeight.w400);
+    return Table(
+      columnWidths: const {0: FlexColumnWidth(2)},
+      children: [
+        TableRow(
+          children: [
+            for (final t in ['Luna', '${st.an}', '${st.an - 1}'])
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: Text(t, style: s(true)),
+              ),
+          ],
+        ),
+        for (var i = 0; i < 12; i++)
+          TableRow(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: D.linieFina)),
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: Text(_lunileLung[i], style: s()),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: Text('${st.termene[i]}', style: s()),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: Text('${st.termeneAnTrecut[i]}', style: s()),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _grafic(Statistici st) {
+    final maxim = _maxRotund([...st.termene, ...st.termeneAnTrecut].fold(0, math.max));
+    const inaltime = 240.0;
+    final l = _luna;
+    String? text;
+    if (l != null) {
+      final a = st.termene[l], b = st.termeneAnTrecut[l];
+      final p = b == 0 ? '' : ' · ${a >= b ? '+' : '−'}${((a - b).abs() * 100 / b).round()}%';
+      text = '${_lunileLung[l]} · ${st.an}: $a · ${st.an - 1}: $b$p';
+    }
+    return Column(
+      children: [
+        SizedBox(
+          height: 30,
+          child: text == null
+              ? null
+              : Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF111827),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(text, style: const TextStyle(fontSize: 12.5, color: Colors.white)),
+                  ),
+                ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: inaltime + 22,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 34,
+                height: inaltime,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var k = 0; k <= 4; k++)
+                      Positioned(
+                        right: 6,
+                        top: inaltime - inaltime * k / 4 - 8,
+                        child: Text(
+                          (maxim * k / 4).round().toString(),
+                          style: TextStyle(fontSize: 11.5, color: D.gri),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Stack(
+                  children: [
+                    for (var k = 0; k <= 4; k++)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: inaltime - inaltime * k / 4,
+                        child: Container(height: 1, color: D.linieFina),
+                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < 12; i++)
+                          Expanded(
+                            child: MouseRegion(
+                              onEnter: (_) => setState(() => _luna = i),
+                              onExit: (_) => setState(() => _luna = null),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    height: inaltime,
+                                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                                    decoration: BoxDecoration(
+                                      color: _luna == i ? D.hover : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        _bara(st.termeneAnTrecut[i], maxim, inaltime, _griSerie),
+                                        const SizedBox(width: 2),
+                                        _bara(st.termene[i], maxim, inaltime, _albastru),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    _lunileScurt[i],
+                                    style: TextStyle(fontSize: 11.5, color: D.textSecundar),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _bara(int v, double maxim, double inaltime, Color c) => Flexible(
+    child: Container(
+      constraints: const BoxConstraints(maxWidth: 16),
+      height: v == 0 ? 0 : math.max(2, inaltime * v / maxim),
+      decoration: BoxDecoration(
+        color: c,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+      ),
+    ),
+  );
+}
+
+/// O bară împărțită în segmente, cu 2 px între ele.
+class _BaraSegmente extends StatelessWidget {
+  final List<(int, Color)> segmente;
+  final double inaltime;
+  final bool procente;
+  const _BaraSegmente(this.segmente, {this.inaltime = 36, this.procente = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final total = segmente.fold(0, (a, s) => a + s.$1);
+    final vizibile = [
+      for (final s in segmente)
+        if (s.$1 > 0) s,
+    ];
+    if (total == 0) {
+      return Container(
+        height: inaltime,
+        decoration: BoxDecoration(color: D.hover, borderRadius: BorderRadius.circular(6)),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox(
+        height: inaltime,
+        child: Row(
+          children: [
+            for (final (i, (n, c)) in vizibile.indexed) ...[
+              if (i > 0) Container(width: 2, color: D.panou),
+              Expanded(
+                flex: n,
+                child: Container(
+                  color: c,
+                  alignment: Alignment.center,
+                  child: procente && n * 100 / total >= 8
+                      ? Text(
+                          '${(n * 100 / total).round()}%',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RezultatParteaMea extends StatelessWidget {
+  final Map<String, int> rezultate;
+  const _RezultatParteaMea({required this.rezultate});
+
+  @override
+  Widget build(BuildContext context) {
+    final randuri = [
+      ('Favorabil', 'Favorabil', const Color(0xFF1BAF7A)),
+      ('Parțial', 'Parțial favorabil', const Color(0xFFEDA100)),
+      ('Nefavorabil', 'Nefavorabil', const Color(0xFFEB6834)),
+      ('În curs', 'În curs (fără hotărâre)', _griSerie),
+    ];
+    final total = rezultate.values.fold(0, (a, b) => a + b);
+    return _Card(
+      titlu: 'Rezultatul pentru partea mea',
+      sub: total == 0
+          ? 'Niciun dosar cu „partea mea” marcată'
+          : 'din $total ${total == 1 ? 'dosar' : 'dosare'} cu „partea mea” marcată',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _BaraSegmente([for (final (k, _, c) in randuri) (rezultate[k] ?? 0, c)], inaltime: 40),
+          const SizedBox(height: 14),
+          for (final (k, nume, c) in randuri)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: D.linieFina)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(5)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(nume, style: TextStyle(fontSize: 14, color: D.text)),
+                  ),
+                  Text(
+                    '${rezultate[k] ?? 0}',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: D.text),
+                  ),
+                  SizedBox(
+                    width: 52,
+                    child: Text(
+                      total == 0 ? '' : '${((rezultate[k] ?? 0) * 100 / total).round()}%',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 13, color: D.textSecundar),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (total == 0) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Deschide un dosar, apoi Părți, și atinge steaua de lângă partea ta.',
+              style: TextStyle(fontSize: 13, color: D.textSecundar),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SolutiiPeFaze extends StatelessWidget {
+  final Statistici st;
+  final bool tabel;
+  const _SolutiiPeFaze({required this.st, required this.tabel});
+
+  @override
+  Widget build(BuildContext context) {
+    final faze = st.solutiiPeFaze.entries.toList()
+      ..sort((a, b) {
+        int r(String f) {
+          final i = ['Fond', 'Apel', 'Recurs'].indexOf(f);
+          return i < 0 ? 9 : i;
+        }
+
+        return r(a.key).compareTo(r(b.key));
+      });
+    return _Card(
+      titlu: 'Soluții pe faze procesuale',
+      sub: 'Hotărârile pronunțate în ${st.an}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            children: [for (final t in ordineSolutii) _Legenda(_culoriSolutii[t]!, numeSolutie(t))],
+          ),
+          const SizedBox(height: 14),
+          if (faze.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                'Nicio hotărâre în ${st.an} pentru filtrele alese.',
+                style: TextStyle(color: D.textSecundar),
+              ),
+            ),
+          for (final f in faze)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 110,
+                    child: Text(
+                      f.key,
+                      style: TextStyle(fontSize: 14, color: D.text),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    child: tabel
+                        ? Text(
+                            [for (final t in ordineSolutii) '${numeSolutie(t)}: ${f.value[t] ?? 0}']
+                                .join(' · '),
+                            style: TextStyle(fontSize: 13.5, color: D.textMediu),
+                          )
+                        : _BaraSegmente([
+                            for (final t in ordineSolutii) (f.value[t] ?? 0, _culoriSolutii[t]!),
+                          ], procente: true),
+                  ),
+                  SizedBox(
+                    width: 48,
+                    child: Text(
+                      '${f.value.values.fold(0, (a, b) => a + b)}',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 13.5, color: D.textSecundar),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PeInstante extends StatelessWidget {
+  final Map<String, int> numar;
+  const _PeInstante({required this.numar});
+
+  @override
+  Widget build(BuildContext context) {
+    final lista = numar.entries.toList()
+      ..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
+    // „Alte 1 instanță” n-are sens: atunci o arătăm și pe ea.
+    final cate = lista.length == 6 ? 6 : 5;
+    final primele = lista.take(cate).toList();
+    final restul = lista.skip(cate).toList();
+    final alte = restul.fold(0, (a, e) => a + e.value);
+    final maxim = [for (final e in primele) e.value, alte].fold(1, math.max);
+    Widget rand(String nume, int n, Color c) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 5,
+            child: Text(
+              nume,
+              style: TextStyle(fontSize: 14, color: D.text),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 5,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: n / maxim,
+                minHeight: 16,
+                color: c,
+                backgroundColor: D.hover,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 40,
+            child: Text(
+              '$n',
+              textAlign: TextAlign.right,
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: D.text),
+            ),
+          ),
+        ],
+      ),
+    );
+    return _Card(
+      titlu: 'Dosare pe instanțe',
+      sub: 'Dosarele cu activitate în anul ales',
+      child: Column(
+        children: [
+          if (lista.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Text('Niciun dosar.', style: TextStyle(color: D.textSecundar)),
+            ),
+          for (final e in primele) rand(e.key, e.value, _albastru),
+          if (restul.isNotEmpty)
+            rand(
+              'Alte ${restul.length} ${restul.length == 1 ? 'instanță' : 'instanțe'}',
+              alte,
+              D.gri,
+            ),
+        ],
+      ),
+    );
+  }
+}
