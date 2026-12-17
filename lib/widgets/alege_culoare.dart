@@ -25,7 +25,7 @@ Future<void> alegeCuloare(BuildContext context, Dosar dosar) {
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'O vezi în calendar și pe cardul dosarului.',
                 style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
               ),

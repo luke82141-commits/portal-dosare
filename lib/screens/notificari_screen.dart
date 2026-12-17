@@ -46,7 +46,7 @@ class NotificariScreen extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -74,7 +74,7 @@ class NotificariScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 child: elemente.isEmpty
-                    ? const StareMesaj(
+                    ? StareMesaj(
                         icon: Icons.notifications_none,
                         titlu: 'Nicio notificare',
                         text: 'Când apare un termen nou sau o soluție la un dosar '
@@ -121,7 +121,7 @@ class _Grup extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: AppColors.onSurfaceVariant,
@@ -170,7 +170,7 @@ class _NotificareRand extends StatelessWidget {
         color: e.necitit ? AppColors.card : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: e.necitit ? const BorderSide(color: AppColors.outline) : BorderSide.none,
+          side: e.necitit ? BorderSide(color: AppColors.outline) : BorderSide.none,
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.card),
@@ -204,7 +204,7 @@ class _NotificareRand extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             _ora,
-                            style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                            style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                           ),
                         ],
                       ),
@@ -222,7 +222,7 @@ class _NotificareRand extends StatelessWidget {
                         '${e.dosar.instanta} — ${e.modificare.text}',
                         maxLines: 4,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           height: 1.38,
                           color: AppColors.onSurfaceVariant,
@@ -237,7 +237,7 @@ class _NotificareRand extends StatelessWidget {
                     width: 8,
                     height: 8,
                     margin: const EdgeInsets.only(top: 6),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.primary,
                       shape: BoxShape.circle,
                     ),

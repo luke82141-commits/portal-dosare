@@ -197,7 +197,7 @@ class _RezultateScreenState extends State<RezultateScreen> {
             if (_subtitlu.isNotEmpty)
               Text(
                 _subtitlu,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
                   color: AppColors.onSurfaceVariant,
@@ -229,7 +229,7 @@ class _RezultateScreenState extends State<RezultateScreen> {
                 ),
               )
             : null,
-        shape: const Border(bottom: BorderSide(color: AppColors.outline)),
+        shape: Border(bottom: BorderSide(color: AppColors.outline)),
       ),
       body: _continut(afisate),
     );
@@ -429,7 +429,7 @@ class _RezultateScreenState extends State<RezultateScreen> {
         Expanded(
           child: Text(
             afisate.length == 1 ? 'Un dosar găsit' : '${afisate.length} dosare găsite',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
               color: AppColors.onSurfaceVariant,
@@ -456,13 +456,13 @@ class _RezultateScreenState extends State<RezultateScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info, size: 20, color: AppColors.warning),
+              Icon(Icons.info, size: 20, color: AppColors.warning),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Afișate primele ${_dosare.length} dosare (limita portalului). '
                   'Restrânge căutarea pentru rezultate complete.',
-                  style: const TextStyle(fontSize: 13, height: 1.38, color: AppColors.warning),
+                  style: TextStyle(fontSize: 13, height: 1.38, color: AppColors.warning),
                 ),
               ),
             ],

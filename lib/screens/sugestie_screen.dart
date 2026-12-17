@@ -104,7 +104,7 @@ class _SugestieScreenState extends State<SugestieScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          const Text(
+          Text(
             'Ce ți-ar fi de folos în aplicație? Citim fiecare mesaj, iar ideile cerute '
             'de mai mulți utilizatori intră primele în lucru.',
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.onSurfaceVariant),
@@ -131,7 +131,7 @@ class _SugestieScreenState extends State<SugestieScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Se deschide aplicația de email cu mesajul gata scris. Adăugăm versiunea '
             'aplicației și a telefonului, ca să putem reproduce problemele.',
             style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),

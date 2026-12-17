@@ -107,7 +107,7 @@ class DosareSelectieScreen extends StatelessWidget {
                   actualizari
                       ? 'Cele mai recente actualizări primele'
                       : 'În ordinea termenelor, de la cel mai apropiat',
-                  style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+                  style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
                 );
               }
               final s = dosare[i - 1];

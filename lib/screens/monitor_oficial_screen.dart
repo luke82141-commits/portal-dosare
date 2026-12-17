@@ -167,7 +167,7 @@ class _MonitorOficialScreenState extends State<MonitorOficialScreen> {
                 for (final d in _mo.proprii)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.tune, color: AppColors.primary),
+                    leading: Icon(Icons.tune, color: AppColors.primary),
                     title: Text(d.nume),
                     subtitle: Text(descriereDomeniu(d), maxLines: 2, overflow: TextOverflow.ellipsis),
                     trailing: IconButton(
@@ -186,7 +186,7 @@ class _MonitorOficialScreenState extends State<MonitorOficialScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Sau alege din listă:',
                   style: TextStyle(color: AppColors.onSurfaceVariant),
                 ),
@@ -247,7 +247,7 @@ class _MonitorOficialScreenState extends State<MonitorOficialScreen> {
                 const SizedBox(height: 12),
                 Text(
                   'Sursa: ${_mo.sursa?.nume ?? '-'}. Partea I a Monitorului Oficial.',
-                  style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                  style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                 ),
               ],
             ),
@@ -307,7 +307,7 @@ class _Act extends StatelessWidget {
                   if (act.emitent.isNotEmpty) act.emitent,
                   if (act.monitor.isNotEmpty) 'MO nr. ${act.monitor}',
                 ].join(' · '),
-                style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
               ),
               if (domenii.isNotEmpty) ...[
                 const SizedBox(height: 6),
@@ -324,7 +324,7 @@ class _Act extends StatelessWidget {
                         ),
                         child: Text(
                           d,
-                          style: const TextStyle(fontSize: 12, color: AppColors.onPrimaryContainer),
+                          style: TextStyle(fontSize: 12, color: AppColors.onPrimaryContainer),
                         ),
                       ),
                   ],
@@ -487,7 +487,7 @@ class _Titlu extends StatelessWidget {
     padding: const EdgeInsets.only(top: 22, bottom: 4),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
         color: AppColors.onSurfaceVariant,
@@ -509,7 +509,7 @@ class _Mesaj extends StatelessWidget {
         Text(
           text,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.onSurfaceVariant),
+          style: TextStyle(color: AppColors.onSurfaceVariant),
         ),
         if (actiune != null)
           TextButton(onPressed: actiune!.$2, child: Text(actiune!.$1)),
@@ -522,7 +522,7 @@ class _Blocat extends StatelessWidget {
   const _Blocat();
 
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
     child: Padding(
       padding: EdgeInsets.all(32),
       child: Column(

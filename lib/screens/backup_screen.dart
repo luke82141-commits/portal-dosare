@@ -110,13 +110,13 @@ class _BackupScreenState extends State<BackupScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          const Text(
+          Text(
             'Datele aplicației stau doar pe acest telefon. Fă un backup înainte să schimbi '
             'telefonul sau să reinstalezi aplicația și păstrează fișierul în Drive sau pe email.',
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Cuprinde dosarele monitorizate cu istoricul modificărilor, culorile, părțile '
             'urmărite, căutările recente și orele de liniște. Sincronizarea cu calendarul '
             'se alege din nou pe telefonul nou.',

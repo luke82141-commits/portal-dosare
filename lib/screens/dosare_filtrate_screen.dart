@@ -154,7 +154,7 @@ class _DosareFiltrateScreenState extends State<DosareFiltrateScreen> {
             ),
           ),
         ],
-        shape: const Border(bottom: BorderSide(color: AppColors.outline)),
+        shape: Border(bottom: BorderSide(color: AppColors.outline)),
         bottom: etichete.isEmpty
             ? null
             : PreferredSize(
@@ -173,7 +173,7 @@ class _DosareFiltrateScreenState extends State<DosareFiltrateScreen> {
                         onDeleted: () => setState(scoate),
                         deleteButtonTooltipMessage: 'Scoate filtrul',
                         backgroundColor: AppColors.primaryContainer,
-                        labelStyle: const TextStyle(
+                        labelStyle: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: AppColors.onPrimaryContainer,
@@ -219,7 +219,7 @@ class _DosareFiltrateScreenState extends State<DosareFiltrateScreen> {
               if (i == 0) {
                 return Text(
                   dosare.length == 1 ? 'Un dosar' : '${dosare.length} dosare',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: AppColors.onSurfaceVariant,
@@ -288,7 +288,7 @@ class _FoaieFiltreState extends State<_FoaieFiltre> {
             children: [
               Text(
                 titlu,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppColors.onSurfaceVariant,
@@ -302,7 +302,7 @@ class _FoaieFiltreState extends State<_FoaieFiltre> {
 
     Widget alegeri(List<String> toate, Set<String> alese, [String Function(String)? nume]) =>
         toate.isEmpty
-            ? const Text('—', style: TextStyle(color: AppColors.onSurfaceVariant))
+            ? Text('—', style: TextStyle(color: AppColors.onSurfaceVariant))
             : Wrap(
                 spacing: 8,
                 runSpacing: 8,

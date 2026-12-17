@@ -142,7 +142,7 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
                           contentPadding: EdgeInsets.only(left: sub ? 32 : 16, right: 16),
                           title: Text(
                             eticheta,
-                            style: sub ? const TextStyle(color: AppColors.onSurfaceVariant) : null,
+                            style: sub ? TextStyle(color: AppColors.onSurfaceVariant) : null,
                           ),
                           trailing: Text(
                             valoare,
@@ -189,7 +189,7 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
                   child: Center(child: CircularProgressIndicator()),
                 ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Raportul se întocmește din dosarele urmărite, cu datele publicate pe portal la '
                 'ultima verificare.',
                 style: TextStyle(color: AppColors.onSurfaceVariant, fontSize: 13),
@@ -213,7 +213,7 @@ class _Blocat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
+            Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
             const SizedBox(height: 12),
             const Text(
               'Disponibil în Portal Dosare Pro',

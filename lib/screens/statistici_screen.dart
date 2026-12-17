@@ -179,7 +179,7 @@ class _StatisticiScreenState extends State<StatisticiScreen> {
                                   ),
                                   Text(
                                     _detaliiFaza(e.value),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       color: AppColors.onSurfaceVariant,
                                     ),
@@ -205,7 +205,7 @@ class _StatisticiScreenState extends State<StatisticiScreen> {
                         ],
                       ),
               ),
-              const Text(
+              Text(
                 'Cifrele privesc dosarele urmărite în aplicație, cu datele publicate pe '
                 'portal la ultima verificare.',
                 style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
@@ -267,12 +267,12 @@ class _Cifra extends StatelessWidget {
               eticheta,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
             ),
             const SizedBox(height: 2),
             Text(
               '$valoare',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
                 color: AppColors.onSurface,
@@ -283,7 +283,7 @@ class _Cifra extends StatelessWidget {
                 detaliu,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
+                style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
               ),
           ],
         ),
@@ -336,7 +336,7 @@ class _GraficLuni extends StatelessWidget {
                           if (curent[i] > 0)
                             Text(
                               '${curent[i]}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 9,
                                 color: AppColors.onSurfaceVariant,
                               ),
@@ -368,7 +368,7 @@ class _GraficLuni extends StatelessWidget {
                 child: Text(
                   l,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
+                  style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
                 ),
               ),
           ],
@@ -432,7 +432,7 @@ class _RandSolutie extends StatelessWidget {
             child: Text(
               '$procent%',
               textAlign: TextAlign.right,
-              style: const TextStyle(color: AppColors.onSurfaceVariant),
+              style: TextStyle(color: AppColors.onSurfaceVariant),
             ),
           ),
         ],
@@ -505,7 +505,7 @@ class _Gol extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text, style: const TextStyle(color: AppColors.onSurfaceVariant));
+      Text(text, style: TextStyle(color: AppColors.onSurfaceVariant));
 }
 
 class _Blocat extends StatelessWidget {
@@ -519,7 +519,7 @@ class _Blocat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
+            Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
             const SizedBox(height: 12),
             const Text(
               'Disponibil în Portal Dosare Pro',

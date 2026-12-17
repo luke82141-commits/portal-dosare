@@ -101,7 +101,7 @@ class _ExcelScreenState extends State<ExcelScreen> {
                     'soluția și termenul următor, dacă s-a amânat.',
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Termenele incluse',
                 style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
               ),
@@ -131,7 +131,7 @@ class _ExcelScreenState extends State<ExcelScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.star, color: AppColors.accent),
+                      Icon(Icons.star, color: AppColors.accent),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -152,7 +152,7 @@ class _ExcelScreenState extends State<ExcelScreen> {
                 label: const Text('Descarcă Excel'),
               ),
               if (dosare.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 8),
                   child: Text(
                     'Urmărește întâi cel puțin un dosar.',
@@ -201,7 +201,7 @@ class _Blocat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
+            Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
             const SizedBox(height: 12),
             const Text(
               'Disponibil în Portal Dosare Pro',

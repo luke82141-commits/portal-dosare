@@ -269,7 +269,7 @@ class _LegislatieScreenState extends State<LegislatieScreen> {
             const SizedBox(height: 16),
             ..._continut(vizibile),
             const SizedBox(height: 24),
-            const Text(
+            Text(
               'Sursa: Portalul Legislativ al Ministerului Justiției (legislatie.just.ro). '
               'Textele au caracter informativ; forma oficială este cea publicată în Monitorul Oficial.',
               textAlign: TextAlign.center,
@@ -308,7 +308,7 @@ class _LegislatieScreenState extends State<LegislatieScreen> {
     }
     if (_acte.isEmpty) {
       return [
-        const StareMesaj(
+        StareMesaj(
           icon: Icons.search_off,
           titlu: 'Niciun act găsit',
           text: 'Încearcă alte cuvinte, doar numărul și anul (ex. 287/2009) sau caută în tot textul.',
@@ -338,7 +338,7 @@ class _LegislatieScreenState extends State<LegislatieScreen> {
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
             '$ascunse ${ascunse == 1 ? 'act ascuns' : 'acte ascunse'} de filtre',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               color: AppColors.onSurfaceVariant,
             ),
@@ -372,7 +372,7 @@ class _LegislatieScreenState extends State<LegislatieScreen> {
       if (_eroare != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(_eroare!, style: const TextStyle(color: AppColors.error)),
+          child: Text(_eroare!, style: TextStyle(color: AppColors.error)),
         ),
       if (_maiSunt)
         Padding(
@@ -503,7 +503,7 @@ class _TitluSectiune extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 10, left: 2),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w600,
         color: AppColors.onSurface,
@@ -542,7 +542,7 @@ class _CasetaCautare extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: activ ? AppColors.primary : Colors.transparent,
+            color: activ ? AppColors.butonPlin : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
@@ -581,7 +581,7 @@ class _CasetaCautare extends StatelessWidget {
               focusedBorder: InputBorder.none,
               contentPadding: const EdgeInsets.fromLTRB(4, 16, 4, 12),
               hintText: 'Lege, cod sau cuvinte cheie',
-              prefixIcon: const Icon(Icons.search, color: AppColors.primary),
+              prefixIcon: Icon(Icons.search, color: AppColors.primary),
               suffixIcon: controller.text.isEmpty
                   ? null
                   : IconButton(
@@ -609,7 +609,7 @@ class _CasetaCautare extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text(
+                          Text(
                             'Caută în',
                             style: TextStyle(
                               fontSize: 13,
@@ -628,7 +628,7 @@ class _CasetaCautare extends StatelessWidget {
                   tooltip: 'Caută',
                   onPressed: onCauta,
                   style: IconButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: AppColors.butonPlin,
                     minimumSize: const Size(40, 40),
                   ),
                   icon: const Icon(Icons.arrow_forward, size: 20),
@@ -653,16 +653,17 @@ class _RandLista extends StatelessWidget {
   final Widget? dreapta;
   final VoidCallback onTap;
 
-  const _RandLista({
+  _RandLista({
     required this.icon,
     required this.titlu,
     required this.subtitlu,
     required this.onTap,
     this.titluBogat,
     this.dreapta,
-    this.culoare = AppColors.primary,
-    this.fundal = AppColors.primaryContainer,
-  });
+    Color? culoare,
+    Color? fundal,
+  }) : culoare = culoare ?? AppColors.primary,
+       fundal = fundal ?? AppColors.primaryContainer;
 
   @override
   Widget build(BuildContext context) {
@@ -687,7 +688,7 @@ class _RandLista extends StatelessWidget {
                     titluBogat ?? TextSpan(text: titlu),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
                       color: AppColors.onSurface,
@@ -699,7 +700,7 @@ class _RandLista extends StatelessWidget {
                       subtitlu,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         color: AppColors.onSurfaceVariant,
                       ),
@@ -842,7 +843,7 @@ class _Sugestii extends StatelessWidget {
                 ),
                 subtitlu: s.subtitlu,
                 dreapta: s.deschideDirect
-                    ? const Icon(
+                    ? Icon(
                         Icons.north_east,
                         size: 18,
                         color: AppColors.onSurfaceVariant,
@@ -903,12 +904,12 @@ List<TextSpan> _evidentiaza(
         text: text.substring(i, j),
         style: marcat[i]
             ? (cuvantIntreg
-                  ? const TextStyle(
+                  ? TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppColors.onSurface,
                       backgroundColor: AppColors.accentContainer,
                     )
-                  : const TextStyle(
+                  : TextStyle(
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ))
@@ -931,7 +932,7 @@ class _IncarcareLegislatie extends StatelessWidget {
         color: AppColors.primaryContainer,
         borderRadius: BorderRadius.circular(AppRadius.card),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -1025,7 +1026,7 @@ class _CardAct extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         '→ art. $articol',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppColors.accent,
@@ -1033,7 +1034,7 @@ class _CardAct extends StatelessWidget {
                       ),
                     ],
                     const Spacer(),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right,
                       size: 20,
                       color: AppColors.onSurfaceVariant,
@@ -1045,7 +1046,7 @@ class _CardAct extends StatelessWidget {
                   TextSpan(children: _evidentiaza(titlu.principal, termen)),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     height: 1.3,
                     fontWeight: FontWeight.w600,
@@ -1056,7 +1057,7 @@ class _CardAct extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     titlu.secundar,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       color: AppColors.onSurfaceVariant,
                     ),
@@ -1073,7 +1074,7 @@ class _CardAct extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 1),
                             child: Icon(
                               Icons.verified_outlined,
@@ -1085,7 +1086,7 @@ class _CardAct extends StatelessWidget {
                           Expanded(
                             child: Text(
                               'Aprobat prin ${aprobare.denumire}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.primary,
@@ -1112,7 +1113,7 @@ class _CardAct extends StatelessWidget {
                         if (fragment.articol != null) ...[
                           Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.subdirectory_arrow_right,
                                 size: 14,
                                 color: AppColors.accent,
@@ -1123,7 +1124,7 @@ class _CardAct extends StatelessWidget {
                                   fragment.articol!,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primary,
@@ -1150,7 +1151,7 @@ class _CardAct extends StatelessWidget {
                           ),
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             height: 1.45,
                             color: AppColors.onSurfaceVariant,
@@ -1208,11 +1209,11 @@ class _MeniuOrdine extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.sort, size: 18, color: AppColors.primary),
+          Icon(Icons.sort, size: 18, color: AppColors.primary),
           const SizedBox(width: 4),
           Text(
             _etichete[ordine]!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
               color: AppColors.primary,
@@ -1463,7 +1464,7 @@ Future<String?> _alegeEmitent(
             ),
             if (sugestii.isNotEmpty) ...[
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Din rezultate',
                 style: TextStyle(
                   fontSize: 13,

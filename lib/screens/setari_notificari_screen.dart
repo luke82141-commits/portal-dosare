@@ -78,7 +78,7 @@ class _SetariNotificariScreenState extends State<SetariNotificariScreen> {
                 padding: EdgeInsets.fromLTRB(16, 20, 16, 4),
                 child: AntetSectiune('Sună oricând'),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
                   'Dosarele importante anunță cu sunet și în orele de liniște.',
@@ -86,7 +86,7 @@ class _SetariNotificariScreenState extends State<SetariNotificariScreen> {
                 ),
               ),
               if (dosare.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Text(
                     'Nu ai încă dosare monitorizate.',
