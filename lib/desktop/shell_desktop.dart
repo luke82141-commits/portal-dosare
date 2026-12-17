@@ -7,7 +7,6 @@ import '../screens/excel_screen.dart';
 import '../screens/instante_screen.dart';
 import '../screens/legislatie_screen.dart';
 import '../screens/monitor_oficial_screen.dart';
-import '../screens/notificari_screen.dart';
 import '../screens/parti_urmarite_screen.dart';
 import '../screens/rezumat_zilnic_screen.dart';
 import '../screens/sugestie_screen.dart';
@@ -22,6 +21,7 @@ import 'dosar_desktop.dart';
 import 'stil.dart';
 import 'calculator_desktop.dart';
 import 'calendar_desktop.dart';
+import 'notificari_desktop.dart';
 import 'statistici_desktop.dart';
 import 'urmarite_desktop.dart';
 import 'rapoarte_desktop.dart';
@@ -113,7 +113,7 @@ class _ShellDesktopState extends State<ShellDesktop> {
     Sectiune.urmarite => const UrmariteDesktop(),
     Sectiune.calendar => const CalendarDesktop(),
     Sectiune.legislatie => const _Centrat(LegislatieScreen(), latime: 1100),
-    Sectiune.notificari => const _Centrat(NotificariScreen()),
+    Sectiune.notificari => const NotificariDesktop(),
     Sectiune.instante => const _Centrat(InstanteScreen()),
     Sectiune.parti => const _Centrat(PartiUrmariteScreen()),
     Sectiune.calculator => const CalculatorDesktop(),
