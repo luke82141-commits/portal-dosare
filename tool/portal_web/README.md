@@ -60,3 +60,13 @@ curl -fsSL "https://raw.githubusercontent.com/luke82141-commits/portal-dosare/ma
 Cu domeniu propriu: `sudo PORTAL_DOMENIU=dosare.exemplu.ro bash instaleaza-web.sh`.
 
 Jurnal: `journalctl -u portal-web -f` (doar ora, portalul, codul și durata).
+
+## Portaluri blocate pentru serverele din afara României
+
+- **portal-be.csm1909.ro** (ECRIS V) taie conexiunile de la serverul OVH, dar
+  acceptă cereri din browser (CORS), deci site-ul îl întreabă direct.
+- **legislatie.just.ro** le taie și nu acceptă CORS: merge prin releul
+  Cloudflare din `cloudflare/worker.js` (Workers, plan gratuit; contul
+  Cloudflare e pe contact@typewriter.ro). Workerul verifică tokenul Firebase
+  și duce cererea doar la legislatie.just.ro. Adresa lui e în
+  `web/firebase_config.js` (`PORTAL_RELEU_LEGISLATIE`). Test: `<adresă>/proba`.

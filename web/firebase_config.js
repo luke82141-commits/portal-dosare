@@ -10,3 +10,7 @@ window.PORTAL_FIREBASE = {
   messagingSenderId: '493229079861',
   appId: '1:493229079861:web:458c7820ea1029daf4207c',
 };
+
+// Releul Cloudflare pentru legislatie.just.ro (tool/portal_web/cloudflare/
+// worker.js): site-ul statului blochează serverele din afara României.
+window.PORTAL_RELEU_LEGISLATIE = 'https://portal-legislatie.noisy-haze-01d7.workers.dev';

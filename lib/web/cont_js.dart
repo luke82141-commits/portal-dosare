@@ -3,6 +3,9 @@ import 'dart:js_interop';
 @JS('portalCont')
 external _PortalCont? get _cont;
 
+@JS('PORTAL_RELEU_LEGISLATIE')
+external JSString? get _releuLegislatie;
+
 extension type _PortalCont._(JSObject _) implements JSObject {
   external JSString? get email;
   external JSString? get nume;
@@ -17,6 +20,13 @@ class ContWeb {
   static bool get activ => _cont != null;
   static String? get email => _cont?.email?.toDart;
   static String? get nume => _cont?.nume?.toDart;
+
+  /// Releul Cloudflare pentru legislatie.just.ro (web/firebase_config.js),
+  /// sau null dacă nu e configurat.
+  static Uri? get releuLegislatie {
+    final u = _releuLegislatie?.toDart ?? '';
+    return u.startsWith('https://') ? Uri.parse(u) : null;
+  }
 
   /// Tokenul Firebase pentru serverul intermediar (valabil o oră; pagina îl
   /// reînnoiește singură).
