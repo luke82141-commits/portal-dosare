@@ -3,10 +3,10 @@
 // pagină. Securitatea vine din regulile Firestore (tool/portal_web/
 // firestore.rules), din domeniile autorizate și din serverul intermediar.
 window.PORTAL_FIREBASE = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyDJiekKAYTyGc93looEfNi3qLedvp3_O18',
+  authDomain: 'portal-dosare.firebaseapp.com',
+  projectId: 'portal-dosare',
+  storageBucket: 'portal-dosare.firebasestorage.app',
+  messagingSenderId: '493229079861',
+  appId: '1:493229079861:web:458c7820ea1029daf4207c',
 };
