@@ -1,0 +1,74 @@
+// Releu Cloudflare pentru legislatie.just.ro (site-ul Portal Dosare).
+// legislatie.just.ro taie conexiunile de la serverele din afara României și nu
+// permite cereri directe din browser (CORS). Workerul rulează la Cloudflare
+// lângă utilizator și duce cererea mai departe, doar pentru contul Google
+// logat pe site (token Firebase verificat aici) și doar spre legislatie.just.ro.
+
+const PROIECT = 'portal-dosare';
+const SITE = 'https://vps-984b7369.vps.ovh.net';
+const TINTA = 'https://legislatie.just.ro';
+const CAI = [/^\/apiws\/FreeWebService\.svc\/SOAP$/, /^\/Public\/[A-Za-z]+(\/\d+)?$/];
+const CHEI = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+
+let cache = { chei: null, pana: 0 };
+
+const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+async function chei() {
+  if (cache.chei && Date.now() < cache.pana) return cache.chei;
+  const r = await fetch(CHEI);
+  cache = { chei: (await r.json()).keys, pana: Date.now() + 3600e3 };
+  return cache.chei;
+}
+
+async function verifica(token) {
+  const [h, p, s] = token.split('.');
+  if (!s) return false;
+  const antet = JSON.parse(new TextDecoder().decode(b64(h)));
+  const date = JSON.parse(new TextDecoder().decode(b64(p)));
+  const acum = Date.now() / 1000;
+  if (antet.alg !== 'RS256') return false;
+  if (date.aud !== PROIECT || date.iss !== `https://securetoken.google.com/${PROIECT}`) return false;
+  if (!(date.exp > acum) || !(date.iat <= acum + 300) || !date.sub) return false;
+  const jwk = (await chei()).find((k) => k.kid === antet.kid);
+  if (!jwk) return false;
+  const cheie = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  return crypto.subtle.verify('RSASSA-PKCS1-v1_5', cheie, b64(s), new TextEncoder().encode(`${h}.${p}`));
+}
+
+const cors = {
+  'Access-Control-Allow-Origin': SITE,
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, SOAPAction, Accept',
+  'Access-Control-Max-Age': '86400',
+  Vary: 'Origin',
+};
+
+export default {
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === '/proba') {
+      const r = await fetch(TINTA + '/', { headers: { 'User-Agent': 'Mozilla/5.0' } }).catch((e) => ({ status: 'eroare ' + e.message }));
+      return new Response(`legislatie: ${r.status}\n`, { headers: cors });
+    }
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (!CAI.some((re) => re.test(url.pathname))) return new Response('Nu', { status: 404, headers: cors });
+    const auth = req.headers.get('Authorization') || '';
+    const ok = auth.startsWith('Bearer ') && (await verifica(auth.slice(7)).catch(() => false));
+    if (!ok) return new Response('Fără cont', { status: 401, headers: cors });
+
+    const antete = new Headers({ 'User-Agent': 'Mozilla/5.0 (PortalDosare)' });
+    for (const k of ['Content-Type', 'SOAPAction', 'Accept']) {
+      const v = req.headers.get(k);
+      if (v) antete.set(k, v);
+    }
+    const r = await fetch(TINTA + url.pathname + url.search, {
+      method: req.method,
+      headers: antete,
+      body: req.method === 'POST' ? await req.arrayBuffer() : undefined,
+    });
+    const raspuns = new Response(r.body, r);
+    for (const [k, v] of Object.entries(cors)) raspuns.headers.set(k, v);
+    return raspuns;
+  },
+};

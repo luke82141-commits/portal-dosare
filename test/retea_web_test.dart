@@ -44,6 +44,23 @@ void main() {
     expect(c.adresaPrinServer(Uri.parse('https://exemplu.com/x')), isNull);
   });
 
+  test('legislatie.just.ro merge prin releul Cloudflare, dacă există', () {
+    final cuReleu = ClientPrinServer(
+      MockClient((_) async => http.Response('', 200)),
+      baza: baza,
+      releuLegislatie: Uri.parse('https://releu.exemplu.workers.dev'),
+    );
+    expect(
+      cuReleu.adresaPrinServer(Uri.parse('https://legislatie.just.ro/Public/DetaliiDocument/73657')).toString(),
+      'https://releu.exemplu.workers.dev/Public/DetaliiDocument/73657',
+    );
+    final faraReleu = ClientPrinServer(MockClient((_) async => http.Response('', 200)), baza: baza);
+    expect(
+      faraReleu.adresaPrinServer(Uri.parse('https://legislatie.just.ro/apiws/FreeWebService.svc/SOAP')).toString(),
+      'https://site.exemplu.ro/api/x/legislatie/apiws/FreeWebService.svc/SOAP',
+    );
+  });
+
   test('la 401 cere un token nou o singură dată', () async {
     final tokenuri = <bool>[];
     var cereri = 0;
