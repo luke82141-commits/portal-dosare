@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../web/salveaza_fisier.dart';
 import '../services/act_export.dart';
 import '../services/act_structura.dart';
 import '../services/forma_consolidata.dart';
@@ -553,13 +554,7 @@ class _ActNormativScreenState extends State<ActNormativScreen> {
         tip = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
       }
       final nume = numeFisierAct(_act, format);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile.fromData(date, mimeType: tip, name: nume)],
-          fileNameOverrides: [nume],
-          subject: nume,
-        ),
-      );
+      await salveazaSauTrimite(nume, date, tip);
     } catch (e) {
       _arata('Fișierul nu a putut fi creat: $e');
     } finally {

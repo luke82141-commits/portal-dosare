@@ -35,7 +35,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
 
   /// Paginile tabelului: cu sute de dosare, desenăm doar o pagină.
   int _pagina = 0;
-  int _peP = 50;
+  int _peP = 25;
   String _semn = '';
 
   /// Următorul termen al fiecărui dosar, calculat o dată pe desenare.
@@ -319,6 +319,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
           ClientService.instance,
           acum: acum,
         );
+        _filtre.curata(_criterii, toate);
         final numar = {
           for (final f in _Filtru.values)
             f: () {
@@ -343,6 +344,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
         if (_pagina >= pagini) _pagina = pagini - 1;
         final deLa = _pagina * _peP;
         final peAceasta = dosare.sublist(deLa, (deLa + _peP).clamp(0, dosare.length));
+        final proaspete = [for (final s in peAceasta) schimbareProaspata(s, acum)];
 
         return SingleChildScrollView(
           controller: _scroll,
@@ -378,6 +380,23 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
               ),
               _baraFiltre(toate, numar, dosare.length),
               const SizedBox(height: 14),
+              if (dosare.length > 25) ...[
+                BaraPagini(
+                  pagina: _pagina,
+                  pagini: pagini,
+                  peP: _peP,
+                  total: dosare.length,
+                  laPagina: (p) {
+                    setState(() => _pagina = p);
+                    _scroll.jumpTo(0);
+                  },
+                  laPeP: (n) => setState(() {
+                    _peP = n;
+                    _pagina = 0;
+                  }),
+                ),
+                const SizedBox(height: 14),
+              ],
               Panou(
                 child: Tabel(
                   coloane: const ['Dosar', 'Părți', 'Instanța', 'Stadiu', 'Următorul termen', ''],
@@ -400,42 +419,63 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                         : null,
                   ),
                   onRand: (i) => nav.deschideDosar(peAceasta[i].dosar),
+                  proaspat: (i) => switch (proaspete[i]?.$2) {
+                    Prospetime.azi => true,
+                    Prospetime.recent => false,
+                    null => null,
+                  },
                   randuri: [
-                    for (final s in peAceasta)
+                    for (final (i, s) in peAceasta.indexed)
                       () {
                         final d = s.dosar;
+                        final pr = proaspete[i];
                         final (p1, p2) = partiDouaRanduri(d);
                         final urm = _urm[s];
                         return <Widget>[
-                          DouaRanduri(
-                            Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  margin: const EdgeInsets.only(right: 8),
-                                  decoration: BoxDecoration(
-                                    color: CuloriDosareService.instance.culoare(d),
-                                    shape: BoxShape.circle,
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              DouaRanduri(
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      margin: const EdgeInsets.only(right: 8),
+                                      decoration: BoxDecoration(
+                                        color: CuloriDosareService.instance.culoare(d),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    Flexible(
+                                      child: Text(
+                                        d.numar,
+                                        style: stilNumar,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (s.necitite > 0) ...[
+                                      const SizedBox(width: 8),
+                                      Eticheta(
+                                        '${s.necitite} nou${s.necitite == 1 ? '' : 'e'}',
+                                        tip: TipEticheta.verde,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                d.obiect,
+                              ),
+                              if (pr != null) ...[
+                                const SizedBox(height: 6),
+                                Tooltip(
+                                  message: pr.$1.text,
+                                  child: PastilaProaspata(
+                                    etichetaProaspata(pr.$1, acum),
+                                    azi: pr.$2 == Prospetime.azi,
                                   ),
                                 ),
-                                Flexible(
-                                  child: Text(
-                                    d.numar,
-                                    style: stilNumar,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (s.necitite > 0) ...[
-                                  const SizedBox(width: 8),
-                                  Eticheta(
-                                    '${s.necitite} nou${s.necitite == 1 ? '' : 'e'}',
-                                    tip: TipEticheta.verde,
-                                  ),
-                                ],
                               ],
-                            ),
-                            d.obiect,
+                            ],
                           ),
                           DouaRanduri(textRand(p1), p2),
                           DouaRanduri(textRand(d.instanta), d.sectie),
@@ -467,23 +507,6 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                   ],
                 ),
               ),
-              if (dosare.length > 25) ...[
-                const SizedBox(height: 14),
-                BaraPagini(
-                  pagina: _pagina,
-                  pagini: pagini,
-                  peP: _peP,
-                  total: dosare.length,
-                  laPagina: (p) {
-                    setState(() => _pagina = p);
-                    _scroll.jumpTo(0);
-                  },
-                  laPeP: (n) => setState(() {
-                    _peP = n;
-                    _pagina = 0;
-                  }),
-                ),
-              ],
             ],
           ),
         );

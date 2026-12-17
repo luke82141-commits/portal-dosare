@@ -46,7 +46,7 @@ typedef CifraStatistica = (String titlu, String valoare, String sub, bool? crest
 
 /// Cele patru cifre de sus, aceleași pe ecran și în PDF.
 List<CifraStatistica> cifreStatistici(Statistici st, int dinAn, Map<String, int> rezultate) {
-  final anTrecut = st.an - 1;
+  final anTrecut = st.perioadaTrecuta;
   final dif = st.totalDosare - st.totalDosareAnTrecut;
   final fav = rezultate['Favorabil'] ?? 0;
   final incheiate = fav + (rezultate['Parțial'] ?? 0) + (rezultate['Nefavorabil'] ?? 0);
@@ -54,10 +54,10 @@ List<CifraStatistica> cifreStatistici(Statistici st, int dinAn, Map<String, int>
   final varTermene = variatie(st.totalTermene, st.totalTermeneAnTrecut, anTrecut);
   return [
     (
-      'Dosare înregistrate în ${st.an}',
+      'Dosare înregistrate în ${st.perioada}',
       '${st.totalDosare}',
       faraComparatie
-          ? '$dinAn dosare cu activitate în ${st.an}'
+          ? '$dinAn dosare cu activitate în ${st.perioada}'
           : '${dif.abs()} ${dif >= 0 ? 'mai multe' : 'mai puține'} decât în $anTrecut',
       faraComparatie ? null : dif >= 0,
     ),
@@ -128,7 +128,7 @@ Future<Uint8List> statisticiPdf({
   DateTime? intocmitLa,
 }) {
   final acum = intocmitLa ?? DateTime.now();
-  final doc = pw.Document(title: 'Statistici ${st.an}', author: 'Portal Dosare');
+  final doc = pw.Document(title: 'Statistici ${st.perioada}', author: 'Portal Dosare');
 
   pw.TextStyle t(double marime, {bool ingrosat = false, PdfColor culoare = _text}) =>
       pw.TextStyle(font: ingrosat ? bold : normal, fontSize: marime, color: culoare);
@@ -258,15 +258,15 @@ Future<Uint8List> statisticiPdf({
   );
   final termene = card(
     'Termene pe lună',
-    '${st.an} comparat cu ${st.an - 1}',
+    '${st.perioada} comparat cu ${st.perioadaTrecuta}',
     pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Row(
           children: [
-            legenda(_albastru, '${st.an}'),
+            legenda(_albastru, '${st.perioada}'),
             pw.SizedBox(width: 12),
-            legenda(_gri, '${st.an - 1}'),
+            legenda(_gri, '${st.perioadaTrecuta}'),
           ],
         ),
         pw.SizedBox(height: 8),
@@ -320,8 +320,8 @@ Future<Uint8List> statisticiPdf({
         // Numerele sub fiecare lună: aici stă și „tabelul” graficului.
         for (final (eticheta, valori, stil) in [
           ('', _luni, t(7.5, culoare: _secundar)),
-          ('${st.an}', [for (final v in st.termene) '$v'], t(7.5, ingrosat: true)),
-          ('${st.an - 1}', [for (final v in st.termeneAnTrecut) '$v'], t(7.5, culoare: _secundar)),
+          ('${st.perioada}', [for (final v in st.termene) '$v'], t(7.5, ingrosat: true)),
+          ('${st.perioadaTrecuta}', [for (final v in st.termeneAnTrecut) '$v'], t(7.5, culoare: _secundar)),
         ])
           pw.Padding(
             padding: const pw.EdgeInsets.only(top: 2),
@@ -393,7 +393,7 @@ Future<Uint8List> statisticiPdf({
   final faze = fazeOrdonate(st);
   final solutii = card(
     'Soluții pe faze procesuale',
-    'Hotărârile pronunțate în ${st.an}',
+    'Hotărârile pronunțate în ${st.perioada}',
     pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -405,7 +405,7 @@ Future<Uint8List> statisticiPdf({
         pw.SizedBox(height: 8),
         if (faze.isEmpty)
           pw.Text(
-            'Nicio hotărâre în ${st.an} pentru filtrele alese.',
+            'Nicio hotărâre în ${st.perioada} pentru filtrele alese.',
             style: t(9, culoare: _secundar),
           ),
         for (final f in faze) ...[
@@ -482,7 +482,7 @@ Future<Uint8List> statisticiPdf({
   );
   final instante = card(
     'Dosare pe instanțe',
-    'Dosarele cu activitate în anul ales',
+    'Dosarele cu activitate în perioada aleasă',
     pw.Column(
       children: [
         if (primele.isEmpty) pw.Text('Niciun dosar.', style: t(9, culoare: _secundar)),
@@ -518,7 +518,7 @@ Future<Uint8List> statisticiPdf({
       build: (context) => [
         pw.Text('PORTAL DOSARE', style: t(8, ingrosat: true, culoare: _auriu)),
         pw.SizedBox(height: 2),
-        pw.Text('Statistici ${st.an}', style: t(20, ingrosat: true, culoare: _primar)),
+        pw.Text('Statistici ${st.perioada}', style: t(20, ingrosat: true, culoare: _primar)),
         pw.SizedBox(height: 4),
         pw.Text(
           'Dosarele urmărite · ${filtre.isEmpty ? 'fără filtre' : 'filtre: $filtre'}',

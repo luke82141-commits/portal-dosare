@@ -57,6 +57,44 @@ TipSchimbare tipSchimbare(String text) {
   return TipSchimbare.alta;
 }
 
+/// Cât de proaspătă e ultima schimbare a unui dosar (macheta 12).
+enum Prospetime { azi, recent }
+
+/// Ultima schimbare a dosarului, dacă e din ultimele 24 de ore ([Prospetime.azi])
+/// sau din ultimele 3 zile ([Prospetime.recent]).
+(Modificare, Prospetime)? schimbareProaspata(DosarSalvat s, DateTime acum) {
+  if (s.modificari.isEmpty) return null;
+  final m = s.modificari.first;
+  final h = acum.difference(m.detectataLa).inMinutes / 60;
+  if (h < 24) return (m, Prospetime.azi);
+  if (h < 72) return (m, Prospetime.recent);
+  return null;
+}
+
+/// „Soluție nouă · acum 25 min”, „Document nou · ieri”.
+String etichetaProaspata(Modificare m, DateTime acum) {
+  final ce = switch (tipSchimbare(m.text)) {
+    TipSchimbare.solutie => 'Soluție nouă',
+    TipSchimbare.termen => 'Termen nou',
+    TipSchimbare.document => 'Document nou',
+    TipSchimbare.alta => 'Modificare',
+  };
+  final min = acum.difference(m.detectataLa).inMinutes;
+  final azi = DateTime(acum.year, acum.month, acum.day);
+  final zi = DateTime(m.detectataLa.year, m.detectataLa.month, m.detectataLa.day);
+  final zile = azi.difference(zi).inDays;
+  final cand = min < 1
+      ? 'acum'
+      : min < 60
+      ? 'acum $min min'
+      : min < 24 * 60
+      ? 'acum ${min ~/ 60} h'
+      : zile <= 1
+      ? 'ieri'
+      : 'acum $zile zile';
+  return '$ce · $cand';
+}
+
 class SchimbareRecenta {
   final DosarSalvat salvat;
   final Modificare modificare;
