@@ -299,6 +299,15 @@ void main() {
     expect(BibliotecaService.instance.contine('777/3/2026|JudecatoriaSECTORUL1BUCURESTI'), isFalse);
   });
 
+  test('căutarea în calendar poate merge ani în urmă', () async {
+    sync.calendareTelefon = _CalendarFals([
+      EvenimentCalendar(id: 'v', titlu: 'Termen 55/2/2024', start: DateTime(2024, 12, 2, 9)),
+    ]);
+    expect(await sync.cautaInCalendare(['g1'], acum: acum), isEmpty);
+    final gasite = await sync.cautaInCalendare(['g1'], acum: acum, zileInUrma: 730);
+    expect(gasite.map((g) => g.numar), ['55/2/2024']);
+  });
+
   testWidgets('ecranul: alegi calendarul, bifezi dosarele și trimiți', (tester) async {
     final cal = _CalendarFals();
     sync
@@ -321,7 +330,11 @@ void main() {
     await tester.tap(find.text('Termene'));
     await tester.pumpAndSettle();
     expect(sync.calendarId, 'g1');
-    await tester.ensureVisible(find.text('Sincronizează un dosar în calendar'));
+    await tester.scrollUntilVisible(
+      find.text('Sincronizează un dosar în calendar'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.text('Sincronizează un dosar în calendar'));

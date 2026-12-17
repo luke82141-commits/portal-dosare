@@ -47,6 +47,16 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
     (730, '2 ani'),
   ];
 
+  /// Cât de departe în urmă caută dosare în calendare.
+  static const _perioadeCautare = [
+    (90, '3 luni'),
+    (365, '1 an'),
+    (730, '2 ani'),
+    (1825, '5 ani'),
+    (3650, '10 ani'),
+  ];
+  int _zileCautare = 730;
+
   static const _amintiri = [
     (Duration(minutes: 15), '15 minute'),
     (Duration(minutes: 30), '30 de minute'),
@@ -127,7 +137,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
     final ids = [for (final c in _calendare ?? const <CalendarTelefon>[]) c.id];
     setState(() => _lucreaza = true);
     try {
-      final g = await _sync.cautaInCalendare(ids);
+      final g = await _sync.cautaInCalendare(ids, zileInUrma: _zileCautare);
       setState(() {
         _gasite = g;
         _deAdaugat
@@ -492,6 +502,22 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
               'Dosarele pe care le ai deja nu se dublează.',
               style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
             ),
+            if (g == null)
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text('Caută în evenimentele din ultimii:', style: TextStyle(fontSize: 14)),
+                  ),
+                  DropdownButton<int>(
+                    value: _zileCautare,
+                    underline: const SizedBox(),
+                    items: [
+                      for (final (z, t) in _perioadeCautare) DropdownMenuItem(value: z, child: Text(t)),
+                    ],
+                    onChanged: (z) => setState(() => _zileCautare = z!),
+                  ),
+                ],
+              ),
             const SizedBox(height: 12),
             if (g == null)
               OutlinedButton.icon(
