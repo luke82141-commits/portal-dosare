@@ -1,13 +1,19 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/biblioteca_service.dart';
+import '../services/calendar_google.dart';
 import '../services/calendar_sync_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatare.dart';
 import '../utils/termene.dart';
+import '../web/descarca.dart';
 
 /// Sincronizarea termenelor cu Google Calendar / iCloud (calendarele din
-/// telefon), în ambele sensuri.
+/// telefon), în ambele sensuri. Pe site: direct în Google Calendar, prin
+/// contul Google, plus fișier .ics de descărcat.
 class SincronizareCalendarScreen extends StatefulWidget {
   const SincronizareCalendarScreen({super.key});
 
@@ -62,10 +68,44 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
     setState(() => _eroare = null);
     try {
       final c = await _sync.calendareTelefon.calendare();
+      // Pe site e un singur calendar, al site-ului: îl alegem direct.
+      if (kIsWeb && c.isNotEmpty && _sync.calendarId != c.first.id) {
+        _sync
+          ..calendarId = c.first.id
+          ..numeCalendar = c.first.nume;
+        await _sync.salveaza();
+      }
       if (mounted) setState(() => _calendare = c);
     } catch (e) {
       if (mounted) setState(() => _eroare = e);
     }
+  }
+
+  /// Pe site: fereastra Google pentru acces la calendar. Chemat direct din
+  /// clic, altfel browserul blochează fereastra.
+  Future<void> _conecteaza() async {
+    try {
+      final ok = await (_sync.calendareTelefon as CalendareGoogle).conecteaza();
+      if (!ok) {
+        _mesaj('Google nu a dat acces la calendar. Încearcă din nou.');
+        return;
+      }
+      await _incarcaCalendare();
+    } catch (e) {
+      _mesaj('Conectarea la Google Calendar a eșuat sau a fost anulată.');
+    }
+  }
+
+  void _descarcaIcs() {
+    final dosare = [for (final s in BibliotecaService.instance.dosare) s.dosar];
+    final toate = {for (final d in dosare) d.cheie};
+    _sync.dosareAlese = _alese.length == toate.length ? null : {..._alese};
+    _sync.salveaza();
+    descarcaFisier(
+      'termene-portal-dosare.ics',
+      utf8.encode(_sync.fisierIcs(dosare)),
+      'text/calendar',
+    );
   }
 
   void _mesaj(String text) =>
@@ -155,16 +195,22 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
             controller: _derulare,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              const Text(
-                'Dosarele apar în calendarul ales (Google, iCloud sau altul configurat în telefon), '
-                'la data și ora fiecărei ședințe, cu instanța ca locație. Așa, Google Calendar și Maps '
-                'îți pot spune când să pleci ca să ajungi la timp. Nimic nu se șterge și nimic nu se dublează.',
-                style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
+              Text(
+                kIsWeb
+                    ? 'Termenele apar în Google Calendar, într-un calendar separat „${CalendareGoogle.numeCalendar}”, '
+                          'la data și ora fiecărei ședințe, cu instanța ca locație. Le vezi pe telefon și pe calculator. '
+                          'Site-ul are acces doar la acest calendar, nu și la celelalte. Nimic nu se dublează.'
+                    : 'Dosarele apar în calendarul ales (Google, iCloud sau altul configurat în telefon), '
+                          'la data și ora fiecărei ședințe, cu instanța ca locație. Așa, Google Calendar și Maps '
+                          'îți pot spune când să pleci ca să ajungi la timp. Nimic nu se șterge și nimic nu se dublează.',
+                style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               _cardCalendar(),
               const SizedBox(height: 16),
-              _cardImport(),
+              // Pe site avem acces doar la calendarul nostru, deci nu putem
+              // căuta dosare în celelalte; în schimb, fișierul .ics.
+              kIsWeb ? _cardIcs() : _cardImport(),
               const SizedBox(height: 16),
               _cardDosare(),
             ],
@@ -187,12 +233,31 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
 
   Widget _cardCalendar() {
     Widget continut;
-    if (_eroare != null) {
+    if (kIsWeb && _eroare is FaraAccesGoogleCalendar) {
+      continut = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Dă acces site-ului la Google Calendar. Se deschide fereastra Google, '
+            'cu același cont cu care ai intrat.',
+            style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: _conecteaza,
+            icon: const Icon(Icons.link),
+            label: const Text('Conectează Google Calendar'),
+          ),
+        ],
+      );
+    } else if (_eroare != null) {
       continut = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Nu am acces la calendare. Permite accesul la calendar pentru aplicație.\n\n$_eroare',
+            kIsWeb
+                ? 'Nu am putut ajunge la Google Calendar.\n\n$_eroare'
+                : 'Nu am acces la calendare. Permite accesul la calendar pentru aplicație.\n\n$_eroare',
             style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
@@ -201,7 +266,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
       );
     } else if (_calendare == null) {
       continut = const Text(
-        'Caut calendarele din telefon…',
+        kIsWeb ? 'Verific Google Calendar…' : 'Caut calendarele din telefon…',
         style: TextStyle(color: AppColors.onSurfaceVariant),
       );
     } else if (_calendare!.isEmpty) {
@@ -351,7 +416,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
                   child: Text(
                     'Ultima sincronizare: ${formateazaDataOra(_sync.ultimaSincronizare)}'
                     '${_sync.numeCalendar == null ? '' : ' · ${_sync.numeCalendar}'}. '
-                    'Dosarele se sincronizează automat când deschizi aplicația.',
+                    '${kIsWeb ? 'Dosarele se sincronizează automat când deschizi site-ul, cât timp ești conectat la Google Calendar.' : 'Dosarele se sincronizează automat când deschizi aplicația.'}',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                   ),
@@ -387,6 +452,32 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
                   }),
                 ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cardIcs() {
+    final n = BibliotecaService.instance.dosare.where((s) => _alese.contains(s.dosar.cheie)).length;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _titlu('Fișier de calendar (.ics)', Icons.file_download_outlined),
+            const Text(
+              'Pentru Outlook, Apple Calendar sau alt calendar: descarcă termenele dosarelor bifate mai jos '
+              'și importă fișierul. Un import repetat actualizează termenele, nu le dublează.',
+              style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: n == 0 ? null : _descarcaIcs,
+              icon: const Icon(Icons.download),
+              label: Text('Descarcă .ics (${n == 1 ? 'un dosar' : '$n dosare'})'),
+            ),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/dosar_model.dart';
+import '../screens/sincronizare_calendar_screen.dart';
 import '../services/biblioteca_service.dart';
 import '../services/culori_service.dart';
 import 'date_desktop.dart';
@@ -107,6 +108,9 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                     ? 'Nu urmărești încă niciun dosar.'
                     : '${toate.length} ${toate.length == 1 ? 'dosar' : 'dosare'} · verificate automat pe portaluri',
                 actiuni: [
+                  Buton('Google Calendar', icon: Icons.event_repeat,
+                      onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SincronizareCalendarScreen()))),
                   Buton('Export Excel', icon: Icons.download_outlined,
                       onPressed: () => nav.mergiLa(Sectiune.excel)),
                   Buton('Adaugă dosar', icon: Icons.add, principal: true,

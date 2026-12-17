@@ -169,7 +169,8 @@ class Buton extends StatelessWidget {
       ),
       visualDensity: VisualDensity.compact,
     );
-    final eticheta = Text(text);
+    // Textul butonului nu se rupe pe două rânduri („Urmăre/ște”).
+    final eticheta = Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.fade);
     if (principal) {
       return icon == null
           ? FilledButton(onPressed: onPressed, style: stil, child: eticheta)

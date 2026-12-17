@@ -26,7 +26,9 @@ class _CautareDesktopState extends State<CautareDesktop> {
   late final SoapService _soap = widget.soap ?? SoapService();
   late final _numar = TextEditingController(text: widget.initiala?.numar ?? '');
   late final _parte = TextEditingController(text: widget.initiala?.parte ?? '');
-  late final _obiect = TextEditingController(text: widget.initiala?.obiect ?? '');
+  late final _obiect = TextEditingController(
+    text: widget.initiala?.obiect ?? '',
+  );
   late List<String> _institutii = widget.initiala?.institutii ?? [];
   late DateTimeRange? _interval = _intervalInitial();
 
@@ -72,7 +74,11 @@ class _CautareDesktopState extends State<CautareDesktop> {
     final c = _criterii;
     if (!c.areCriteriuPrincipal) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Scrie un număr de dosar, numele unei părți sau obiectul.')),
+        const SnackBar(
+          content: Text(
+            'Scrie un număr de dosar, numele unei părți sau obiectul.',
+          ),
+        ),
       );
       return;
     }
@@ -108,7 +114,11 @@ class _CautareDesktopState extends State<CautareDesktop> {
     final alese = await showDialog<List<String>>(
       context: context,
       builder: (_) => Dialog(
-        child: SizedBox(width: 520, height: 620, child: FoaieInstante(alese: _institutii)),
+        child: SizedBox(
+          width: 520,
+          height: 620,
+          child: FoaieInstante(alese: _institutii),
+        ),
       ),
     );
     if (alese != null) setState(() => _institutii = alese);
@@ -153,17 +163,33 @@ class _CautareDesktopState extends State<CautareDesktop> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(flex: 18, child: _Camp('Număr dosar', _numar, '1234/299/2026', _cauta)),
+                Expanded(
+                  flex: 18,
+                  child: _Camp('Număr dosar', _numar, '1234/299/2026', _cauta),
+                ),
                 const SizedBox(width: 12),
-                Expanded(flex: 24, child: _Camp('Parte', _parte, 'Exemplu Construct SRL', _cauta)),
+                Expanded(
+                  flex: 24,
+                  child: _Camp(
+                    'Parte',
+                    _parte,
+                    'Exemplu Construct SRL',
+                    _cauta,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(flex: 20, child: _Camp('Obiect', _obiect, 'pretenții', _cauta)),
+                Expanded(
+                  flex: 20,
+                  child: _Camp('Obiect', _obiect, 'pretenții', _cauta),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 20,
                   child: _Alegere(
                     'Instanța',
-                    _institutii.isEmpty ? 'Toate instanțele' : descrieInstante(_institutii),
+                    _institutii.isEmpty
+                        ? 'Toate instanțele'
+                        : descrieInstante(_institutii),
                     _alegeInstante,
                   ),
                 ),
@@ -179,7 +205,12 @@ class _CautareDesktopState extends State<CautareDesktop> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Buton('Caută', icon: Icons.search, principal: true, onPressed: _seIncarca ? null : _cauta),
+                Buton(
+                  'Caută',
+                  icon: Icons.search,
+                  principal: true,
+                  onPressed: _seIncarca ? null : _cauta,
+                ),
               ],
             ),
           ),
@@ -229,7 +260,9 @@ class _CautareDesktopState extends State<CautareDesktop> {
           children: [
             AntetPanou(
               '${dosare.length} ${dosare.length == 1 ? 'dosar găsit' : 'dosare găsite'}',
-              dreapta: _cautata == null ? null : Text(_cautata!.eticheta, style: stilMic),
+              dreapta: _cautata == null
+                  ? null
+                  : Text(_cautata!.eticheta, style: stilMic),
             ),
             if (_limita)
               Container(
@@ -241,8 +274,15 @@ class _CautareDesktopState extends State<CautareDesktop> {
                 ),
               ),
             Tabel(
-              coloane: const ['Dosar', 'Părți', 'Instanța', 'Stadiu', 'Ultima ședință', ''],
-              flex: const [24, 26, 22, 12, 16, 14],
+              coloane: const [
+                'Dosar',
+                'Părți',
+                'Instanța',
+                'Stadiu',
+                'Ultima ședință',
+                '',
+              ],
+              flex: const [22, 25, 21, 11, 16, 17],
               gol: const PanouGol(
                 icon: Icons.search_off,
                 titlu: 'Niciun dosar',
@@ -259,21 +299,31 @@ class _CautareDesktopState extends State<CautareDesktop> {
                       DouaRanduri(Text(d.numar, style: stilNumar), d.obiect),
                       DouaRanduri(textRand(p1), p2),
                       DouaRanduri(textRand(d.instanta), d.sectie),
-                      Align(alignment: Alignment.centerLeft, child: etichetaStadiu(d.stadiuProcesual)),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: etichetaStadiu(d.stadiuProcesual),
+                      ),
                       DouaRanduri(
                         textRand(dataScurta(ultima?.data)),
-                        ultima?.solutie.isNotEmpty == true ? ultima!.solutie : null,
+                        ultima?.solutie.isNotEmpty == true
+                            ? ultima!.solutie
+                            : null,
                       ),
                       Align(
                         alignment: Alignment.centerRight,
                         child: Padding(
                           padding: const EdgeInsets.only(right: 16),
-                          child: Buton(
-                            urmarit ? 'Urmărit' : 'Urmărește',
-                            icon: urmarit ? Icons.check : Icons.add,
-                            principal: !urmarit,
-                            mic: true,
-                            onPressed: () => _comutaUrmarire(d),
+                          // Pe ecrane mai înguste butonul se micșorează
+                          // întreg, nu se rupe textul.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Buton(
+                              urmarit ? 'Urmărit' : 'Urmărește',
+                              icon: urmarit ? Icons.check : Icons.add,
+                              principal: !urmarit,
+                              mic: true,
+                              onPressed: () => _comutaUrmarire(d),
+                            ),
                           ),
                         ),
                       ),
@@ -298,7 +348,14 @@ class _Camp extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(eticheta, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: D.textMediu)),
+      Text(
+        eticheta,
+        style: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: D.textMediu,
+        ),
+      ),
       const SizedBox(height: 6),
       TextField(
         controller: controller,
@@ -319,14 +376,27 @@ class _Alegere extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(eticheta, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: D.textMediu)),
+      Text(
+        eticheta,
+        style: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: D.textMediu,
+        ),
+      ),
       const SizedBox(height: 6),
       InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(9),
         child: InputDecorator(
-          decoration: _decor(null).copyWith(suffixIcon: const Icon(Icons.expand_more, size: 20)),
-          child: Text(valoare, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
+          decoration: _decor(null)
+              .copyWith(suffixIcon: const Icon(Icons.expand_more, size: 20)),
+          child: Text(
+            valoare,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14),
+          ),
         ),
       ),
     ],
@@ -340,7 +410,16 @@ InputDecoration _decor(String? indiciu) => InputDecoration(
   filled: true,
   fillColor: Colors.white,
   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-  border: OutlineInputBorder(borderRadius: BorderRadius.circular(9), borderSide: const BorderSide(color: D.linie)),
-  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(9), borderSide: const BorderSide(color: D.linie)),
-  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(9), borderSide: const BorderSide(color: D.navy, width: 1.5)),
+  border: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(9),
+    borderSide: const BorderSide(color: D.linie),
+  ),
+  enabledBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(9),
+    borderSide: const BorderSide(color: D.linie),
+  ),
+  focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(9),
+    borderSide: const BorderSide(color: D.navy, width: 1.5),
+  ),
 );

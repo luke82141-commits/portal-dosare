@@ -162,17 +162,16 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                           ),
                         ),
                         if (dosare.isNotEmpty) ...[
-                          // Calendarul telefonului: nu există pe site.
-                          if (!kIsWeb) ...[
-                            _butonRotund(
-                              tooltip: 'Sincronizare Google / iCloud Calendar',
-                              icon: Icons.event_repeat,
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const SincronizareCalendarScreen()),
-                              ),
+                          _butonRotund(
+                            tooltip: kIsWeb
+                                ? 'Google Calendar și fișier .ics'
+                                : 'Sincronizare Google / iCloud Calendar',
+                            icon: Icons.event_repeat,
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => const SincronizareCalendarScreen()),
                             ),
-                            const SizedBox(width: 8),
-                          ],
+                          ),
+                          const SizedBox(width: 8),
                           _butonRotund(
                             tooltip: 'Filtrează dosarele',
                             icon: Icons.tune,

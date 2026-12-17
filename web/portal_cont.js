@@ -9,7 +9,8 @@
 // 4. La ieșirea din cont salvează, șterge datele din browser și revine aici.
 //
 // Aplicația (lib/web/cont_js.dart) folosește window.portalCont: email, nume,
-// token() pentru serverul intermediar și iesire().
+// token() pentru serverul intermediar, tokenCalendar() pentru Google
+// Calendar și iesire().
 //
 // Fișierele Firebase sunt găzduite pe același server (dosarul firebase/,
 // pus la build de tool/portal_web/firebase_js.sh), nu de pe un CDN.
@@ -17,7 +18,7 @@ import { initializeApp } from './firebase/firebase-app.js';
 import {
   getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect,
   getRedirectResult, GoogleAuthProvider, signOut, setPersistence,
-  browserLocalPersistence,
+  browserLocalPersistence, reauthenticateWithPopup,
 } from './firebase/firebase-auth.js';
 import {
   getFirestore, collection, getDocs, doc, writeBatch, serverTimestamp,
@@ -160,12 +161,32 @@ function pornesteCont(config) {
     salvate = peCont;
   }
 
+  const calendar = { token: null, pana: 0 };
   window.portalCont = {
     email: null,
     nume: null,
     token: (reinnoit) => auth.currentUser
       ? auth.currentUser.getIdToken(!!reinnoit) : Promise.resolve(null),
+    // Acces la Google Calendar, cerut abia când utilizatorul apasă
+    // „Conectează Google Calendar” (fereastra Google trebuie deschisă din
+    // clic). Doar calendarele create de site (calendar.app.created): nu vede
+    // și nu atinge celelalte calendare ale utilizatorului. Tokenul ține o
+    // oră și stă doar în memorie.
+    tokenCalendar: async (interactiv) => {
+      if (calendar.token && Date.now() < calendar.pana) return calendar.token;
+      if (!interactiv || !auth.currentUser) return null;
+      const p = new GoogleAuthProvider();
+      p.addScope('https://www.googleapis.com/auth/calendar.app.created');
+      p.setCustomParameters({ login_hint: auth.currentUser.email || '' });
+      const r = await reauthenticateWithPopup(auth.currentUser, p);
+      const cred = GoogleAuthProvider.credentialFromResult(r);
+      if (!cred || !cred.accessToken) return null;
+      calendar.token = cred.accessToken;
+      calendar.pana = Date.now() + 55 * 60 * 1000;
+      return calendar.token;
+    },
     iesire: async () => {
+      calendar.token = null;
       await salveaza();
       stergePreferinte();
       localStorage.removeItem(MARCAJ);
