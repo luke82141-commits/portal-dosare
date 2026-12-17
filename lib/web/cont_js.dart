@@ -11,6 +11,7 @@ extension type _PortalCont._(JSObject _) implements JSObject {
   external JSString? get nume;
   external JSPromise<JSString?> token(JSBoolean reinnoit);
   external JSPromise<JSAny?> iesire();
+  external JSPromise<JSString?> tokenCalendar(JSBoolean interactiv);
 }
 
 /// Contul Google cu care s-a intrat pe site (vezi web/portal_cont.js).
@@ -34,6 +35,15 @@ class ContWeb {
     final c = _cont;
     if (c == null) return null;
     return (await c.token(reinnoit.toJS).toDart)?.toDart;
+  }
+
+  /// Tokenul pentru Google Calendar (doar calendarele create de site). Cu
+  /// [interactiv], deschide fereastra Google dacă nu e deja dat accesul;
+  /// trebuie chemat direct din apăsarea unui buton.
+  static Future<String?> tokenCalendar({bool interactiv = false}) async {
+    final c = _cont;
+    if (c == null) return null;
+    return (await c.tokenCalendar(interactiv.toJS).toDart)?.toDart;
   }
 
   /// Salvează ultimele modificări pe cont, șterge datele din browser și

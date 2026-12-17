@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:eventide/eventide.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,6 +10,7 @@ import '../utils/calendar.dart' show minutDinOra;
 import '../utils/formatare.dart';
 import '../utils/termene.dart';
 import 'biblioteca_service.dart';
+import 'calendar_google.dart';
 import 'soap_service.dart';
 
 /// Un calendar din telefon (Google, iCloud, Outlook etc., cum e configurat în
@@ -192,7 +194,8 @@ class CalendarSyncService extends ChangeNotifier {
   static final CalendarSyncService instance = CalendarSyncService._();
 
   /// Se poate înlocui în teste.
-  CalendareTelefon calendareTelefon = CalendareEventide();
+  /// Pe site: Google Calendar, prin contul Google.
+  CalendareTelefon calendareTelefon = kIsWeb ? CalendareGoogle() : CalendareEventide();
   SoapService Function() soap = SoapService.new;
 
   static const _cheie = 'sincronizare_calendar_v1';
@@ -334,6 +337,76 @@ class CalendarSyncService extends ChangeNotifier {
     ultimaSincronizare = acum ?? DateTime.now();
     await salveaza();
     return RezultatTrimitere(adaugate, sarite);
+  }
+
+  /// Termenele dosarelor alese ca fișier .ics (iCalendar), pentru import în
+  /// Google Calendar, Outlook sau Apple Calendar. Fiecare termen are un UID
+  /// fix, deci un import repetat actualizează, nu dublează.
+  String fisierIcs(List<Dosar> dosare, {DateTime? acum}) {
+    final moment = acum ?? DateTime.now();
+    final dela = DateUtils.dateOnly(moment).subtract(Duration(days: zileIstoric));
+    String doi(int n) => n.toString().padLeft(2, '0');
+    String zi(DateTime d) => '${d.year}${doi(d.month)}${doi(d.day)}';
+    String ora(DateTime d) => '${zi(d)}T${doi(d.hour)}${doi(d.minute)}00';
+    final u = moment.toUtc();
+    final stamp = '${ora(u)}Z';
+    final linii = <String>[
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Portal Dosare//Termene//RO',
+      'CALSCALE:GREGORIAN',
+      'X-WR-CALNAME:Termene · Portal Dosare',
+      'X-WR-TIMEZONE:Europe/Bucharest',
+      'BEGIN:VTIMEZONE',
+      'TZID:Europe/Bucharest',
+      'BEGIN:DAYLIGHT',
+      'TZOFFSETFROM:+0200',
+      'TZOFFSETTO:+0300',
+      'TZNAME:EEST',
+      'DTSTART:19700329T030000',
+      'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU',
+      'END:DAYLIGHT',
+      'BEGIN:STANDARD',
+      'TZOFFSETFROM:+0300',
+      'TZOFFSETTO:+0200',
+      'TZNAME:EET',
+      'DTSTART:19701025T040000',
+      'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU',
+      'END:STANDARD',
+      'END:VTIMEZONE',
+    ];
+    for (final d in dosare) {
+      if (!esteAles(d.cheie)) continue;
+      for (final s in d.sedinte) {
+        if (!esteTermenViitor(s, acum: dela)) continue;
+        final minut = minutDinOra(s.ora);
+        final z = DateUtils.dateOnly(s.data!);
+        final start = minut == null ? z : z.add(Duration(minutes: minut));
+        linii.addAll([
+          'BEGIN:VEVENT',
+          'UID:${uidIcs(cheieTermen(d, s))}',
+          'DTSTAMP:$stamp',
+          if (minut == null) ...[
+            'DTSTART;VALUE=DATE:${zi(z)}',
+            'DTEND;VALUE=DATE:${zi(z.add(const Duration(days: 1)))}',
+          ] else ...[
+            'DTSTART;TZID=Europe/Bucharest:${ora(start)}',
+            'DTEND;TZID=Europe/Bucharest:${ora(start.add(const Duration(hours: 1)))}',
+          ],
+          'SUMMARY:${textIcs(titluEveniment(d, simbol: simbol))}',
+          'LOCATION:${textIcs('${d.instanta}, România')}',
+          'DESCRIPTION:${textIcs(descriereEveniment(d, s))}',
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          'DESCRIPTION:${textIcs(titluEveniment(d, simbol: simbol))}',
+          'TRIGGER:-PT${amintire.inMinutes}M',
+          'END:VALARM',
+          'END:VEVENT',
+        ]);
+      }
+    }
+    linii.add('END:VCALENDAR');
+    return '${linii.map(pliazaIcs).join('\r\n')}\r\n';
   }
 
   /// Caută numere de dosar în evenimentele calendarelor [calendarIds] (cu 3
@@ -478,4 +551,39 @@ String pastreazaNotite(String veche, String noua) {
   ];
   if (notite.isEmpty) return noua;
   return [...notite, '', noua].join('\n');
+}
+
+/// UID stabil pentru un termen (aceeași cheie ca marcajul din descriere).
+String uidIcs(String cheie) =>
+    '${base64Url.encode(utf8.encode(cheie)).replaceAll('=', '')}@portal-dosare';
+
+/// Text pentru un câmp iCalendar, cu \\ ; , și rândurile noi scăpate.
+String textIcs(String t) => t
+    .replaceAll('\\', '\\\\')
+    .replaceAll(';', '\\;')
+    .replaceAll(',', '\\,')
+    .replaceAll('\r\n', '\\n')
+    .replaceAll('\n', '\\n');
+
+/// Rândurile iCalendar au cel mult 75 de octeți; restul continuă pe rândul
+/// următor, după un spațiu. Nu tăiem în mijlocul unui caracter.
+String pliazaIcs(String linie) {
+  if (utf8.encode(linie).length <= 75) return linie;
+  final bucati = <String>[];
+  var curent = StringBuffer();
+  var octeti = 0;
+  for (final r in linie.runes) {
+    final c = String.fromCharCode(r);
+    final n = utf8.encode(c).length;
+    final limita = bucati.isEmpty ? 75 : 74;
+    if (octeti + n > limita) {
+      bucati.add(curent.toString());
+      curent = StringBuffer();
+      octeti = 0;
+    }
+    curent.write(c);
+    octeti += n;
+  }
+  bucati.add(curent.toString());
+  return bucati.join('\r\n ');
 }
