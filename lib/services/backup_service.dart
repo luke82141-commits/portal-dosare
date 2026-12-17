@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../cont/imbinare.dart';
+
 import 'biblioteca_service.dart';
 import 'cautari_recente_service.dart';
 import 'culori_service.dart';
@@ -70,7 +72,9 @@ class BackupService {
 
   /// Înlocuiește datele de pe telefon cu cele din backup și reîncarcă ecranele.
   /// Aruncă [BackupException] dacă fișierul nu e un backup al aplicației.
-  static Future<RezultatRestaurare> restaureaza(String text) async {
+  /// Cu [uneste], nu înlocuiește nimic: adaugă ce e în fișier la ce există
+  /// (dosarele de pe telefon ajung lângă cele de pe site, fără dubluri).
+  static Future<RezultatRestaurare> restaureaza(String text, {bool uneste = false}) async {
     final Object? brut;
     try {
       brut = jsonDecode(text);
@@ -89,7 +93,13 @@ class BackupService {
 
     final prefs = await SharedPreferences.getInstance();
     for (final c in chei) {
-      final v = date[c];
+      var v = date[c];
+      if (uneste) {
+        final local = prefs.get(c);
+        final textLocal = local == null ? null : jsonEncode(local is List ? List<String>.from(local) : local);
+        final unit = imbina(null, textLocal, v == null ? null : jsonEncode(v));
+        v = unit == null ? null : jsonDecode(unit);
+      }
       if (v == null) {
         await prefs.remove(c);
       } else if (v is String) {

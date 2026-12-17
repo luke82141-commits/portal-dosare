@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -56,7 +57,7 @@ class _BackupScreenState extends State<BackupScreen> {
     }
   }
 
-  Future<void> _restaureaza() async {
+  Future<void> _restaureaza({bool uneste = false}) async {
     final messenger = ScaffoldMessenger.of(context);
     final String? text;
     try {
@@ -67,31 +68,33 @@ class _BackupScreenState extends State<BackupScreen> {
     }
     if (text == null || !mounted) return;
 
-    final da = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Restaurezi backup-ul?'),
-        content: const Text(
-          'Dosarele, părțile urmărite și setările de acum vor fi înlocuite cu cele din fișier.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Renunță')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Restaurează'),
+    if (!uneste) {
+      final da = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Restaurezi backup-ul?'),
+          content: const Text(
+            'Dosarele, părțile urmărite și setările de acum vor fi înlocuite cu cele din fișier.',
           ),
-        ],
-      ),
-    );
-    if (da != true) return;
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Renunță')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Restaurează'),
+            ),
+          ],
+        ),
+      );
+      if (da != true) return;
+    }
 
     setState(() => _lucreaza = true);
     try {
-      final r = await BackupService.restaureaza(text);
+      final r = await BackupService.restaureaza(text, uneste: uneste);
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Am restaurat ${r.dosare == 1 ? 'un dosar' : '${r.dosare} dosare'}'
+            '${uneste ? 'Acum ai' : 'Am restaurat'} ${r.dosare == 1 ? 'un dosar' : '${r.dosare} dosare'}'
             '${r.parti == 0 ? '' : ' și ${r.parti == 1 ? 'o parte urmărită' : '${r.parti} părți urmărite'}'}.',
           ),
         ),
@@ -111,8 +114,12 @@ class _BackupScreenState extends State<BackupScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            'Datele aplicației stau doar pe acest telefon. Fă un backup înainte să schimbi '
-            'telefonul sau să reinstalezi aplicația și păstrează fișierul în Drive sau pe email.',
+            kIsWeb
+                ? 'Pe site, datele sunt salvate pe contul tău. Ca să aduci aici dosarele de pe telefon, '
+                      'fă pe telefon Utilități → Backup → „Salvează backup”, apoi alege fișierul la '
+                      '„Adaugă din fișier”.'
+                : 'Datele aplicației stau doar pe acest telefon. Fă un backup înainte să schimbi '
+                      'telefonul sau să reinstalezi aplicația și păstrează fișierul în Drive sau pe email.',
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
@@ -127,6 +134,12 @@ class _BackupScreenState extends State<BackupScreen> {
             onPressed: _lucreaza ? null : _salveaza,
             icon: const Icon(Icons.upload_file),
             label: const Text('Salvează backup'),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            onPressed: _lucreaza ? null : () => _restaureaza(uneste: true),
+            icon: const Icon(Icons.library_add),
+            label: const Text('Adaugă din fișier (păstrează ce ai)'),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(

@@ -56,6 +56,35 @@ void main() {
     expect(PartiUrmariteService.instance.parti, isEmpty);
   });
 
+  test('„Adaugă din fișier” unește dosarele, fără dubluri și fără ștergeri', () async {
+    await BibliotecaService.instance.adauga(_dosar);
+    final json = await BackupService.exporta(acum: DateTime(2026, 12, 17));
+
+    // Pe site: alt dosar și același dosar.
+    SharedPreferences.setMockInitialValues({});
+    await BibliotecaService.instance.incarca();
+    final altul = Dosar(
+      numar: '1234/299/2026',
+      data: DateTime(2026, 1, 5),
+      institutie: 'JudecatoriaSECTORUL1BUCURESTI',
+      obiect: 'pretenții',
+      stadiuProcesual: 'Fond',
+      sectie: '',
+      categorie: 'Civil',
+      parti: const [],
+      sedinte: const [],
+    );
+    await BibliotecaService.instance.adauga(altul);
+    await BibliotecaService.instance.adauga(_dosar);
+
+    final r = await BackupService.restaureaza(json, uneste: true);
+    expect(r.dosare, 2);
+    expect(
+      BibliotecaService.instance.dosare.map((s) => s.dosar.numar).toSet(),
+      {'1234/299/2026', '468/310/2026'},
+    );
+  });
+
   test('Un fișier străin nu atinge datele', () async {
     await BibliotecaService.instance.adauga(_dosar);
     for (final text in ['nu e json', '{"format":"altceva","date":{}}', '[1,2]']) {
