@@ -1,0 +1,336 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../services/backup_service.dart';
+import '../services/biblioteca_service.dart';
+import '../services/cautari_recente_service.dart';
+import '../services/client_service.dart';
+import '../services/culori_service.dart';
+import '../services/legislatie_service.dart';
+import '../services/monitor_oficial_service.dart';
+import '../services/parti_urmarite_service.dart';
+import '../services/setari_notificari_service.dart';
+import '../services/termene_procedurale_service.dart';
+import '../theme/tema_service.dart';
+import 'imbinare.dart';
+
+/// Contul Google în aplicația de pe telefon: aceleași date ca pe site.
+///
+/// Intrarea trece prin site (fereastra Google a site-ului, deschisă de
+/// aplicație), care trimite înapoi contul Firebase criptat. Datele stau în
+/// Firestore exact ca pe site: users/{uid}/prefs/{cheie} = {cheie, v, t}.
+class ContMobil extends ChangeNotifier {
+  ContMobil({http.Client? client}) : _http = client ?? http.Client();
+  static final ContMobil instance = ContMobil();
+
+  static const site = 'https://vps-984b7369.vps.ovh.net';
+  static const _apiKey = 'AIzaSyDJiekKAYTyGc93looEfNi3qLedvp3_O18';
+  static const _proiect = 'portal-dosare';
+  static const _schema = 'portaldosare';
+
+  static const _cheieCont = 'cont_mobil_v1';
+  static const _cheieBaza = 'cont_mobil_baza_v1';
+
+  /// Ce se sincronizează: datele utilizatorului (ca în backup), nu și
+  /// setările legate de telefon (calendarul ales, notificările din sistem).
+  static const chei = [
+    ...BackupService.chei,
+    'clientul_meu_v1',
+    'termene_procedurale_v1',
+    'legislatie_acte_salvate',
+    'tema_v1',
+  ];
+
+  final http.Client _http;
+
+  String? _uid, _email, _nume, _refresh, _idToken;
+  DateTime _expira = DateTime(2000);
+  DateTime? ultimaSincronizare;
+  bool seSincronizeaza = false;
+  Object? ultimaEroare;
+
+  bool get conectat => _refresh != null && _uid != null;
+  String? get email => _email;
+  String? get nume => _nume;
+
+  Future<void> incarca() async {
+    final prefs = await SharedPreferences.getInstance();
+    final t = prefs.getString(_cheieCont);
+    if (t == null) return;
+    try {
+      final m = jsonDecode(t) as Map<String, dynamic>;
+      _refresh = m['r'] as String?;
+      _uid = m['u'] as String?;
+      _email = m['e'] as String?;
+      _nume = m['n'] as String?;
+      final u = m['s'] as String?;
+      ultimaSincronizare = u == null ? null : DateTime.tryParse(u);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  Future<void> _salveazaCont() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _cheieCont,
+      jsonEncode({
+        'r': _refresh,
+        'u': _uid,
+        'e': _email,
+        'n': _nume,
+        's': ultimaSincronizare?.toIso8601String(),
+      }),
+    );
+  }
+
+  /// Deschide fereastra site-ului pentru login Google și primește contul.
+  Future<void> conecteaza() async {
+    final aleator = Random.secure();
+    final cheie = List<int>.generate(32, (_) => aleator.nextInt(256));
+    final stare = base64Url.encode(List<int>.generate(16, (_) => aleator.nextInt(256))).replaceAll('=', '');
+    final k = base64Url.encode(cheie).replaceAll('=', '');
+    final raspuns = await FlutterWebAuth2.authenticate(
+      url: '$site/#app=1&k=$k&s=$stare',
+      callbackUrlScheme: _schema,
+    );
+    final uri = Uri.parse(raspuns);
+    if (uri.queryParameters['s'] != stare) {
+      throw Exception('Răspunsul nu vine de la fereastra deschisă de aplicație.');
+    }
+    final date = await decripteaza(uri.queryParameters['d'] ?? '', cheie);
+    final m = jsonDecode(date) as Map<String, dynamic>;
+    _refresh = m['r'] as String;
+    _uid = m['u'] as String;
+    _email = m['e'] as String?;
+    _nume = m['n'] as String?;
+    _idToken = null;
+    // Prima legare: îmbinăm ce e pe telefon cu ce e pe cont.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_cheieBaza);
+    await _salveazaCont();
+    notifyListeners();
+    await sincronizeaza();
+  }
+
+  /// Datele trimise de site: iv (12 octeți) + text criptat AES-GCM.
+  static Future<String> decripteaza(String d, List<int> cheie) async {
+    final octeti = base64Url.decode(base64Url.normalize(d));
+    final alg = AesGcm.with256bits();
+    final cutie = SecretBox.fromConcatenation(
+      octeti,
+      nonceLength: 12,
+      macLength: 16,
+    );
+    final clar = await alg.decrypt(cutie, secretKey: SecretKey(cheie));
+    return utf8.decode(clar);
+  }
+
+  Future<void> iesire() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_cheieCont);
+    await prefs.remove(_cheieBaza);
+    _refresh = _uid = _email = _nume = _idToken = null;
+    ultimaSincronizare = null;
+    notifyListeners();
+  }
+
+  Future<String> _token() async {
+    if (_idToken != null && DateTime.now().isBefore(_expira)) return _idToken!;
+    final r = await _http.post(
+      Uri.parse('https://securetoken.googleapis.com/v1/token?key=$_apiKey'),
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: {'grant_type': 'refresh_token', 'refresh_token': _refresh ?? ''},
+    );
+    if (r.statusCode == 400 || r.statusCode == 401 || r.statusCode == 403) {
+      // Contul a fost scos sau dezactivat: trebuie intrat din nou.
+      await iesire();
+      throw Exception('Intră din nou în cont.');
+    }
+    if (r.statusCode != 200) throw Exception('Serverul de conturi a răspuns ${r.statusCode}.');
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    _idToken = j['id_token'] as String;
+    _refresh = (j['refresh_token'] as String?) ?? _refresh;
+    final secunde = int.tryParse('${j['expires_in']}') ?? 3600;
+    _expira = DateTime.now().add(Duration(seconds: secunde - 120));
+    return _idToken!;
+  }
+
+  String get _baza =>
+      'https://firestore.googleapis.com/v1/projects/$_proiect/databases/(default)/documents';
+
+  static String idDocument(String cheie) =>
+      Uri.encodeComponent(cheie).replaceAll('.', '%2E');
+
+  /// Tot ce e pe cont: cheie → text JSON.
+  Future<Map<String, String>> citesteCont() async {
+    final rezultat = <String, String>{};
+    String? pagina;
+    do {
+      final r = await _http.get(
+        Uri.parse('$_baza/users/$_uid/prefs').replace(queryParameters: {
+          'pageSize': '300',
+          'pageToken': ?pagina,
+        }),
+        headers: {'Authorization': 'Bearer ${await _token()}'},
+      );
+      if (r.statusCode != 200) throw Exception('Contul a răspuns ${r.statusCode}.');
+      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      for (final d in (j['documents'] as List? ?? const [])) {
+        final f = (d as Map)['fields'] as Map? ?? const {};
+        final cheie = (f['cheie'] as Map?)?['stringValue'];
+        final v = (f['v'] as Map?)?['stringValue'];
+        if (cheie is String && v is String) rezultat[cheie] = v;
+      }
+      pagina = j['nextPageToken'] as String?;
+    } while (pagina != null);
+    return rezultat;
+  }
+
+  Future<void> _scrie(Map<String, String?> schimbari) async {
+    if (schimbari.isEmpty) return;
+    final nume = 'projects/$_proiect/databases/(default)/documents/users/$_uid/prefs';
+    final scrieri = [
+      for (final e in schimbari.entries)
+        if (e.value == null)
+          {'delete': '$nume/${idDocument(e.key)}'}
+        else
+          {
+            'update': {
+              'name': '$nume/${idDocument(e.key)}',
+              'fields': {
+                'cheie': {'stringValue': e.key},
+                'v': {'stringValue': e.value},
+              },
+            },
+            'updateTransforms': [
+              {'fieldPath': 't', 'setToServerValue': 'REQUEST_TIME'},
+            ],
+          },
+    ];
+    final r = await _http.post(
+      Uri.parse('$_baza:commit'),
+      headers: {
+        'Authorization': 'Bearer ${await _token()}',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'writes': scrieri}),
+    );
+    if (r.statusCode != 200) throw Exception('Salvarea pe cont a eșuat (${r.statusCode}).');
+  }
+
+  /// Ce e pe telefon, ca text JSON (ca pe site).
+  static String? valoareLocala(SharedPreferences prefs, String cheie) {
+    final v = prefs.get(cheie);
+    if (v == null) return null;
+    return jsonEncode(v is List ? List<String>.from(v) : v);
+  }
+
+  static Future<void> scrieLocal(SharedPreferences prefs, String cheie, String? text) async {
+    if (text == null) {
+      await prefs.remove(cheie);
+      return;
+    }
+    final v = jsonDecode(text);
+    switch (v) {
+      case final String s:
+        await prefs.setString(cheie, s);
+      case final bool b:
+        await prefs.setBool(cheie, b);
+      case final int i:
+        await prefs.setInt(cheie, i);
+      case final double d:
+        await prefs.setDouble(cheie, d);
+      case final List l:
+        await prefs.setStringList(cheie, [for (final e in l) '$e']);
+    }
+  }
+
+  Future<void>? _inCurs;
+
+  /// Aduce schimbările de pe site și trimite schimbările de pe telefon.
+  Future<void> sincronizeaza() {
+    if (!conectat) return Future.value();
+    return _inCurs ??= _sincronizeaza().whenComplete(() => _inCurs = null);
+  }
+
+  Future<void> _sincronizeaza() async {
+    seSincronizeaza = true;
+    ultimaEroare = null;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final cont = await citesteCont();
+      final bazaText = prefs.getString(_cheieBaza);
+      final baza = bazaText == null
+          ? const <String, String>{}
+          : Map<String, String>.from(jsonDecode(bazaText) as Map);
+      final primaData = bazaText == null;
+
+      final deTrimis = <String, String?>{};
+      var schimbatLocal = false;
+      final nouaBaza = <String, String>{};
+      for (final cheie in chei) {
+        final local = valoareLocala(prefs, cheie);
+        final peCont = cont[cheie];
+        // La prima legare nu știm ce s-a șters: nimic nu se pierde.
+        final rezultat = primaData && local != null && peCont != null
+            ? imbina(null, local, peCont)
+            : primaData
+                ? local ?? peCont
+                : imbina(baza[cheie], local, peCont);
+        if (rezultat != local) {
+          await scrieLocal(prefs, cheie, rezultat);
+          schimbatLocal = true;
+        }
+        if (rezultat != peCont) {
+          if (rezultat != null && rezultat.length > 900 * 1024) continue;
+          deTrimis[cheie] = rezultat;
+        }
+        if (rezultat != null) nouaBaza[cheie] = rezultat;
+      }
+      // O tranzacție are cel mult 500 de scrieri; aici sunt câteva zeci.
+      await _scrie(deTrimis);
+      await prefs.setString(_cheieBaza, jsonEncode(nouaBaza));
+      ultimaSincronizare = DateTime.now();
+      await _salveazaCont();
+      if (schimbatLocal) await _reincarcaEcranele();
+    } catch (e) {
+      ultimaEroare = e;
+      debugPrint('Sincronizarea contului a eșuat: $e');
+    } finally {
+      seSincronizeaza = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _reincarcaEcranele() async {
+    await BibliotecaService.instance.incarca();
+    await CuloriDosareService.instance.incarca();
+    await PartiUrmariteService.instance.incarca();
+    await CautariRecenteService.instance.incarca();
+    await SetariNotificariService.instance.incarca();
+    await ClientService.instance.incarca();
+    await TermeneProceduraleService.instance.incarca();
+    await ActeSalvateService.instance.incarca();
+    await MonitorOficialService.instance.incarca();
+    await TemaService.instance.incarca();
+  }
+
+  Timer? _ceas;
+
+  /// Pe telefon: sincronizare la pornire, la revenirea în aplicație și la
+  /// câteva minute cât e deschisă.
+  void pornesteAutomat() {
+    if (kIsWeb) return;
+    _ceas ??= Timer.periodic(const Duration(minutes: 2), (_) => sincronizeaza());
+    sincronizeaza();
+  }
+}

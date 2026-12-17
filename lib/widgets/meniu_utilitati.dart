@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../cont/cont_mobil.dart';
 import '../screens/backup_screen.dart';
 import '../screens/calculator_termene_screen.dart';
 import '../screens/excel_screen.dart';
@@ -89,6 +90,7 @@ class _MeniuUtilitati extends StatelessWidget {
               ),
             ),
             if (ContWeb.activ) const _ContulMeu(),
+            if (!kIsWeb) const _ContGoogleTelefon(),
             ListTile(
               leading: Icon(
                 temaNoapte ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
@@ -251,6 +253,100 @@ class _Unealta extends StatelessWidget {
       subtitle: Text(text),
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
+    );
+  }
+}
+
+/// Pe telefon: contul Google, ca dosarele să fie aceleași ca pe site.
+class _ContGoogleTelefon extends StatelessWidget {
+  const _ContGoogleTelefon();
+
+  @override
+  Widget build(BuildContext context) {
+    final cont = ContMobil.instance;
+    return ListenableBuilder(
+      listenable: cont,
+      builder: (context, _) {
+        if (!cont.conectat) {
+          return Card(
+            margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: ListTile(
+              leading: Icon(Icons.account_circle_outlined, color: AppColors.primary),
+              title: const Text('Cont Google'),
+              subtitle: const Text('Aceleași dosare pe telefon și pe site'),
+              trailing: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  try {
+                    await cont.conecteaza();
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('Cont conectat. Dosarele sunt acum și pe site.')),
+                    );
+                  } catch (e) {
+                    if ('$e'.contains('CANCELED')) return;
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('Nu am putut intra în cont. Încearcă din nou.')),
+                    );
+                  }
+                },
+                child: const Text('Conectează'),
+              ),
+            ),
+          );
+        }
+        final stare = cont.seSincronizeaza
+            ? 'Se sincronizează…'
+            : cont.ultimaEroare != null
+                ? 'Sincronizarea nu a mers. Verifică internetul.'
+                : cont.ultimaSincronizare == null
+                    ? 'Aceleași dosare pe telefon și pe site'
+                    : 'Sincronizat la ${TimeOfDay.fromDateTime(cont.ultimaSincronizare!).format(context)}';
+        return Card(
+          margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          child: ListTile(
+            leading: const Icon(Icons.account_circle_outlined),
+            title: Text((cont.nume ?? '').isEmpty ? cont.email ?? 'Cont Google' : cont.nume!),
+            subtitle: Text('${cont.email ?? ''}\n$stare'),
+            isThreeLine: true,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Sincronizează acum',
+                  icon: const Icon(Icons.sync),
+                  onPressed: cont.seSincronizeaza ? null : cont.sincronizeaza,
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final sigur = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('Ieși din cont?'),
+                        content: const Text(
+                          'Dosarele rămân pe telefon și pe cont, dar nu se mai sincronizează.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(c).pop(false),
+                            child: const Text('Renunță'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.of(c).pop(true),
+                            child: const Text('Ieși din cont'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (sigur == true) await cont.iesire();
+                  },
+                  child: const Text('Ieși'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -5,6 +5,7 @@ import 'screens/home_screen.dart';
 import 'services/monitorizare_service.dart';
 import 'theme/app_theme.dart';
 import 'theme/tema_service.dart';
+import 'cont/cont_mobil.dart';
 import 'widgets/inchide_tastatura.dart';
 
 void main() async {
@@ -23,6 +24,13 @@ void main() async {
     await TemaService.instance.incarca();
   } catch (e) {
     debugPrint('Tema nu a putut fi citită: $e');
+  }
+
+  try {
+    await ContMobil.instance.incarca();
+    ContMobil.instance.pornesteAutomat();
+  } catch (e) {
+    debugPrint('Contul nu a putut fi citit: $e');
   }
 
   runApp(const ReconstruiesteLaTema(child: LegalManagementApp()));
