@@ -701,6 +701,20 @@ class LegislatieService {
         eroare ??= e;
       }
     }
+    // Căutarea în tot textul după expresii foarte des citate („Codul de
+    // procedură civilă”) poate da eroarea 500 la serviciu (prea multe acte).
+    // Atunci căutăm fraza doar în titluri, care merge repede.
+    if (dinTitluri.isEmpty &&
+        principala == null &&
+        pagina <= 1 &&
+        cerere.text.isNotEmpty) {
+      try {
+        principala = await _cautaPagina(
+          CerereLegislatie(titlu: cerere.text, an: cerere.an),
+          1,
+        );
+      } catch (_) {}
+    }
     if (dinTitluri.isEmpty && principala == null) throw eroare!;
     final vazute = <String>{};
     final acte = [
