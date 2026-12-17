@@ -12,10 +12,13 @@ http.Client clientRetea() =>
 /// Pe site: trimite cererea la `/api/x/<portal>/<cale>` pe același server,
 /// cu tokenul contului Google. Serverul o duce mai departe doar către
 /// portalurile de mai jos.
+///
+/// Noul portal (portal-be.csm1909.ro) nu e aici: blochează serverele din
+/// afara României, dar acceptă cereri direct din browser (CORS), deci
+/// browserul utilizatorului îl întreabă singur, ca aplicația de telefon.
 class ClientPrinServer extends http.BaseClient {
   static const Map<String, String> portaluri = {
     'portalquery.just.ro': 'portalquery',
-    'portal-be.csm1909.ro': 'csm',
     'legislatie.just.ro': 'legislatie',
     'api.scj.ro': 'iccj',
   };

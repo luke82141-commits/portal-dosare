@@ -32,17 +32,15 @@ void main() {
     expect(primita.body, '<a/>');
   });
 
-  test('păstrează parametrii (ÎCCJ, portalul nou)', () {
+  test('păstrează parametrii (ÎCCJ); portalul nou merge direct', () {
     final c = ClientPrinServer(MockClient((_) async => http.Response('', 200)), baza: baza);
     expect(
       c.adresaPrinServer(Uri.parse('http://api.scj.ro:97/api/CautareDosare?nr=1%2F2%2F2025'))
           .toString(),
       'https://site.exemplu.ro/api/x/iccj/api/CautareDosare?nr=1%2F2%2F2025',
     );
-    expect(
-      c.adresaPrinServer(Uri.parse('https://portal-be.csm1909.ro/api/dosare')).toString(),
-      'https://site.exemplu.ro/api/x/csm/api/dosare',
-    );
+    // Noul portal se întreabă direct din browser (blochează serverele străine).
+    expect(c.adresaPrinServer(Uri.parse('https://portal-be.csm1909.ro/api/dosare')), isNull);
     expect(c.adresaPrinServer(Uri.parse('https://exemplu.com/x')), isNull);
   });
 
