@@ -31,6 +31,15 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
   final _filtre = FiltreUrmarite();
   final _textCtrl = TextEditingController();
   List<Criteriu> _criterii = const [];
+  final _scroll = ScrollController();
+
+  /// Paginile tabelului: cu sute de dosare, desenăm doar o pagină.
+  int _pagina = 0;
+  int _peP = 50;
+  String _semn = '';
+
+  /// Următorul termen al fiecărui dosar, calculat o dată pe desenare.
+  Map<DosarSalvat, Sedinta?> _urm = const {};
 
   @override
   void initState() {
@@ -41,6 +50,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
   @override
   void dispose() {
     _textCtrl.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -58,7 +68,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
       .replaceAll(RegExp('[țţ]'), 't');
 
   bool _trece(DosarSalvat s, DateTime acum) {
-    final urm = urmatorulTermen(s.dosar, acum);
+    final urm = _urm.containsKey(s) ? _urm[s] : urmatorulTermen(s.dosar, acum);
     final ok = switch (_filtru) {
       _Filtru.toate => true,
       _Filtru.termen7 => urm != null && urm.data!.difference(acum).inDays < 7,
@@ -76,7 +86,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
 
   int _compara(DosarSalvat a, DosarSalvat b, DateTime acum) => switch (_ordine) {
     _Ordine.termen => () {
-      final x = urmatorulTermen(a.dosar, acum)?.data, y = urmatorulTermen(b.dosar, acum)?.data;
+      final x = _urm[a]?.data, y = _urm[b]?.data;
       if (x == null && y == null) return 0;
       if (x == null) return 1;
       if (y == null) return -1;
@@ -303,6 +313,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
       builder: (context, _) {
         final acum = widget.acum ?? DateTime.now();
         final toate = BibliotecaService.instance.dosare;
+        _urm = {for (final s in toate) s: urmatorulTermen(s.dosar, acum)};
         _criterii = criterii([
           for (final s in toate) ?anulDosarului(s.dosar),
         ], ClientService.instance);
@@ -319,7 +330,20 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
         final dosare = toate.where((s) => _trece(s, acum)).toList()
           ..sort((a, b) => _compara(a, b, acum));
 
+        // Alt filtru, altă ordine sau alt text: înapoi la prima pagină.
+        final semn =
+            '$_filtru|$_ordine|$_text|${_filtre.alese}|${_filtre.perioada}|${toate.length}';
+        if (semn != _semn) {
+          _semn = semn;
+          _pagina = 0;
+        }
+        final pagini = (dosare.length / _peP).ceil().clamp(1, 1 << 20);
+        if (_pagina >= pagini) _pagina = pagini - 1;
+        final deLa = _pagina * _peP;
+        final peAceasta = dosare.sublist(deLa, (deLa + _peP).clamp(0, dosare.length));
+
         return SingleChildScrollView(
+          controller: _scroll,
           padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -373,13 +397,13 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                           )
                         : null,
                   ),
-                  onRand: (i) => nav.deschideDosar(dosare[i].dosar),
+                  onRand: (i) => nav.deschideDosar(peAceasta[i].dosar),
                   randuri: [
-                    for (final s in dosare)
+                    for (final s in peAceasta)
                       () {
                         final d = s.dosar;
                         final (p1, p2) = partiDouaRanduri(d);
-                        final urm = urmatorulTermen(d, acum);
+                        final urm = _urm[s];
                         return <Widget>[
                           DouaRanduri(
                             Row(
@@ -441,10 +465,145 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                   ],
                 ),
               ),
+              if (dosare.length > 25) ...[
+                const SizedBox(height: 14),
+                BaraPagini(
+                  pagina: _pagina,
+                  pagini: pagini,
+                  peP: _peP,
+                  total: dosare.length,
+                  laPagina: (p) {
+                    setState(() => _pagina = p);
+                    _scroll.jumpTo(0);
+                  },
+                  laPeP: (n) => setState(() {
+                    _peP = n;
+                    _pagina = 0;
+                  }),
+                ),
+              ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// Numerele paginilor de afișat: prima, ultima și vecinele paginii curente,
+/// cu null în locul golurilor („1 … 4 5 6 … 8”). Paginile încep de la 0.
+List<int?> numerePagini(int pagina, int pagini) {
+  if (pagini <= 7) return [for (var i = 0; i < pagini; i++) i];
+  final r = <int?>[];
+  for (var i = 0; i < pagini; i++) {
+    final aproape =
+        (i - pagina).abs() <= 1 ||
+        i == 0 ||
+        i == pagini - 1 ||
+        (pagina <= 2 && i <= 4) ||
+        (pagina >= pagini - 3 && i >= pagini - 5);
+    if (aproape) {
+      r.add(i);
+    } else if (r.isNotEmpty && r.last != null) {
+      r.add(null);
+    }
+  }
+  return r;
+}
+
+/// Bara de sub tabel: „Afișez 1–50 din 390”, câte pe pagină și paginile.
+class BaraPagini extends StatelessWidget {
+  final int pagina, pagini, peP, total;
+  final ValueChanged<int> laPagina;
+  final ValueChanged<int> laPeP;
+  const BaraPagini({
+    super.key,
+    required this.pagina,
+    required this.pagini,
+    required this.peP,
+    required this.total,
+    required this.laPagina,
+    required this.laPeP,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final de = pagina * peP + 1;
+    final pana = ((pagina + 1) * peP).clamp(0, total);
+    Widget buton(Widget copil, {VoidCallback? onTap, bool ales = false, String? tooltip}) {
+      final b = Material(
+        color: ales ? D.buton : D.panou,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: ales ? D.buton : D.linie),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: SizedBox(
+            height: 36,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Center(
+                widthFactor: 1,
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: ales
+                        ? Colors.white
+                        : (onTap == null ? D.textSecundar.withValues(alpha: .5) : D.textMediu),
+                  ),
+                  child: IconTheme.merge(
+                    data: IconThemeData(
+                      size: 20,
+                      color: onTap == null ? D.textSecundar.withValues(alpha: .5) : D.textMediu,
+                    ),
+                    child: copil,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return Padding(
+        padding: const EdgeInsets.only(left: 6),
+        child: tooltip == null ? b : Tooltip(message: tooltip, child: b),
+      );
+    }
+
+    return Row(
+      children: [
+        Text('Afișez $de–$pana din $total', style: stilSub),
+        const SizedBox(width: 18),
+        Text('Pe pagină:', style: stilMic),
+        const SizedBox(width: 2),
+        for (final n in const [25, 50, 100])
+          buton(Text('$n'), ales: n == peP, onTap: n == peP ? null : () => laPeP(n)),
+        const Spacer(),
+        buton(
+          const Icon(Icons.chevron_left),
+          tooltip: 'Pagina dinainte',
+          onTap: pagina == 0 ? null : () => laPagina(pagina - 1),
+        ),
+        for (final p in numerePagini(pagina, pagini))
+          p == null
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Text('…', style: stilSub),
+                )
+              : buton(
+                  Text('${p + 1}'),
+                  ales: p == pagina,
+                  onTap: p == pagina ? null : () => laPagina(p),
+                ),
+        buton(
+          const Icon(Icons.chevron_right),
+          tooltip: 'Pagina următoare',
+          onTap: pagina >= pagini - 1 ? null : () => laPagina(pagina + 1),
+        ),
+      ],
     );
   }
 }
