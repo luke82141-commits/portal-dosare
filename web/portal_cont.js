@@ -173,10 +173,13 @@ function pornesteCont(config) {
     // și nu atinge celelalte calendare ale utilizatorului. Tokenul ține o
     // oră și stă doar în memorie.
     tokenCalendar: async (interactiv) => {
-      if (calendar.token && Date.now() < calendar.pana) return calendar.token;
+      // La „Conectează” cerem mereu din nou: accesul vechi poate fi mai
+      // îngust (înainte site-ul vedea doar calendarul creat de el).
+      if (!interactiv && calendar.token && Date.now() < calendar.pana) return calendar.token;
       if (!interactiv || !auth.currentUser) return null;
       const p = new GoogleAuthProvider();
-      p.addScope('https://www.googleapis.com/auth/calendar.app.created');
+      p.addScope('https://www.googleapis.com/auth/calendar.calendarlist.readonly');
+      p.addScope('https://www.googleapis.com/auth/calendar.events');
       p.setCustomParameters({ login_hint: auth.currentUser.email || '' });
       const r = await reauthenticateWithPopup(auth.currentUser, p);
       const cred = GoogleAuthProvider.credentialFromResult(r);

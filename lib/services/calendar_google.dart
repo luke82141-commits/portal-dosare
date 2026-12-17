@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../web/cont.dart';
 import 'calendar_sync_service.dart';
@@ -15,13 +14,12 @@ class FaraAccesGoogleCalendar implements Exception {
 }
 
 /// Pe site: termenele merg în Google Calendar, prin API-ul Google, cu
-/// accesul dat de utilizator la „Conectează Google Calendar”. Site-ul are voie
-/// doar la calendarele create de el (calendar.app.created), deci creează un
-/// calendar separat „Termene · Portal Dosare” și nu vede restul.
+/// accesul dat de utilizator la „Conectează Google Calendar” (lista
+/// calendarelor și evenimentele lor). Ca pe telefon: alegi calendarul în
+/// care merg termenele, iar dosarele din evenimentele existente se pot
+/// aduce în bibliotecă.
 class CalendareGoogle implements CalendareTelefon {
   static const _api = 'https://www.googleapis.com/calendar/v3';
-  static const _cheie = 'google_calendar_id_v1';
-  static const numeCalendar = 'Termene · Portal Dosare';
 
   final http.Client _http;
   final Future<String?> Function({bool interactiv}) _token;
@@ -44,45 +42,47 @@ class CalendareGoogle implements CalendareTelefon {
       ..headers.addAll(await _antete());
     if (corp != null) r.body = jsonEncode(corp);
     final raspuns = await http.Response.fromStream(await _http.send(r));
-    if (raspuns.statusCode == 401) throw const FaraAccesGoogleCalendar();
+    // 401: acces expirat; 403: accesul dat înainte nu acoperă și celelalte
+    // calendare. În ambele cazuri utilizatorul se reconectează.
+    if (raspuns.statusCode == 401 || raspuns.statusCode == 403) {
+      throw const FaraAccesGoogleCalendar();
+    }
     if (raspuns.statusCode >= 400) {
       throw Exception('Google Calendar a răspuns ${raspuns.statusCode}');
     }
     return raspuns.body.isEmpty ? {} : jsonDecode(raspuns.body) as Map<String, dynamic>;
   }
 
-  /// Calendarul site-ului: cel creat înainte (id-ul ține pe cont) sau unul nou.
+  /// Calendarele Google ale utilizatorului în care se poate scrie (ca pe
+  /// telefon: le alegi pe cel în care merg termenele).
   @override
   Future<List<CalendarTelefon>> calendare() async {
-    final prefs = await SharedPreferences.getInstance();
-    var id = prefs.getString(_cheie);
-    Map<String, dynamic>? c;
-    if (id != null) {
-      try {
-        c = await _cere('GET', '/calendars/${Uri.encodeComponent(id)}');
-      } on FaraAccesGoogleCalendar {
-        rethrow;
-      } catch (_) {
-        c = null; // șters de utilizator: facem altul
-      }
-    }
-    if (c == null) {
-      c = await _cere('POST', '/calendars', corp: {
-        'summary': numeCalendar,
-        'description': 'Termenele dosarelor urmărite în Portal Dosare.',
-        'timeZone': 'Europe/Bucharest',
+    final rezultat = <CalendarTelefon>[];
+    String? pagina;
+    do {
+      final j = await _cere('GET', '/users/me/calendarList', q: {
+        'minAccessRole': 'writer',
+        'maxResults': '250',
+        'pageToken': ?pagina,
       });
-      id = c['id'] as String;
-      await prefs.setString(_cheie, id);
-    }
-    return [
-      CalendarTelefon(
-        id: id!,
-        nume: (c['summary'] as String?) ?? numeCalendar,
-        cont: ContWeb.email ?? 'Google',
-        culoare: const Color(0xFF1F3A93),
-      ),
-    ];
+      for (final c in (j['items'] as List? ?? const [])) {
+        if (c is! Map || c['id'] is! String) continue;
+        final principal = c['primary'] == true;
+        rezultat.add(CalendarTelefon(
+          id: c['id'] as String,
+          nume: (c['summaryOverride'] ?? c['summary'] ?? c['id']) as String,
+          cont: principal ? '${ContWeb.email ?? 'Google'} · principal' : (ContWeb.email ?? 'Google'),
+          culoare: _culoare(c['backgroundColor']) ?? const Color(0xFF1F3A93),
+        ));
+      }
+      pagina = j['nextPageToken'] as String?;
+    } while (pagina != null);
+    return rezultat;
+  }
+
+  static Color? _culoare(Object? hex) {
+    if (hex is! String || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) return null;
+    return Color(0xFF000000 | int.parse(hex.substring(1), radix: 16));
   }
 
   @override
