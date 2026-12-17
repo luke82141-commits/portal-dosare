@@ -107,7 +107,11 @@ class _StatisticiDesktopState extends State<StatisticiDesktop> {
         normal: await font('400'),
         bold: await font('700'),
       );
-      descarcaFisier('statistici-${st.perioada.replaceAll(', ', '-')}.pdf', octeti, 'application/pdf');
+      descarcaFisier(
+        'statistici-${st.perioada.replaceAll(', ', '-')}.pdf',
+        octeti,
+        'application/pdf',
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)
@@ -217,7 +221,7 @@ class _StatisticiDesktopState extends State<StatisticiDesktop> {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    _AlegeAni(alesi: _ani, ani: ani, onAles: (a) => setState(() => _ani = a)),
+                    AlegeAni(alesi: _ani, ani: ani, onAles: (a) => setState(() => _ani = a)),
                     for (final c in alese)
                       ButonCriteriu(
                         criteriu: c,
@@ -330,16 +334,29 @@ class _Taburi extends StatelessWidget {
 }
 
 /// „Perioada  Anul 2026 ▾”: bife pentru unul sau mai mulți ani.
-class _AlegeAni extends StatelessWidget {
+class AlegeAni extends StatelessWidget {
   final Set<int> alesi;
   final List<int> ani;
   final ValueChanged<Set<int>> onAles;
-  const _AlegeAni({required this.alesi, required this.ani, required this.onAles});
+
+  /// Fără nicio bifă = toți anii (la statistica personalizată).
+  final bool permiteGol;
+  const AlegeAni({
+    super.key,
+    required this.alesi,
+    required this.ani,
+    required this.onAles,
+    this.permiteGol = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l = alesi.toList()..sort();
-    final text = l.length == 1 ? 'Anul ${l.first}' : 'Anii ${etichetaAni(l)}';
+    final text = l.isEmpty
+        ? 'toți anii'
+        : l.length == 1
+        ? 'Anul ${l.first}'
+        : 'Anii ${etichetaAni(l)}';
     return PopupMenuButton<void>(
       tooltip: 'Perioada',
       position: PopupMenuPosition.under,
@@ -351,7 +368,7 @@ class _AlegeAni extends StatelessWidget {
         side: BorderSide(color: D.linie),
       ),
       constraints: const BoxConstraints(minWidth: 240, maxWidth: 280),
-      itemBuilder: (_) => [_BifeAni(alesi: alesi, ani: ani, onAles: onAles)],
+      itemBuilder: (_) => [BifeAni(alesi: alesi, ani: ani, onAles: onAles, permiteGol: permiteGol)],
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
@@ -376,11 +393,18 @@ class _AlegeAni extends StatelessWidget {
   }
 }
 
-class _BifeAni extends PopupMenuEntry<void> {
+class BifeAni extends PopupMenuEntry<void> {
   final Set<int> alesi;
   final List<int> ani;
   final ValueChanged<Set<int>> onAles;
-  const _BifeAni({required this.alesi, required this.ani, required this.onAles});
+  final bool permiteGol;
+  const BifeAni({
+    super.key,
+    required this.alesi,
+    required this.ani,
+    required this.onAles,
+    this.permiteGol = false,
+  });
 
   @override
   double get height => 300;
@@ -389,14 +413,14 @@ class _BifeAni extends PopupMenuEntry<void> {
   bool represents(void value) => false;
 
   @override
-  State<_BifeAni> createState() => _BifeAniState();
+  State<BifeAni> createState() => BifeAniState();
 }
 
-class _BifeAniState extends State<_BifeAni> {
+class BifeAniState extends State<BifeAni> {
   late Set<int> _alesi = {...widget.alesi};
 
   void _seteaza(Set<int> a) {
-    if (a.isEmpty) return; // măcar un an
+    if (a.isEmpty && !widget.permiteGol) return; // măcar un an
     setState(() => _alesi = a);
     widget.onAles({...a});
   }
@@ -422,7 +446,7 @@ class _BifeAniState extends State<_BifeAni> {
             children: [
               if (recenti.length >= 2) scurt('Ultimii 2', recenti.take(2).toSet()),
               if (recenti.length >= 3) scurt('Ultimii 3', recenti.take(3).toSet()),
-              scurt('Toți', recenti.toSet()),
+              scurt('Toți', widget.permiteGol ? <int>{} : recenti.toSet()),
             ],
           ),
           Divider(height: 8, color: D.linieFina),
@@ -439,9 +463,8 @@ class _BifeAniState extends State<_BifeAni> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       value: _alesi.contains(a),
                       title: Text('Anul $a', style: TextStyle(fontSize: 13.5, color: D.text)),
-                      onChanged: (v) => _seteaza(
-                        v == true ? {..._alesi, a} : ({..._alesi}..remove(a)),
-                      ),
+                      onChanged: (v) =>
+                          _seteaza(v == true ? {..._alesi, a} : ({..._alesi}..remove(a))),
                     ),
                 ],
               ),

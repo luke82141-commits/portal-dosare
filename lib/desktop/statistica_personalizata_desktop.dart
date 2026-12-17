@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 import '../models/dosar_model.dart';
 import '../services/biblioteca_service.dart';
 import '../services/client_service.dart';
-import '../services/excel_service.dart' show Foaie, xlsx;
+import '../services/excel_service.dart' show Foaie, xlsx, ultimaHotarare;
 import '../services/statistica_personalizata.dart';
+import '../services/statistici_service.dart' show etichetaAni;
 import '../services/statistici_salvate_service.dart';
 import '../web/descarca.dart';
+import 'date_desktop.dart' show partiDouaRanduri;
 import 'filtre_urmarite.dart';
+import 'statistici_desktop.dart' show AlegeAni;
 import 'shell_desktop.dart';
 import 'stil.dart';
 
@@ -32,8 +35,24 @@ Color culoareCategorie(String c) => switch (c) {
   cat6la12 => const Color(0xFF5C9DE6),
   cat1la2Ani => const Color(0xFF2A78D6),
   catPeste2Ani => const Color(0xFF1F3A93),
-  _ => const Color(0xFF2A78D6),
+  // Soluțiile desfăcute din „Alte soluții”: culori fixe după nume, din
+  // paleta de mai jos (diferite de admite/respinge).
+  'Declinare competență' => const Color(0xFF8E5CD9),
+  'Suspendare' => const Color(0xFF14A3B8),
+  'Anulare cerere' => const Color(0xFFD9488F),
+  'Perimare' => const Color(0xFF8D6E63),
+  'Renunțare la judecată' => const Color(0xFF7C8DB5),
+  _ => _culoriAlte[c.codeUnits.fold(0, (a, b) => (a * 31 + b) & 0xFFFF) % _culoriAlte.length],
 };
+
+const _culoriAlte = [
+  Color(0xFFB07CE8),
+  Color(0xFF3FC1C9),
+  Color(0xFFF08BB4),
+  Color(0xFFB5895B),
+  Color(0xFF9AA8C9),
+  Color(0xFFC6B21E),
+];
 
 Color get _gri => temaNoapte ? const Color(0xFF4A5263) : const Color(0xFFC9CDD6);
 
@@ -152,39 +171,16 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
 
   void _arataDosare(RandStatistica rand, String titlu) {
     final nav = NavigareDesktop.of(context);
-    final dosare = rand.dosare.toList()..sort((a, b) => a.dosar.numar.compareTo(b.dosar.numar));
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('$titlu: ${rand.eticheta}'),
-        content: SizedBox(
-          width: 640,
-          height: 460,
-          child: ListView.separated(
-            itemCount: dosare.length,
-            separatorBuilder: (_, _) => Divider(height: 1, color: D.linieFina),
-            itemBuilder: (context, i) {
-              final d = dosare[i].dosar;
-              return ListTile(
-                dense: true,
-                title: Text(d.numar, style: stilNumar),
-                subtitle: Text(
-                  [d.instanta, if (d.obiect.isNotEmpty) d.obiect].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  Navigator.pop(context);
-                  nav.deschideDosar(d);
-                },
-              );
-            },
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Închide')),
-        ],
+      builder: (context) => _DosareDinRand(
+        rand: rand,
+        titlu: titlu,
+        cuParte: _c.cuParte,
+        laDosar: (d) {
+          Navigator.pop(context);
+          nav.deschideDosar(d);
+        },
       ),
     );
   }
@@ -479,18 +475,11 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      PopupMenuButton<int?>(
-                        tooltip: 'Perioada',
-                        position: PopupMenuPosition.under,
-                        onSelected: (a) => _seteaza(_c.copie(an: () => a == 0 ? null : a)),
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(value: 0, child: Text('Toți anii')),
-                          for (final a in ani) PopupMenuItem(value: a, child: Text('Anul $a')),
-                        ],
-                        child: _Pastila(
-                          _c.an == null ? 'Perioada: toți anii' : 'Perioada: anul ${_c.an}',
-                          activ: _c.an != null,
-                        ),
+                      AlegeAni(
+                        alesi: _c.ani.toSet(),
+                        ani: ani,
+                        permiteGol: true,
+                        onAles: (a) => _seteaza(_c.copie(ani: a.toList()..sort())),
                       ),
                       for (final c in alese)
                         ButonCriteriu(
@@ -533,38 +522,6 @@ ButtonStyle get _stilSegmente => ButtonStyle(
   ),
 );
 
-class _Pastila extends StatelessWidget {
-  final String text;
-  final bool activ;
-  const _Pastila(this.text, {this.activ = false});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    decoration: BoxDecoration(
-      color: activ ? D.soft : D.panou,
-      borderRadius: BorderRadius.circular(9),
-      border: Border.all(color: activ ? D.navy : D.linie),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          text,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            color: activ ? D.navy : D.textMediu,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Icon(Icons.arrow_drop_down, size: 20, color: activ ? D.navy : D.textSecundar),
-      ],
-    ),
-  );
-}
-
-/// Un câmp ales (titlu + rând mic), cu chenar albastru, ca în machetă.
 class _Alegere extends StatelessWidget {
   final String text;
   final String sub;
@@ -725,7 +682,7 @@ class _Cifre extends StatelessWidget {
             ? 'Dosare cu această parte'
             : 'Dosare',
         '${t.total}',
-        r.config.an == null ? 'după filtrele alese' : 'în ${r.config.an}',
+        r.config.ani.isEmpty ? 'după filtrele alese' : 'în ${etichetaAni(r.config.ani)}',
         null,
       ),
     ];
@@ -767,6 +724,26 @@ class _Cifre extends StatelessWidget {
           final x = r.randuri.first;
           tile.add(('Cele mai multe', '${x.total}', x.eticheta, null));
         }
+      case Masura.solutii:
+        for (final c in [catAdmite, catAdmiteInParte, catRespinge]) {
+          tile.add((
+            c,
+            '${t.n(c)}',
+            t.total == 0 ? '' : _procent(t.n(c) * 100 / t.total),
+            culoareCategorie(c),
+          ));
+        }
+        final alte = [
+          for (final c in r.categorii)
+            if (![catAdmite, catAdmiteInParte, catRespinge, catInCurs].contains(c) && t.n(c) > 0) c,
+        ];
+        final nAlte = alte.fold(0, (a, c) => a + t.n(c));
+        tile.add((
+          'Alte soluții',
+          '$nAlte',
+          alte.isEmpty ? '0%' : alte.take(2).map((c) => '$c ${t.n(c)}').join(' · '),
+          culoareCategorie(catAlte),
+        ));
       default:
         for (final c in r.categorii.take(4)) {
           tile.add((
@@ -860,6 +837,36 @@ class _Grafic extends StatelessWidget {
 
   bool get _doarNumar => r.config.masuraEfectiva == Masura.dosare;
 
+  /// „Ponderea fiecărei soluții, în total și pe fiecare instanță”.
+  String get _explicatie {
+    final i = r.config.impartireEfectiva;
+    final rand = switch (i) {
+      Impartire.instanta => 'instanță',
+      Impartire.complet => 'complet',
+      Impartire.materie => 'materie',
+      Impartire.obiect => 'obiect',
+      Impartire.stadiu => 'stadiu',
+      Impartire.calitate => 'calitate',
+      Impartire.anDosar => 'an',
+      Impartire.luna => 'lună',
+      Impartire.nimic => '',
+    };
+    if (_doarNumar) {
+      return rand.isEmpty ? 'Numărul de dosare' : 'Câte dosare are fiecare $rand, din total';
+    }
+    final ce = switch (r.config.masuraEfectiva) {
+      Masura.rezultat => 'fiecărui rezultat',
+      Masura.solutii => 'fiecărei soluții',
+      Masura.termene => 'fiecărui fel de termen',
+      Masura.durata => 'fiecărei durate',
+      Masura.dosare => '',
+    };
+    if (rand.isEmpty) return 'Ponderea $ce';
+    return placinta
+        ? 'Ponderea $ce, în total și pe fiecare $rand'
+        : 'Ponderea $ce pe fiecare $rand';
+  }
+
   @override
   Widget build(BuildContext context) {
     final categorii = [
@@ -883,14 +890,7 @@ class _Grafic extends StatelessWidget {
                       style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: D.text),
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      placinta
-                          ? (_doarNumar
-                                ? 'Cât din total are fiecare rând'
-                                : 'Toate, apoi fiecare rând')
-                          : 'Procente din fiecare rând · treci cu mouse-ul pentru detalii',
-                      style: stilMic,
-                    ),
+                    Text(_explicatie, style: stilMic),
                   ],
                 ),
               ),
@@ -906,7 +906,7 @@ class _Grafic extends StatelessWidget {
                   ButtonSegment(
                     value: true,
                     icon: Icon(Icons.pie_chart_outline, size: 18),
-                    label: Text('Plăcintă'),
+                    label: Text('Cerc'),
                   ),
                 ],
                 selected: {placinta},
@@ -1343,6 +1343,13 @@ class _TabelCifre extends StatelessWidget {
       catAdmiteInParte => 'Adm. parț.',
       catAlteTermene => 'Alte',
       catAlte => 'Alte',
+      catAmanari => 'Amânări',
+      catHotarari => 'Hotărâri',
+      catViitoare => 'Viitoare',
+      catAdmite => 'Admite',
+      catRespinge => 'Respinge',
+      catInCurs => 'În curs',
+      _ when c.length > 11 => c.split(' ').first,
       _ => c,
     };
     final extra = switch (m) {
@@ -1385,12 +1392,20 @@ class _TabelCifre extends StatelessWidget {
                 Expanded(
                   flex: i == 0 ? 3 : 1,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      c.toUpperCase(),
-                      textAlign: i == 0 ? TextAlign.left : TextAlign.right,
-                      maxLines: 2,
-                      style: stilAntetTabel,
+                    padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 10, 8, 0, 8),
+                    // Un singur rând; dacă nu încape, se micșorează, nu se rupe.
+                    child: Align(
+                      alignment: i == 0 ? Alignment.centerLeft : Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: i == 0 ? Alignment.centerLeft : Alignment.centerRight,
+                        child: Text(
+                          c.toUpperCase(),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: stilAntetTabel.copyWith(letterSpacing: 0.3),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1454,6 +1469,236 @@ class _TabelCifre extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Fereastra cu dosarele unui rând din statistică: sumar pe categorii și
+/// tabel cu detalii (părți, instanță, stadiu, ce s-a numărat, ultima hotărâre).
+class _DosareDinRand extends StatefulWidget {
+  final RandStatistica rand;
+  final String titlu;
+  final bool cuParte;
+  final ValueChanged<Dosar> laDosar;
+  const _DosareDinRand({
+    required this.rand,
+    required this.titlu,
+    required this.cuParte,
+    required this.laDosar,
+  });
+
+  @override
+  State<_DosareDinRand> createState() => _DosareDinRandState();
+}
+
+class _DosareDinRandState extends State<_DosareDinRand> {
+  String? _categorie;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.rand;
+    final categorii = [
+      for (final e in r.numar.entries)
+        if (e.value > 0) e.key,
+    ]..sort((a, b) => r.n(b).compareTo(r.n(a)));
+    int scor(DosarSalvat s) => (r.peDosar[s] ?? const {}).values.fold(0, (a, b) => a + b);
+    final dosare =
+        [
+          for (final s in r.dosare)
+            if (_categorie == null || (r.peDosar[s]?[_categorie] ?? 0) > 0) s,
+        ]..sort((a, b) {
+          final x = scor(b).compareTo(scor(a));
+          return x != 0 ? x : a.dosar.numar.compareTo(b.dosar.numar);
+        });
+
+    Widget filtru(String? c, String text, int n) {
+      final ales = _categorie == c;
+      return InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => setState(() => _categorie = c),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: ales ? D.soft : D.panou,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: ales ? D.navy : D.linie),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (c != null) ...[
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(color: culoareCategorie(c), shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 7),
+              ],
+              Text(
+                text,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: ales ? FontWeight.w600 : FontWeight.w500,
+                  color: ales ? D.navy : D.textMediu,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '$n',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: D.text),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Dialog(
+      backgroundColor: D.panou,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(32),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1120, maxHeight: 720),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(26, 22, 14, 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.titlu,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: stilMic,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${r.eticheta} · ${r.dosare.length} '
+                          '${r.dosare.length == 1 ? 'dosar' : 'dosare'}',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: D.text,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Închide',
+                    icon: Icon(Icons.close, color: D.textSecundar),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(26, 8, 26, 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  filtru(null, 'Toate', r.dosare.length),
+                  for (final c in categorii) filtru(c, c, r.n(c)),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: D.linie),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Tabel(
+                  coloane: [
+                    'Dosar',
+                    widget.cuParte ? 'Partea · calitatea' : 'Părți',
+                    'Instanța',
+                    'Stadiu',
+                    'Numărat',
+                    'Ultima hotărâre',
+                  ],
+                  flex: const [19, 22, 19, 9, 15, 18],
+                  onRand: (i) => widget.laDosar(dosare[i].dosar),
+                  randuri: [
+                    for (final s in dosare)
+                      () {
+                        final d = s.dosar;
+                        final p = r.parti[s];
+                        final (p1, p2) = partiDouaRanduri(d);
+                        final h = ultimaHotarare(d);
+                        final m = r.peDosar[s] ?? const <String, int>{};
+                        return <Widget>[
+                          DouaRanduri(Text(d.numar, style: stilNumar), d.obiect),
+                          widget.cuParte && p != null
+                              ? DouaRanduri(
+                                  textRand(p.nume),
+                                  p.calitate.trim().isEmpty ? null : p.calitate.trim(),
+                                )
+                              : DouaRanduri(textRand(p1), p2),
+                          DouaRanduri(textRand(d.instanta), d.sectie),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: etichetaStadiu(d.stadiuProcesual),
+                          ),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              for (final e in m.entries)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: culoareCategorie(e.key),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      e.value == 1 ? e.key : '${e.key} ×${e.value}',
+                                      style: TextStyle(fontSize: 12.5, color: D.textMediu),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                          h == null
+                              ? DouaRanduri(textRand('În curs'), 'fără hotărâre')
+                              : DouaRanduri(
+                                  textRand(
+                                    h.solutie.trim().isEmpty ? 'Hotărâre' : h.solutie.trim(),
+                                    ingrosat: true,
+                                  ),
+                                  [
+                                    dataScurta(h.dataPronuntare ?? h.data),
+                                    if (h.solutieSumar.trim().isNotEmpty) h.solutieSumar.trim(),
+                                  ].join(' · '),
+                                ),
+                        ];
+                      }(),
+                  ],
+                ),
+              ),
+            ),
+            Divider(height: 1, color: D.linie),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(26, 12, 26, 14),
+              child: Text(
+                'Clic pe un dosar îl deschide. Ordonate după câte au fost numărate.',
+                style: stilMic,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

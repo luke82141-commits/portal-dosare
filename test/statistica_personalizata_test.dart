@@ -27,6 +27,16 @@ DosarSalvat _s(String nr, String inst, List<Parte> parti, List<Sedinta> sed, {Da
 const _ex = 'Exemplu Construct SRL';
 
 void main() {
+  test('„Alte soluții” se desface pe soluțiile date efectiv', () {
+    Sedinta h(String sol) =>
+        Sedinta(complet: 'C1', data: DateTime(2026), ora: '', solutie: sol, solutieSumar: '');
+    expect(numeSolutieDetaliat(h('Declină competenţa')), 'Declinare competență');
+    expect(numeSolutieDetaliat(h('Suspendă judecata')), 'Suspendare');
+    expect(numeSolutieDetaliat(h('Anulează cererea')), 'Anulare cerere');
+    expect(numeSolutieDetaliat(h('Ia act de renunţare')), 'Renunțare la judecată');
+    expect(numeSolutieDetaliat(h('ADMITE EXCEPŢIA ALTCEVA ceva')), 'Admite excepţia altceva');
+  });
+
   final acum = DateTime(2026, 12, 17);
   late List<DosarSalvat> dosare;
 
@@ -102,7 +112,7 @@ void main() {
         perspectiva: Perspectiva.parte,
         parte: _ex,
         impartire: Impartire.calitate,
-        an: 2026,
+        ani: [2026],
       ),
     );
     // Doar hotărârile din 2026 (dosarele 2 și 3) și dosarul în curs cu termen în 2026? nu are.
@@ -141,9 +151,9 @@ void main() {
   test('părțile din dosare și salvarea configurării', () {
     final p = partiDinDosare(dosare);
     expect(p.first, (_ex, 4));
-    const c = Configurare(perspectiva: Perspectiva.parte, parte: _ex, an: 2026);
+    const c = Configurare(perspectiva: Perspectiva.parte, parte: _ex, ani: [2026]);
     final j = Configurare.fromJson(c.toJson());
-    expect((j.perspectiva, j.parte, j.an), (Perspectiva.parte, _ex, 2026));
+    expect((j.perspectiva, j.parte, j.ani.toString()), (Perspectiva.parte, _ex, "[2026]"));
     expect(c.numeImplicit, 'Exemplu Construct SRL · rezultatul hotărârilor pe instanță · 2026');
   });
 }
