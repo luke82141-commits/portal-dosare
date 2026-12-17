@@ -325,7 +325,11 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Alege întâi un calendar.'), findsOneWidget);
-    await tester.ensureVisible(find.widgetWithText(RadioListTile<String>, 'Termene'));
+    await tester.scrollUntilVisible(
+      find.widgetWithText(RadioListTile<String>, 'Termene'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(RadioListTile<String>, 'Termene'));
     await tester.pumpAndSettle();

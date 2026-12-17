@@ -236,7 +236,9 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
       children: [
         Icon(icon, size: 20, color: AppColors.primary),
         const SizedBox(width: 10),
-        Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        Flexible(
+          child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        ),
       ],
     ),
   );
@@ -316,7 +318,10 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _titlu('Calendarul sincronizat', Icons.event_available),
+            _titlu(
+              'Calendarul sincronizat (calendarul în care se fixează termenele)',
+              Icons.event_available,
+            ),
             continut,
             const SizedBox(height: 8),
             Row(
@@ -510,7 +515,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        const Text('Caută în calendarele:', style: TextStyle(fontSize: 14)),
+        const Text('Caut dosare în calendarele:', style: TextStyle(fontSize: 14)),
         for (final c in cal)
           CheckboxListTile(
             value: _sync.citesteDin(c.id),
