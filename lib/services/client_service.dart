@@ -24,16 +24,19 @@ class ClientService extends ChangeNotifier {
   /// Numele părților marcate în toate dosarele.
   Set<String> _globale = {};
 
-  static String _nume(String s) => s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  /// Numele comparat fără diacritice, ghilimele și semne: portalurile scriu
+  /// aceeași parte și „ŞERBAN”, și „ȘERBAN”, cu spații sau ghilimele în plus.
+  static String _nume(String s) => _fara(s).replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 
   Future<void> incarca() async {
     final prefs = await SharedPreferences.getInstance();
     final l = prefs.getStringList(cheie) ?? const <String>[];
     _clienti = {
       for (final s in l)
-        if (s.indexOf('\u0001') case final i when i > 0) s.substring(0, i): s.substring(i + 1),
+        if (s.indexOf('\u0001') case final i when i > 0)
+          s.substring(0, i): _nume(s.substring(i + 1)),
     };
-    _globale = {...?prefs.getStringList(cheieGlobale)};
+    _globale = {for (final n in prefs.getStringList(cheieGlobale) ?? const <String>[]) _nume(n)};
     notifyListeners();
   }
 

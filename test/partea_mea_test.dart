@@ -66,4 +66,20 @@ void main() {
     expect(s.areParteaMea(nou), isFalse);
     expect(s.parteaClientului(cuDoua)?.nume, 'X SRL');
   });
+
+  test('același nume scris diferit de portaluri', () async {
+    final s = ClientService.instance;
+    const p1 = Parte(
+      nume: 'INSPECTORATUL PENTRU SITUAŢII DE URGENŢĂ ŞERBAN CANTACUZINO',
+      calitate: 'Intimat',
+    );
+    const p2 = Parte(
+      nume: 'INSPECTORATUL PENTRU SITUAȚII DE URGENȚĂ ,,ȘERBAN CANTACUZINO"',
+      calitate: 'Pârât',
+    );
+    final x = _d('5/299/2026', [p1]), y = _d('6/299/2026', [p2]);
+    expect(s.alteDosareCu(p1, x, [x, y]), hasLength(1));
+    await s.comuta(x, p1, peste: true);
+    expect(s.esteClient(y, p2), isTrue);
+  });
 }
