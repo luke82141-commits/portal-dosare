@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/dosar_model.dart';
 import '../services/client_service.dart';
 import '../services/excel_service.dart' show ultimaHotarare;
+import 'date_desktop.dart' show urmatorulTermen, ultimaSedinta;
 import 'stil.dart';
 
 /// Un criteriu de filtrare din bara de la Dosare urmărite (macheta 9): o
@@ -39,6 +40,18 @@ int? anulDosarului(Dosar d) {
   final m = RegExp(r'/(\d{4})(?:\D|$)').allMatches(d.numar).lastOrNull;
   return m == null ? d.data?.year : int.parse(m.group(1)!);
 }
+
+/// Completul dosarului: al următorului termen, altfel al ultimei ședințe.
+/// Cheia ține și instanța, pentru că „C9” există la multe instanțe.
+String? completulDosarului(Dosar d, DateTime acum) {
+  for (final s in [urmatorulTermen(d, acum), ultimaSedinta(d, acum)]) {
+    final c = s?.complet.trim() ?? '';
+    if (c.isNotEmpty) return '$c\u0001${d.instanta}';
+  }
+  return null;
+}
+
+String etichetaComplet(String cheie) => cheie.replaceFirst('\u0001', ' · ');
 
 const _pozInitiator = 'poz:initiator';
 const _pozAparare = 'poz:aparare';
@@ -86,7 +99,8 @@ const _aniSeparat = 5;
 
 /// Criteriile barei, în ordinea din machetă. [aniDosare] = anii tuturor
 /// dosarelor, ca să știm de unde începe „… și mai vechi”.
-List<Criteriu> criterii(Iterable<int> aniDosare, ClientService clienti) {
+List<Criteriu> criterii(Iterable<int> aniDosare, ClientService clienti, {DateTime? acum}) {
+  final azi = acum ?? DateTime.now();
   final ani = aniDosare.toSet().toList()..sort((a, b) => b.compareTo(a));
   final prag = ani.length > _aniSeparat + 1 ? ani[_aniSeparat - 1] : null;
   String cheieAn(int an) => prag != null && an < prag ? 'vechi' : '$an';
@@ -114,6 +128,13 @@ List<Criteriu> criterii(Iterable<int> aniDosare, ClientService clienti) {
       scurt: 'Secție',
       cauta: 'Caută secția…',
       chei: (s) => [if (s.dosar.sectie.trim().isNotEmpty) s.dosar.sectie],
+    ),
+    Criteriu(
+      titlu: 'Complet',
+      scurt: 'Complet',
+      cauta: 'Caută completul (ex. C9)…',
+      chei: (s) => [?completulDosarului(s.dosar, azi)],
+      eticheta: etichetaComplet,
     ),
     Criteriu(
       titlu: 'Partea mea',
