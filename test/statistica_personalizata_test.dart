@@ -45,6 +45,27 @@ void main() {
     expect(tipSolutie(h('Admite, în parte, cererea')), TipSolutie.admiteInParte);
     expect(tipSolutie(h('Nefondat')), TipSolutie.respinge);
     expect(tipSolutie(h('Admite excepţia necompetenţei')), TipSolutie.alta);
+    Sedinta d(String sol, String sum) =>
+        Sedinta(complet: 'C1', data: DateTime(2026), ora: '', solutie: sol, solutieSumar: sum);
+    expect(
+      tipSolutie(d('Schimbat total', 'Admite cererea de apel formulată de pârâtă.')),
+      TipSolutie.admite,
+    );
+    expect(tipSolutie(d('Schimbat total', '')), TipSolutie.admite);
+    expect(tipSolutie(d('Schimbat în parte', '')), TipSolutie.admiteInParte);
+    expect(tipSolutie(d('Menţinut', 'Respinge apelul ca nefondat.')), TipSolutie.respinge);
+    expect(tipSolutie(d('Altceva', 'Respinge apelul.')), TipSolutie.respinge);
+    expect(
+      rezultatPentruClient(const Parte(nume: 'X', calitate: 'Intimat'), d('Schimbat total', '')),
+      'Nefavorabil',
+    );
+    expect(
+      rezultatPentruClient(
+        const Parte(nume: 'X', calitate: 'Apelant Pârât'),
+        d('Schimbat total', ''),
+      ),
+      'Favorabil',
+    );
   });
 
   final acum = DateTime(2026, 12, 17);
@@ -170,10 +191,7 @@ void main() {
   test('mai multe părți alese și salvările vechi', () {
     final r = calc(const Configurare(perspectiva: Perspectiva.parte, parti: [_ex, 'Beta SA']));
     expect(r.total.total, 5);
-    expect(
-      Configurare.fromJson({'perspectiva': 'parteaMea'}).perspectiva,
-      Perspectiva.parte,
-    );
+    expect(Configurare.fromJson({'perspectiva': 'parteaMea'}).perspectiva, Perspectiva.parte);
     final vechi = Configurare.fromJson({'perspectiva': 'parte', 'parte': _ex});
     expect(vechi.parti, [_ex]);
     expect(
