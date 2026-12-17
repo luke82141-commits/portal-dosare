@@ -112,6 +112,22 @@ TipSolutie tipSolutie(Sedinta s) {
       return TipSolutie.respinge;
     }
     if (RegExp(r'^(amana|amanare|amanarea)').hasMatch(t)) return TipSolutie.amanare;
+    // Soluțiile din căile de atac, cum le scrie portalul: hotărârea
+    // schimbată sau desființată = calea de atac admisă; menținută = respinsă.
+    if (RegExp(r'^(schimbat|schimba\w*|modificat|modifica\w*) (in )?(parte|partial)').hasMatch(t)) {
+      return TipSolutie.admiteInParte;
+    }
+    if (RegExp(r'^(schimbat|schimba\w*|modificat|modifica\w*|desfiint\w*|casat|caseaza|anulat)')
+        .hasMatch(t)) {
+      return TipSolutie.admite;
+    }
+    if (RegExp(r'^(mentin\w*|mentinut|pastrat|confirmat)').hasMatch(t)) return TipSolutie.respinge;
+    // Un cod scurt necunoscut (ex. din ECRIS): încearcă rezumatul.
+    if (identical(text, s.solutie) &&
+        t.split(' ').length <= 3 &&
+        !_solutiiCunoscute.any((x) => RegExp(x.$1).hasMatch(t))) {
+      continue;
+    }
     return TipSolutie.alta;
   }
   return TipSolutie.alta;
