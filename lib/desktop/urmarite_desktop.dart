@@ -216,13 +216,13 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                         laSchimbare: () => setState(() {}),
                       ),
                     SizedBox(
-                      width: 280,
+                      width: 200,
                       child: TextField(
                         controller: _textCtrl,
                         onChanged: (v) => setState(() => _text = v),
                         style: const TextStyle(fontSize: 14),
                         decoration: InputDecoration(
-                          hintText: 'Număr, parte sau obiect…',
+                          hintText: 'Număr, parte, obiect…',
                           hintStyle: TextStyle(color: D.gri, fontSize: 13.5),
                           prefixIcon: const Icon(Icons.search, size: 18),
                           suffixIcon: cuText
@@ -314,9 +314,11 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
         final acum = widget.acum ?? DateTime.now();
         final toate = BibliotecaService.instance.dosare;
         _urm = {for (final s in toate) s: urmatorulTermen(s.dosar, acum)};
-        _criterii = criterii([
-          for (final s in toate) ?anulDosarului(s.dosar),
-        ], ClientService.instance);
+        _criterii = criterii(
+          [for (final s in toate) ?anulDosarului(s.dosar)],
+          ClientService.instance,
+          acum: acum,
+        );
         final numar = {
           for (final f in _Filtru.values)
             f: () {

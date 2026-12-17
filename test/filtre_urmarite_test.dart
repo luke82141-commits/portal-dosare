@@ -78,4 +78,26 @@ void main() {
     await ClientService.instance.comuta(s.dosar, s.dosar.parti.first);
     expect(cheiParteaMea(s.dosar, ClientService.instance), ['poz:initiator']);
   });
+
+  test('completul: al următorului termen, altfel al ultimei ședințe', () {
+    Sedinta sed(String c, DateTime d) =>
+        Sedinta(complet: c, data: d, ora: '09:00', solutie: '', solutieSumar: '');
+    Dosar d(List<Sedinta> s) => Dosar(
+      numar: '1/299/2026',
+      data: null,
+      institutie: 'JudecatoriaPLOIESTI',
+      obiect: '',
+      stadiuProcesual: 'Fond',
+      sectie: '',
+      categorie: '',
+      parti: const [],
+      sedinte: s,
+    );
+    final acum = DateTime(2026, 12, 17);
+    final viitor = d([sed('C3', DateTime(2026, 11, 2)), sed('C9', DateTime(2027, 1, 8))]);
+    final trecut = d([sed('C3', DateTime(2026, 11, 2)), sed('C1', DateTime(2026, 6, 2))]);
+    expect(etichetaComplet(completulDosarului(viitor, acum)!), startsWith('C9 · '));
+    expect(etichetaComplet(completulDosarului(trecut, acum)!), startsWith('C3 · '));
+    expect(completulDosarului(d(const []), acum), isNull);
+  });
 }
