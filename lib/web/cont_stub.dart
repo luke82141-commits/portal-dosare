@@ -1,0 +1,11 @@
+/// Pe telefon nu există cont (datele stau pe telefon).
+class ContWeb {
+  ContWeb._();
+
+  static bool get activ => false;
+  static String? get email => null;
+  static String? get nume => null;
+
+  static Future<String?> token({bool reinnoit = false}) async => null;
+  static Future<void> iesire() async {}
+}

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../screens/backup_screen.dart';
@@ -14,6 +15,7 @@ import '../screens/statistici_screen.dart';
 import '../screens/sugestie_screen.dart';
 import '../screens/widgeturi_screen.dart';
 import '../theme/app_theme.dart';
+import '../web/cont.dart';
 import 'dosar_iccj.dart';
 
 /// Foaia „Utilități” din bara de jos: unelte folosite mai rar, ținute în afara
@@ -85,6 +87,7 @@ class _MeniuUtilitati extends StatelessWidget {
                 ],
               ),
             ),
+            if (ContWeb.activ) const _ContulMeu(),
             _Unealta(
               icon: Icons.account_balance,
               titlu: 'Dosar la Înalta Curte',
@@ -111,18 +114,22 @@ class _MeniuUtilitati extends StatelessWidget {
               text: 'Alertă când apare un dosar nou pe numele unei părți',
               onTap: () => _deschide(context, const PartiUrmariteScreen()),
             ),
-            _Unealta(
-              icon: Icons.bedtime_outlined,
-              titlu: 'Ore de liniște',
-              text: 'Fără sunet noaptea; dosarele importante sună oricând',
-              onTap: () => _deschide(context, const SetariNotificariScreen()),
-            ),
-            _Unealta(
-              icon: Icons.save_alt,
-              titlu: 'Backup',
-              text: 'Salvează datele într-un fișier și mută-le pe alt telefon',
-              onTap: () => _deschide(context, const BackupScreen()),
-            ),
+            // Doar pe telefon.
+            if (!kIsWeb)
+              _Unealta(
+                icon: Icons.bedtime_outlined,
+                titlu: 'Ore de liniște',
+                text: 'Fără sunet noaptea; dosarele importante sună oricând',
+                onTap: () => _deschide(context, const SetariNotificariScreen()),
+              ),
+            // Doar pe telefon.
+            if (!kIsWeb)
+              _Unealta(
+                icon: Icons.save_alt,
+                titlu: 'Backup',
+                text: 'Salvează datele într-un fișier și mută-le pe alt telefon',
+                onTap: () => _deschide(context, const BackupScreen()),
+              ),
             _Unealta(
               icon: Icons.lightbulb_outline,
               titlu: 'Trimite o sugestie',
@@ -153,12 +160,14 @@ class _MeniuUtilitati extends StatelessWidget {
                 ),
               ),
             ),
-            _Unealta(
-              icon: Icons.document_scanner_outlined,
-              titlu: 'LexSnap',
-              text: 'Fotografiezi o hârtie și vezi legile și articolele care o privesc',
-              onTap: () => _deschide(context, const LexSnapScreen()),
-            ),
+            // Doar pe telefon.
+            if (!kIsWeb)
+              _Unealta(
+                icon: Icons.document_scanner_outlined,
+                titlu: 'LexSnap',
+                text: 'Fotografiezi o hârtie și vezi legile și articolele care o privesc',
+                onTap: () => _deschide(context, const LexSnapScreen()),
+              ),
             _Unealta(
               icon: Icons.wb_sunny_outlined,
               titlu: 'Rezumatul zilnic',
@@ -177,12 +186,14 @@ class _MeniuUtilitati extends StatelessWidget {
               text: 'Ultima zi pentru apel, recurs, întâmpinare și alte acte',
               onTap: () => _deschide(context, const CalculatorTermeneScreen()),
             ),
-            _Unealta(
-              icon: Icons.widgets_outlined,
-              titlu: 'Widgeturi pe ecran',
-              text: 'Termenele și actualizările direct pe ecranul telefonului',
-              onTap: () => _deschide(context, const WidgeturiScreen()),
-            ),
+            // Doar pe telefon.
+            if (!kIsWeb)
+              _Unealta(
+                icon: Icons.widgets_outlined,
+                titlu: 'Widgeturi pe ecran',
+                text: 'Termenele și actualizările direct pe ecranul telefonului',
+                onTap: () => _deschide(context, const WidgeturiScreen()),
+              ),
             _Unealta(
               icon: Icons.summarize_outlined,
               titlu: 'Rapoarte',
@@ -230,6 +241,56 @@ class _Unealta extends StatelessWidget {
       subtitle: Text(text),
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
+    );
+  }
+}
+
+/// Pe site: contul Google cu care s-a intrat și ieșirea din cont.
+class _ContulMeu extends StatelessWidget {
+  const _ContulMeu();
+
+  @override
+  Widget build(BuildContext context) {
+    final nume = ContWeb.nume;
+    final email = ContWeb.email ?? '';
+    return Card(
+      margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      child: ListTile(
+        leading: const Icon(Icons.account_circle_outlined),
+        title: Text(nume == null || nume.isEmpty ? email : nume),
+        subtitle: Text(
+          nume == null || nume.isEmpty
+              ? 'Datele tale se salvează pe cont'
+              : '$email\nDatele tale se salvează pe cont',
+        ),
+        isThreeLine: nume != null && nume.isNotEmpty,
+        trailing: TextButton(
+          onPressed: () async {
+            final sigur = await showDialog<bool>(
+              context: context,
+              builder: (c) => AlertDialog(
+                title: const Text('Ieși din cont?'),
+                content: const Text(
+                  'Datele rămân salvate pe cont și le regăsești când intri din nou. '
+                  'Din acest browser se șterg.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(c).pop(false),
+                    child: const Text('Renunță'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.of(c).pop(true),
+                    child: const Text('Ieși din cont'),
+                  ),
+                ],
+              ),
+            );
+            if (sigur == true) await ContWeb.iesire();
+          },
+          child: const Text('Ieși'),
+        ),
+      ),
     );
   }
 }

@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'retea.dart';
+
 import '../data/instante_portal.dart';
 import '../models/dosar_model.dart';
 
@@ -44,7 +46,7 @@ class PortalNouService {
 
   final http.Client _client;
 
-  PortalNouService({http.Client? client}) : _client = client ?? http.Client();
+  PortalNouService({http.Client? client}) : _client = client ?? clientRetea();
 
   /// Pentru teste.
   static void golesteCache() {

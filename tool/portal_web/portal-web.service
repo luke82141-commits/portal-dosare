@@ -1,0 +1,23 @@
+[Unit]
+Description=Portal Dosare - server intermediar pentru site
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=portalweb
+EnvironmentFile=/etc/portal-web/server.env
+ExecStart=/usr/local/bin/portal-web-server
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

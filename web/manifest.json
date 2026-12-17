@@ -1,12 +1,11 @@
 {
-    "name": "legal_management_app",
-    "short_name": "legal_management_app",
+    "name": "Portal Dosare",
+    "short_name": "Portal Dosare",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F5F6FA",
+    "theme_color": "#1F3A93",
+    "description": "Dosarele tale de pe portalurile instanțelor, termene și legislație.",
     "prefer_related_applications": false,
     "icons": [
         {
