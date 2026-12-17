@@ -253,39 +253,38 @@ class _TermeneUrmatoare extends StatelessWidget {
                     if (t.sedinta.complet.isNotEmpty) t.sedinta.complet,
                   ].where((x) => x.isNotEmpty).join(' · ');
                   return <Widget>[
-                    DouaRanduri(textRand(ziScurta(t.data, acum: acum), ingrosat: true), ora),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        DouaRanduri(
-                          Row(
-                            children: [
-                              _Punct(CuloriDosareService.instance.culoare(d)),
-                              Flexible(
-                                child: Text(
-                                  d.numar,
-                                  style: stilNumar,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                          d.obiect,
-                        ),
-                        if (pr != null) ...[
-                          const SizedBox(height: 6),
-                          Tooltip(
-                            message: pr.$1.text,
-                            child: PastilaProaspata(
-                              etichetaProaspata(pr.$1, acum),
-                              azi: pr.$2 == Prospetime.azi,
+                    _Celula(
+                      sus: _unRand(ziScurta(t.data, acum: acum), ingrosat: true),
+                      jos: ora,
+                    ),
+                    _Celula(
+                      sus: Row(
+                        children: [
+                          _Punct(CuloriDosareService.instance.culoare(d)),
+                          Flexible(
+                            child: Text(
+                              d.numar,
+                              style: stilNumar,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
-                      ],
+                      ),
+                      jos: d.obiect,
+                      dedesubt: pr == null
+                          ? null
+                          : Tooltip(
+                              message: pr.$1.text,
+                              child: PastilaProaspata(
+                                etichetaProaspata(pr.$1, acum, scurt: true),
+                                azi: pr.$2 == Prospetime.azi,
+                              ),
+                            ),
                     ),
-                    DouaRanduri(textRand(p1), p2),
-                    DouaRanduri(textRand(d.instanta), d.sectie),
+                    _Celula(sus: _unRand(p1), jos: p2),
+                    _Celula(sus: _unRand(d.instanta), jos: d.sectie),
                   ];
                 }(),
             ],
@@ -294,6 +293,47 @@ class _TermeneUrmatoare extends StatelessWidget {
       ),
     );
   }
+}
+
+String _curat(String t) => t.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+Widget _unRand(String t, {bool ingrosat = false}) => Text(
+  _curat(t),
+  maxLines: 1,
+  softWrap: false,
+  overflow: TextOverflow.ellipsis,
+  style: TextStyle(
+    fontSize: 14,
+    fontWeight: ingrosat ? FontWeight.w600 : FontWeight.w500,
+    color: D.text,
+  ),
+);
+
+/// Celulă cu un rând principal și unul secundar, fiecare pe o singură linie,
+/// ca rândurile tabelului să aibă aceeași înălțime.
+class _Celula extends StatelessWidget {
+  final Widget sus;
+  final String? jos;
+  final Widget? dedesubt;
+  const _Celula({required this.sus, this.jos, this.dedesubt});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      sus,
+      const SizedBox(height: 4),
+      Text(
+        _curat(jos ?? '').isEmpty ? ' ' : _curat(jos!),
+        style: stilMic,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+      ),
+      if (dedesubt != null) ...[const SizedBox(height: 8), dedesubt!],
+    ],
+  );
 }
 
 class _CeSaSchimbat extends StatelessWidget {

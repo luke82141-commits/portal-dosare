@@ -160,8 +160,42 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                   ],
                 ),
               ),
-              Text('Ordonează:', style: TextStyle(fontSize: 13.5, color: D.textSecundar)),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 180,
+                child: TextField(
+                  controller: _textCtrl,
+                  onChanged: (v) => setState(() => _text = v),
+                  style: const TextStyle(fontSize: 14),
+                  decoration: InputDecoration(
+                    hintText: 'Număr, parte, obiect…',
+                    hintStyle: TextStyle(color: D.gri, fontSize: 13.5),
+                    prefixIcon: const Icon(Icons.search, size: 18),
+                    suffixIcon: cuText
+                        ? IconButton(
+                            tooltip: 'Șterge textul',
+                            icon: const Icon(Icons.close, size: 16),
+                            onPressed: () => setState(() {
+                              _textCtrl.clear();
+                              _text = '';
+                            }),
+                          )
+                        : null,
+                    isDense: true,
+                    filled: true,
+                    fillColor: D.panou,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(9),
+                      borderSide: BorderSide(color: D.linie),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(9),
+                      borderSide: BorderSide(color: D.linie),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
               PopupMenuButton<_Ordine>(
                 tooltip: 'Ordonează',
                 initialValue: _ordine,
@@ -181,6 +215,8 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      Icon(Icons.sort, size: 17, color: D.textSecundar),
+                      const SizedBox(width: 6),
                       Text(
                         _numeOrdine[_ordine]!,
                         style: TextStyle(
@@ -215,40 +251,6 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                         cuPerioada: c.titlu == 'Data dosarului',
                         laSchimbare: () => setState(() {}),
                       ),
-                    SizedBox(
-                      width: 200,
-                      child: TextField(
-                        controller: _textCtrl,
-                        onChanged: (v) => setState(() => _text = v),
-                        style: const TextStyle(fontSize: 14),
-                        decoration: InputDecoration(
-                          hintText: 'Număr, parte, obiect…',
-                          hintStyle: TextStyle(color: D.gri, fontSize: 13.5),
-                          prefixIcon: const Icon(Icons.search, size: 18),
-                          suffixIcon: cuText
-                              ? IconButton(
-                                  tooltip: 'Șterge textul',
-                                  icon: const Icon(Icons.close, size: 16),
-                                  onPressed: () => setState(() {
-                                    _textCtrl.clear();
-                                    _text = '';
-                                  }),
-                                )
-                              : null,
-                          isDense: true,
-                          filled: true,
-                          fillColor: D.panou,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(9),
-                            borderSide: BorderSide(color: D.linie),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(9),
-                            borderSide: BorderSide(color: D.linie),
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),

@@ -2,7 +2,7 @@ import '../models/dosar_model.dart';
 import 'statistici_service.dart' show etichetaAni;
 import 'client_service.dart';
 import 'excel_service.dart' show ultimaHotarare;
-import 'raport_service.dart' show TipSolutie, tipSolutie;
+import 'raport_service.dart' show TipSolutie, tipSolutie, numeSolutieDetaliat;
 
 // „Statistică personalizată” (macheta 11): alegi din perspectiva cui, ce
 // măsori și pe ce împarți, iar aici se fac numărătorile. Fără Flutter, ca să
@@ -223,53 +223,6 @@ List<String> categoriiMasura(Masura m) => switch (m) {
   Masura.durata => [catSub6Luni, cat6la12, cat1la2Ani, catPeste2Ani],
   Masura.dosare => [catDosare],
 };
-
-/// Numele soluției, pentru cele care nu sunt admite / respinge: „Alte
-/// soluții” se desface în soluțiile date efectiv (declinare, suspendare…).
-String numeSolutieDetaliat(Sedinta h) {
-  String fara(String x) => x
-      .toLowerCase()
-      .replaceAll(RegExp('[ăâ]'), 'a')
-      .replaceAll('î', 'i')
-      .replaceAll(RegExp('[șş]'), 's')
-      .replaceAll(RegExp('[țţ]'), 't');
-  for (final text in [h.solutie, h.solutieSumar]) {
-    final t = fara(text).trim();
-    if (t.isEmpty) continue;
-    for (final (re, nume) in _solutiiCunoscute) {
-      if (RegExp(re).hasMatch(t)) return nume;
-    }
-    // Altfel, primele cuvinte ale soluției, cum le scrie instanța.
-    final cuvinte = text.trim().split(RegExp(r'\s+')).take(3).join(' ');
-    final scurt = cuvinte.length > 28 ? '${cuvinte.substring(0, 27)}…' : cuvinte;
-    return scurt.isEmpty ? catAlte : '${scurt[0].toUpperCase()}${scurt.substring(1).toLowerCase()}';
-  }
-  return 'Fără soluție publicată';
-}
-
-const _solutiiCunoscute = [
-  (r'^declin', 'Declinare competență'),
-  (r'^suspend', 'Suspendare'),
-  (r'^anul', 'Anulare cerere'),
-  (r'perim', 'Perimare'),
-  (r'^(ia act|ia\s+act).*renunt', 'Renunțare la judecată'),
-  (r'renunt', 'Renunțare la judecată'),
-  (r'desist', 'Desistare'),
-  (r'tranzact', 'Tranzacție'),
-  (r'^inchide|^inchidere', 'Închidere'),
-  (r'^stramut', 'Strămutare'),
-  (r'^conex', 'Conexare'),
-  (r'^disjung', 'Disjungere'),
-  (r'^(scoate|repune).*rol', 'Repunere pe rol'),
-  (r'^constat', 'Constată'),
-  (r'^(inceteaza|incetare)', 'Încetare'),
-  (r'^(trimite|retrimite|caseaza|casare)', 'Casare / trimitere spre rejudecare'),
-  (r'^(desfiinteaza|desfiintare)', 'Desființare'),
-  (r'^(schimba|modifica)', 'Schimbă / modifică'),
-  (r'^(mentine|mentinere)', 'Menține'),
-  (r'^(regularizare|regulariz)', 'Regularizare'),
-  (r'^(lasa|las)', 'Lasă nesoluționat'),
-];
 
 const _luni = [
   'ian.',

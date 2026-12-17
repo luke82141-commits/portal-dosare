@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_management_app/models/dosar_model.dart';
 import 'package:legal_management_app/services/client_service.dart';
 import 'package:legal_management_app/services/statistica_personalizata.dart';
+import 'package:legal_management_app/services/raport_service.dart' show numeSolutieDetaliat;
 import 'package:shared_preferences/shared_preferences.dart';
 
 Sedinta _t(DateTime d, [String sol = '']) =>
