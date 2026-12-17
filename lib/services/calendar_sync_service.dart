@@ -409,12 +409,13 @@ class CalendarSyncService extends ChangeNotifier {
     return '${linii.map(pliazaIcs).join('\r\n')}\r\n';
   }
 
-  /// Caută numere de dosar în evenimentele calendarelor [calendarIds] (cu 3
-  /// luni în urmă și un an înainte) și le întoarce pe cele care nu sunt deja
+  /// Caută numere de dosar în evenimentele calendarelor [calendarIds] (cu
+  /// [zileInUrma] zile în urmă și un an înainte) și le întoarce pe cele care nu sunt deja
   /// în bibliotecă. Evenimentele create de aplicație sunt ignorate.
   Future<List<DosarDinCalendar>> cautaInCalendare(
     Iterable<String> calendarIds, {
     DateTime? acum,
+    int zileInUrma = 90,
   }) async {
     final azi = DateUtils.dateOnly(acum ?? DateTime.now());
     final inBiblioteca = {for (final s in BibliotecaService.instance.dosare) s.dosar.numar};
@@ -422,7 +423,7 @@ class CalendarSyncService extends ChangeNotifier {
     for (final id in calendarIds) {
       final ev = await calendareTelefon.evenimente(
         id,
-        azi.subtract(const Duration(days: 90)),
+        azi.subtract(Duration(days: zileInUrma)),
         azi.add(const Duration(days: 365)),
       );
       for (final e in ev) {
