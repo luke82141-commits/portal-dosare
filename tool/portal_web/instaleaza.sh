@@ -47,8 +47,9 @@ ok "Portul $PORT e liber"
 pas "2/6 Descarc ultima versiune a site-ului de pe GitHub"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=30" -o "$TMP/releases.json"
-TAG="$(grep -o '"tag_name": *"web-[0-9]*"' "$TMP/releases.json" | head -1 | grep -o 'web-[0-9]*' || true)"
+curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=100" -o "$TMP/releases.json"
+# Lista GitHub nu e mereu în ordinea versiunilor: luăm numărul cel mai mare.
+TAG="$(grep -o '"tag_name": *"web-[0-9]*"' "$TMP/releases.json" | grep -o 'web-[0-9]*' | sort -t- -k2 -n | tail -1 || true)"
 [ -n "$TAG" ] || eroare "Nu găsesc nicio versiune „web-...” la Releases. Spune-i lui Claude."
 BAZA="https://github.com/$REPO/releases/download/$TAG"
 for f in SHA256SUMS portal-web.tar.gz portal-web-server; do
