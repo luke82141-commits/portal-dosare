@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
+
+import 'retea.dart';
 import 'package:xml/xml.dart';
 
 import '../models/dosar_model.dart';
@@ -60,7 +62,7 @@ class SoapService {
   final PortalNouService? _portalNou;
 
   SoapService({http.Client? client, PortalNouService? portalNou})
-    : _client = client ?? http.Client(),
+    : _client = client ?? clientRetea(),
       _portalNou = portalNou ?? (client == null ? PortalNouService() : null);
 
   /// Pauza minimă între două cereri către portal, pentru toată aplicația

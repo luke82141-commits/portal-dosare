@@ -1,0 +1,69 @@
+# Compilează site-ul (Flutter web) și serverul intermediar, apoi le publică
+# la Releases cu eticheta „web-<număr>”. Pe serverul OVH,
+# tool/portal_web/instaleaza.sh ia ultima versiune de aici.
+name: Build web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'web/**'
+      - 'assets/**'
+      - 'tool/portal_web/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/build-web.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-web
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - run: flutter pub get
+      - run: flutter test test/portal_web_server_test.dart test/retea_web_test.dart
+
+      - name: Site-ul
+        run: |
+          flutter build web --release --no-web-resources-cdn --no-wasm-dry-run
+          bash tool/portal_web/firebase_js.sh build/web
+          tar -czf portal-web.tar.gz -C build/web .
+
+      - name: Serverul intermediar
+        run: dart compile exe tool/portal_web/server.dart -o portal-web-server
+
+      - name: Sume de control
+        run: sha256sum portal-web.tar.gz portal-web-server > SHA256SUMS
+
+      - name: Publică (pre-release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: web-${{ github.run_number }}
+          name: Site web – build ${{ github.run_number }}
+          prerelease: true
+          body: |
+            Site-ul Portal Dosare și serverul intermediar, compilate din commit ${{ github.sha }}.
+            Se instalează pe server cu tool/portal_web/instaleaza.sh.
+          files: |
+            portal-web.tar.gz
+            portal-web-server
+            SHA256SUMS

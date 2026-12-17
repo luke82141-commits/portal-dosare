@@ -3,6 +3,8 @@ import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
 
+import 'retea.dart';
+
 import 'act_structura.dart';
 import 'legislatie_service.dart';
 
@@ -861,7 +863,7 @@ class StareAct {
 
 class FormaConsolidataService {
   FormaConsolidataService._({http.Client? client})
-    : _client = client ?? http.Client();
+    : _client = client ?? clientRetea();
 
   static FormaConsolidataService instance = FormaConsolidataService._();
 

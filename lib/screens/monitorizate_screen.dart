@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -161,14 +162,17 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                           ),
                         ),
                         if (dosare.isNotEmpty) ...[
-                          _butonRotund(
-                            tooltip: 'Sincronizare Google / iCloud Calendar',
-                            icon: Icons.event_repeat,
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const SincronizareCalendarScreen()),
+                          // Calendarul telefonului: nu există pe site.
+                          if (!kIsWeb) ...[
+                            _butonRotund(
+                              tooltip: 'Sincronizare Google / iCloud Calendar',
+                              icon: Icons.event_repeat,
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const SincronizareCalendarScreen()),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
+                            const SizedBox(width: 8),
+                          ],
                           _butonRotund(
                             tooltip: 'Filtrează dosarele',
                             icon: Icons.tune,

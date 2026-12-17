@@ -3,6 +3,8 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+
+import 'retea.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xml/xml.dart';
 
@@ -526,7 +528,7 @@ class PaginaLegislatie {
 /// se obține cu GetToken și se trimite la fiecare Search.
 class LegislatieService {
   LegislatieService._({http.Client? client})
-    : _client = client ?? http.Client();
+    : _client = client ?? clientRetea();
 
   static LegislatieService instance = LegislatieService._();
 

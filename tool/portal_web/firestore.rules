@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// Regulile bazei de date Firestore a site-ului (le lipești în Firebase
+// Console → Firestore Database → Rules → Publish).
+//
+// Fiecare cont își vede și își modifică NUMAI datele lui
+// (users/{uid}/prefs/...). Orice altceva e închis.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/prefs/{cheie} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['cheie', 'v', 't'])
+        && request.resource.data.cheie is string
+        && request.resource.data.v is string
+        && request.resource.data.v.size() < 950000;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

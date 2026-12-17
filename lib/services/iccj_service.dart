@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'retea.dart';
+
 import '../models/dosar_model.dart';
 
 /// Codul sub care ținem în bibliotecă dosarele Înaltei Curți (portal.just.ro
@@ -13,7 +15,7 @@ const numeIccj = 'Înalta Curte de Casație și Justiție';
 /// documentație, doar între 03:30 și 06:30; în rest conexiunea expiră.
 class IccjService {
   final http.Client _client;
-  IccjService({http.Client? client}) : _client = client ?? http.Client();
+  IccjService({http.Client? client}) : _client = client ?? clientRetea();
 
   static const _baza = 'http://api.scj.ro:97/api';
 
