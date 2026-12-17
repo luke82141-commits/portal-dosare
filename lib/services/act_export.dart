@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -8,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'act_structura.dart';
 import 'legislatie_service.dart';
+import '../utils/fundal.dart';
 
 // Actul normativ ca PDF și Word, cu aceeași așezare ca în aplicație:
 // titlurile și capitolele centrate, articolele cu denumirea îngroșată,
@@ -318,10 +318,10 @@ Future<Uint8List> actPdfInFundal(
   Uint8List normal,
   Uint8List bold,
   Uint8List italic,
-) => Isolate.run(() => actPdf(a, blocuri, fontNormal: normal, fontBold: bold, fontItalic: italic));
+) => inFundal(() => actPdf(a, blocuri, fontNormal: normal, fontBold: bold, fontItalic: italic));
 
 Future<Uint8List> actDocxInFundal(ActNormativ a, List<BlocAct> blocuri) =>
-    Isolate.run(() => actDocx(a, blocuri));
+    inFundal(() => actDocx(a, blocuri));
 
 Future<List<BlocAct>> structureazaInFundal(String text) async =>
-    text.length > 20000 ? Isolate.run(() => structureazaAct(text)) : structureazaAct(text);
+    text.length > 20000 ? inFundal(() => structureazaAct(text)) : structureazaAct(text);
