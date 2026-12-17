@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'retea.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xml/xml.dart';
 
@@ -36,9 +37,8 @@ class ActNormativ {
   /// Anul actului: din titlu („din 26 iunie 2014”) sau din publicație,
   /// altfel din data intrării în vigoare.
   int? get an {
-    final dinTitlu = RegExp(
-      r'\bdin\s+\d{1,2}\s+[a-zA-ZăâîșşțţĂÂÎȘŞȚŢ]+\s+((?:18|19|20)\d{2})',
-    ).firstMatch(titlu);
+    final dinTitlu = RegExp(r'\bdin\s+\d{1,2}\s+[a-zA-ZăâîșşțţĂÂÎȘŞȚŢ]+\s+((?:18|19|20)\d{2})')
+        .firstMatch(titlu);
     if (dinTitlu != null) return int.parse(dinTitlu.group(1)!);
     for (final sursa in [titlu, publicatie]) {
       final m = RegExp(r'\b(18|19|20)\d{2}\b').firstMatch(sursa);
@@ -98,13 +98,7 @@ class AprobareAct {
   /// Id-ul actului pe portal, când îl știm (din căutare).
   final String? idAct;
 
-  const AprobareAct({
-    required this.tip,
-    required this.numar,
-    this.data,
-    this.an,
-    this.idAct,
-  });
+  const AprobareAct({required this.tip, required this.numar, this.data, this.an, this.idAct});
 
   /// „Ordinul nr. 600 din 8 februarie 2023”.
   String get denumire => data != null
@@ -134,19 +128,14 @@ AprobareAct? aprobareDinText(String text) {
   final m = _reAprobare.allMatches(cap).where((m) {
     final inainte = cap.substring(m.start < 40 ? 0 : m.start - 40, m.start);
     return m.start < 15 ||
-        RegExp(
-          r'Not[ăa]\W*$',
-          caseSensitive: false,
-        ).hasMatch(inainte.trimRight());
+        RegExp(r'Not[ăa]\W*$', caseSensitive: false).hasMatch(inainte.trimRight());
   }).firstOrNull;
   if (m == null) return null;
   var tip = m.group(1)!.replaceAll(RegExp(r'\s+'), ' ').trim();
   tip = tip.replaceAll(RegExp(r'[,.]+$'), '');
   tip = tip
       .split(' ')
-      .map(
-        (w) => w == w.toUpperCase() && w.length > 1 ? _majusculaInitiala(w) : w,
-      )
+      .map((w) => w == w.toUpperCase() && w.length > 1 ? _majusculaInitiala(w) : w)
       .join(' ');
   var numar = m.group(2)!.replaceAll(' ', '');
   int? an;
@@ -169,9 +158,7 @@ bool seAproba(ActNormativ a) {
   ).hasMatch(t);
 }
 
-final _reDataTitlu = RegExp(
-  r'\bdin\s+(\d{1,2})\s+([a-zA-ZăâîșşțţĂÂÎȘŞȚŢ]+)\s+((?:18|19|20)\d{2})',
-);
+final _reDataTitlu = RegExp(r'\bdin\s+(\d{1,2})\s+([a-zA-ZăâîșşțţĂÂÎȘŞȚŢ]+)\s+((?:18|19|20)\d{2})');
 
 String? _dataDinTitlu(String titlu) {
   final m = _reDataTitlu.firstMatch(titlu);
@@ -203,9 +190,7 @@ CerereLegislatie? cerereAprobare(ActNormativ act) {
       .toList();
   if (termeni.isEmpty) return null;
   final cap = tip.length > 4 ? '${radacinaCuvant(tip)}*' : '$tip*';
-  return CerereLegislatie(
-    titlu: ['aprob*', if (!termeni.contains(cap)) cap, ...termeni].join(' '),
-  );
+  return CerereLegislatie(titlu: ['aprob*', if (!termeni.contains(cap)) cap, ...termeni].join(' '));
 }
 
 /// Actul de aprobare dintre rezultate: altul decât [act], „…aprobarea…”
@@ -287,8 +272,7 @@ class CerereLegislatie {
     this.cuvinte = '',
   });
 
-  bool get goala =>
-      text.trim().isEmpty && titlu.trim().isEmpty && numar.trim().isEmpty;
+  bool get goala => text.trim().isEmpty && titlu.trim().isEmpty && numar.trim().isEmpty;
 
   /// Interpretează ce scrie omul în bara de căutare:
   /// „legea 85/2014”, „oug 195/2002”, „85/2014” → număr + an (+ tip);
@@ -366,13 +350,8 @@ class CerereLegislatie {
       tip = 'ORDONANTA DE URGENTA';
       t = t.replaceAll(oug, ' ');
     }
-    final cuvinte = t
-        .split(RegExp(r'[\s,;]+'))
-        .where((c) => c.isNotEmpty)
-        .toList();
-    final reNumar = RegExp(
-      r'^(?:nr\.?)?(\d{1,5})(?:/((?:18|19|20)\d{2}))?\.?$',
-    );
+    final cuvinte = t.split(RegExp(r'[\s,;]+')).where((c) => c.isNotEmpty).toList();
+    final reNumar = RegExp(r'^(?:nr\.?)?(\d{1,5})(?:/((?:18|19|20)\d{2}))?\.?$');
     final reAn = RegExp(r'^(18|19|20)\d{2}$');
     final numere = [
       for (var i = 0; i < cuvinte.length; i++)
@@ -391,15 +370,11 @@ class CerereLegislatie {
     );
     if (iNumar < 0) return null;
     // „codul civil 2”: fără tip și fără an, un număr scurt e prea vag.
-    final faraAn =
-        reNumar.firstMatch(cuvinte[iNumar])![2] == null &&
-        !cuvinte.any(reAn.hasMatch);
+    final faraAn = reNumar.firstMatch(cuvinte[iNumar])![2] == null && !cuvinte.any(reAn.hasMatch);
     if (tip == null &&
         faraAn &&
         reNumar.firstMatch(cuvinte[iNumar])![1]!.length < 3 &&
-        !cuvinte.any(
-          (c) => tipDinAbreviere(c) != null && tipDinAbreviere(c) != 'COD',
-        )) {
+        !cuvinte.any((c) => tipDinAbreviere(c) != null && tipDinAbreviere(c) != 'COD')) {
       return null;
     }
     final m = reNumar.firstMatch(cuvinte[iNumar])!;
@@ -422,12 +397,7 @@ class CerereLegislatie {
       if (!_cuvinteComune.contains(c)) rest.add(c);
     }
     return (
-      cerere: CerereLegislatie(
-        numar: numar,
-        an: an,
-        tip: tip,
-        cuvinte: rest.join(' '),
-      ),
+      cerere: CerereLegislatie(numar: numar, an: an, tip: tip, cuvinte: rest.join(' ')),
       tip: tip,
     );
   }
@@ -449,27 +419,26 @@ const tipuriActe = <String>[
 ];
 
 /// Eticheta afișată pentru un tip de act.
-String etichetaTip(String tip) =>
-    switch (fataDiacritice(tip).toUpperCase().trim()) {
-      'LEGE' => 'Lege',
-      'COD' || 'CODUL CIVIL' => 'Cod',
-      'CODUL DE ETICA' => 'Cod de etică',
-      'INSTRUCTIUNI' => 'Instrucțiuni',
-      'PROCEDURA' => 'Procedură',
-      'RECTIFICARE' => 'Rectificare',
-      'COMUNICAT' => 'Comunicat',
-      'STATUT' => 'Statut',
-      'ORDONANTA DE URGENTA' => 'OUG',
-      'ORDONANTA' => 'Ordonanță',
-      'HOTARARE' => 'Hotărâre',
-      'DECRET' => 'Decret',
-      'ORDIN' => 'Ordin',
-      'DECIZIE' => 'Decizie',
-      'REGULAMENT' => 'Regulament',
-      'NORMA' => 'Normă',
-      'CONSTITUTIE' => 'Constituție',
-      final t => _majusculaInitiala(t),
-    };
+String etichetaTip(String tip) => switch (fataDiacritice(tip).toUpperCase().trim()) {
+  'LEGE' => 'Lege',
+  'COD' || 'CODUL CIVIL' => 'Cod',
+  'CODUL DE ETICA' => 'Cod de etică',
+  'INSTRUCTIUNI' => 'Instrucțiuni',
+  'PROCEDURA' => 'Procedură',
+  'RECTIFICARE' => 'Rectificare',
+  'COMUNICAT' => 'Comunicat',
+  'STATUT' => 'Statut',
+  'ORDONANTA DE URGENTA' => 'OUG',
+  'ORDONANTA' => 'Ordonanță',
+  'HOTARARE' => 'Hotărâre',
+  'DECRET' => 'Decret',
+  'ORDIN' => 'Ordin',
+  'DECIZIE' => 'Decizie',
+  'REGULAMENT' => 'Regulament',
+  'NORMA' => 'Normă',
+  'CONSTITUTIE' => 'Constituție',
+  final t => _majusculaInitiala(t),
+};
 
 /// „OUG”, „Legea”, „HG”, „O.U.G.” → tipul din [tipuriActe].
 String? tipDinAbreviere(String s) {
@@ -479,9 +448,7 @@ String? tipDinAbreviere(String s) {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   if (t.isEmpty) return null;
-  if (t == 'OUG' ||
-      t.startsWith('ORDONANTA DE URGENTA') ||
-      t.startsWith('ORDONANTEI DE URGENTA')) {
+  if (t == 'OUG' || t.startsWith('ORDONANTA DE URGENTA') || t.startsWith('ORDONANTEI DE URGENTA')) {
     return 'ORDONANTA DE URGENTA';
   }
   if (t == 'OG' || t.startsWith('ORDONANT')) return 'ORDONANTA';
@@ -527,21 +494,18 @@ class PaginaLegislatie {
 /// (legislatie.just.ro/apiws/FreeWebService.svc). Nu cere cont: un token
 /// se obține cu GetToken și se trimite la fiecare Search.
 class LegislatieService {
-  LegislatieService._({http.Client? client})
-    : _client = client ?? clientRetea();
+  LegislatieService._({http.Client? client}) : _client = client ?? clientRetea();
 
   static LegislatieService instance = LegislatieService._();
 
   /// Pentru teste.
-  factory LegislatieService.cuClient(http.Client client) =>
-      LegislatieService._(client: client);
+  factory LegislatieService.cuClient(http.Client client) => LegislatieService._(client: client);
 
   static final Uri _endpoint = Uri.parse(
     'https://legislatie.just.ro/apiws/FreeWebService.svc/SOAP',
   );
   static const _nsTempuri = 'http://tempuri.org/';
-  static const _nsDate =
-      'http://schemas.datacontract.org/2004/07/FreeWebService';
+  static const _nsDate = 'http://schemas.datacontract.org/2004/07/FreeWebService';
 
   /// Serviciul întoarce cel mult 10 acte pe pagină, oricât i-am cere.
   static const int rezultatePePagina = 10;
@@ -572,11 +536,7 @@ class LegislatieService {
     return rand;
   }
 
-  Future<String> _post(
-    String actiune,
-    String envelope,
-    Duration timeout,
-  ) async {
+  Future<String> _post(String actiune, String envelope, Duration timeout) async {
     await _asteaptaRandul();
     final http.Response r;
     try {
@@ -596,9 +556,7 @@ class LegislatieService {
       );
     }
     if (r.statusCode == 429 || r.statusCode == 503) {
-      throw LegislatieException(
-        'Portalul Legislativ e ocupat acum. Reîncearcă peste un minut.',
-      );
+      throw LegislatieException('Portalul Legislativ e ocupat acum. Reîncearcă peste un minut.');
     }
     final body = utf8.decode(r.bodyBytes, allowMalformed: true);
     if (r.statusCode != 200) {
@@ -621,16 +579,10 @@ class LegislatieService {
         DateTime.now().difference(obtinut) < _durataToken) {
       return t;
     }
-    final body = await _post(
-      'GetToken',
-      cerereToken(),
-      const Duration(seconds: 20),
-    );
+    final body = await _post('GetToken', cerereToken(), const Duration(seconds: 20));
     final token = parseazaToken(body);
     if (token == null || token.isEmpty) {
-      throw LegislatieException(
-        'Portalul Legislativ nu a dat acces (token lipsă).',
-      );
+      throw LegislatieException('Portalul Legislativ nu a dat acces (token lipsă).');
     }
     _token = token;
     _tokenObtinut = DateTime.now();
@@ -704,23 +656,14 @@ class LegislatieService {
     // Căutarea în tot textul după expresii foarte des citate („Codul de
     // procedură civilă”) poate da eroarea 500 la serviciu (prea multe acte).
     // Atunci căutăm fraza doar în titluri, care merge repede.
-    if (dinTitluri.isEmpty &&
-        principala == null &&
-        pagina <= 1 &&
-        cerere.text.isNotEmpty) {
+    if (dinTitluri.isEmpty && principala == null && pagina <= 1 && cerere.text.isNotEmpty) {
       try {
-        principala = await _cautaPagina(
-          CerereLegislatie(titlu: cerere.text, an: cerere.an),
-          1,
-        );
+        principala = await _cautaPagina(CerereLegislatie(titlu: cerere.text, an: cerere.an), 1);
       } catch (_) {}
     }
     if (dinTitluri.isEmpty && principala == null) throw eroare!;
     final vazute = <String>{};
-    final acte = [
-      ...dinTitluri,
-      ...?principala?.acte,
-    ].where((a) => vazute.add(a.cheie)).toList();
+    final acte = [...dinTitluri, ...?principala?.acte].where((a) => vazute.add(a.cheie)).toList();
     return PaginaLegislatie(
       ordoneazaDupaRelevanta(acte, expresie),
       maiSunt || (principala?.maiSunt ?? false),
@@ -740,8 +683,7 @@ class LegislatieService {
 
     final toate = <ActNormativ>[];
     final vazute = <String>{};
-    void adauga(List<ActNormativ> acte) =>
-        toate.addAll(acte.where((a) => vazute.add(a.cheie)));
+    void adauga(List<ActNormativ> acte) => toate.addAll(acte.where((a) => vazute.add(a.cheie)));
     bool gasit() => toate.any(potrivit);
 
     final radacini = radaciniCautare(c.cuvinte);
@@ -751,17 +693,10 @@ class LegislatieService {
 
     // „1045 artificii”: numărul și cuvintele în aceeași căutare pe titlu
     // („nr. 1.045 din artific*”), ca să nu răsfoim toate actele cu nr. 1045.
-    final prefixe = interogarePrefixe(c.cuvinte)
-        .split(' ')
-        .where((t) => t.endsWith('*'))
-        .join(' ');
+    final prefixe = interogarePrefixe(c.cuvinte).split(' ').where((t) => t.endsWith('*')).join(' ');
     if (prefixe.isNotEmpty) {
       final cuPunct = numarCuPunct(n);
-      final variante = <String>{
-        '$titlu $prefixe',
-        '$cuPunct $prefixe',
-        '$n $prefixe',
-      };
+      final variante = <String>{'$titlu $prefixe', '$cuPunct $prefixe', '$n $prefixe'};
       for (final v in variante) {
         try {
           final r = await _cautaPagina(CerereLegislatie(titlu: v, an: c.an), 1);
@@ -774,21 +709,29 @@ class LegislatieService {
     // La căutarea după titlu, anul e o limită de jos pentru data intrării în
     // vigoare (care nu e niciodată înaintea actului), iar ordinea e
     // amestecată: răsfoim câteva pagini până dăm de act.
-    for (
-      var p = 1;
-      p <= 5 && !(c.an != null && gasit()) && !gasitCuCuvinte();
-      p++
-    ) {
-      final r = await _cautaPagina(CerereLegislatie(titlu: titlu, an: c.an), p);
-      adauga(r.acte);
-      if (!r.maiSunt) break;
+    // Serviciul poate da eroarea 500 la „LEGE nr. 80 din” (prea multe
+    // titluri): atunci trecem la căutarea după număr, nu ne oprim.
+    Object? eroare;
+    try {
+      for (var p = 1; p <= 5 && !(c.an != null && gasit()) && !gasitCuCuvinte(); p++) {
+        final r = await _cautaPagina(CerereLegislatie(titlu: titlu, an: c.an), p);
+        adauga(r.acte);
+        if (!r.maiSunt) break;
+      }
+    } catch (e) {
+      eroare = e;
     }
     // Rezervă: după număr, cum cere serviciul.
-    for (var p = 1; p <= 2 && !gasit() && !gasitCuCuvinte(); p++) {
-      final r = await _cautaPagina(CerereLegislatie(numar: n, an: c.an), p);
-      adauga(r.acte);
-      if (!r.maiSunt) break;
+    try {
+      for (var p = 1; p <= 2 && !gasit() && !gasitCuCuvinte(); p++) {
+        final r = await _cautaPagina(CerereLegislatie(numar: n, an: c.an), p);
+        adauga(r.acte);
+        if (!r.maiSunt) break;
+      }
+    } catch (e) {
+      eroare ??= e;
     }
+    if (toate.isEmpty && eroare != null) throw eroare;
 
     final potrivite = toate.where(potrivit).toList()
       ..sort((x, y) {
@@ -799,17 +742,12 @@ class LegislatieService {
         if (a != 0) return a;
         final r = _eRepublicat(y).compareTo(_eRepublicat(x));
         if (r != 0) return r;
-        return (y.dataVigoare ?? DateTime(0)).compareTo(
-          x.dataVigoare ?? DateTime(0),
-        );
+        return (y.dataVigoare ?? DateTime(0)).compareTo(x.dataVigoare ?? DateTime(0));
       });
     // Concis: când actul cu numărul și cuvintele căutate există, doar el
     // (și formele lui) apar, fără celelalte acte cu același număr.
     if (gasitCuCuvinte()) {
-      return PaginaLegislatie(
-        potrivite.where((a) => cuCuvinte(a) == 1).toList(),
-        false,
-      );
+      return PaginaLegislatie(potrivite.where((a) => cuCuvinte(a) == 1).toList(), false);
     }
     final restul = toate.where((a) => !potrivit(a));
     return PaginaLegislatie([...potrivite, ...restul], false);
@@ -837,12 +775,8 @@ class LegislatieService {
     });
   }
 
-  Future<PaginaLegislatie> _cautaPagina(
-    CerereLegislatie cerere,
-    int pagina,
-  ) async {
-    final cheie =
-        '${cerere.text}|${cerere.titlu}|${cerere.numar}|${cerere.an}|$pagina';
+  Future<PaginaLegislatie> _cautaPagina(CerereLegislatie cerere, int pagina) async {
+    final cheie = '${cerere.text}|${cerere.titlu}|${cerere.numar}|${cerere.an}|$pagina';
     final dinCache = _cache[cheie];
     if (dinCache != null) return dinCache;
 
@@ -887,11 +821,7 @@ String cerereToken() =>
 
 /// Cererea Search. Câmpurile SearchModel sunt în ordine alfabetică, cum le
 /// cere serviciul WCF; cele goale pleacă ca `i:nil`.
-String cerereCautare(
-  CerereLegislatie c, {
-  required String token,
-  int pagina = 1,
-}) {
+String cerereCautare(CerereLegislatie c, {required String token, int pagina = 1}) {
   String camp(String nume, String valoare) => valoare.trim().isEmpty
       ? '<d:$nume i:nil="true"/>'
       : '<d:$nume>${_escape(valoare.trim())}</d:$nume>';
@@ -915,9 +845,7 @@ String cerereCautare(
 
 String? _fault(String body) {
   try {
-    final f = XmlDocument.parse(body)
-        .findAllElements('faultstring')
-        .firstOrNull;
+    final f = XmlDocument.parse(body).findAllElements('faultstring').firstOrNull;
     return f?.innerText.trim();
   } catch (_) {
     return null;
@@ -928,9 +856,7 @@ String? parseazaToken(String body) {
   final doc = XmlDocument.parse(body);
   final fault = doc.findAllElements('faultstring').firstOrNull;
   if (fault != null) {
-    throw LegislatieException(
-      'Eroare de la Portalul Legislativ: ${fault.innerText}',
-    );
+    throw LegislatieException('Eroare de la Portalul Legislativ: ${fault.innerText}');
   }
   return doc.descendantElements
       .where((e) => e.localName == 'GetTokenResult')
@@ -943,18 +869,11 @@ List<ActNormativ> parseazaRaspunsCautare(String body) {
   final doc = XmlDocument.parse(body);
   final fault = doc.findAllElements('faultstring').firstOrNull;
   if (fault != null) {
-    throw LegislatieException(
-      'Eroare de la Portalul Legislativ: ${fault.innerText}',
-    );
+    throw LegislatieException('Eroare de la Portalul Legislativ: ${fault.innerText}');
   }
 
   String text(XmlElement e, String nume) =>
-      e.childElements
-          .where((c) => c.localName == nume)
-          .firstOrNull
-          ?.innerText
-          .trim() ??
-      '';
+      e.childElements.where((c) => c.localName == nume).firstOrNull?.innerText.trim() ?? '';
 
   return doc.descendantElements.where((e) => e.localName == 'Legi').map((e) {
     var link = text(e, 'LinkHtml');
@@ -965,11 +884,7 @@ List<ActNormativ> parseazaRaspunsCautare(String body) {
       dataVigoare: _data(text(e, 'DataVigoare')),
       titlu: titluFaraAntet(text(e, 'Titlu')),
       emitent: emitentReparat(text(e, 'Emitent')),
-      publicatie: publicatieCompleta(
-        text(e, 'Publicatie'),
-        text(e, 'Titlu'),
-        text(e, 'Text'),
-      ),
+      publicatie: publicatieCompleta(text(e, 'Publicatie'), text(e, 'Titlu'), text(e, 'Text')),
       linkHtml: link,
       text: textFaraAntet(curataText(text(e, 'Text'))),
     );
@@ -1004,11 +919,7 @@ DateTime? _data(String s) {
   if (iso != null) return iso.year < 1800 ? null : iso;
   final m = RegExp(r'^(\d{1,2})\.(\d{1,2})\.(\d{4})').firstMatch(s);
   if (m == null) return null;
-  return DateTime(
-    int.parse(m.group(3)!),
-    int.parse(m.group(2)!),
-    int.parse(m.group(1)!),
-  );
+  return DateTime(int.parse(m.group(3)!), int.parse(m.group(2)!), int.parse(m.group(1)!));
 }
 
 /// Textul actelor poate conține marcaj HTML; păstrăm doar textul, cu
@@ -1017,10 +928,7 @@ String curataText(String s) {
   if (!s.contains('<')) return s.replaceAll('\r\n', '\n').trim();
   var t = s
       .replaceAll(RegExp(r'<\s*br\s*/?>', caseSensitive: false), '\n')
-      .replaceAll(
-        RegExp(r'</\s*(p|div|tr|li|h\d)\s*>', caseSensitive: false),
-        '\n',
-      )
+      .replaceAll(RegExp(r'</\s*(p|div|tr|li|h\d)\s*>', caseSensitive: false), '\n')
       .replaceAll(RegExp(r'<[^>]+>'), '')
       .replaceAll('&nbsp;', ' ')
       .replaceAll('&lt;', '<')
@@ -1056,10 +964,7 @@ class FiltreLegislatie {
   });
 
   bool get active =>
-      tipuri.isNotEmpty ||
-      emitent.trim().isNotEmpty ||
-      anDe != null ||
-      anPana != null;
+      tipuri.isNotEmpty || emitent.trim().isNotEmpty || anDe != null || anPana != null;
 
   int get numarActive =>
       (tipuri.isNotEmpty ? 1 : 0) +
@@ -1087,8 +992,7 @@ bool _potrivesteTip(ActNormativ a, String tip) {
     if (tip == 'ORDONANTA') {
       return t.startsWith('ORDONANTA') && !t.startsWith('ORDONANTA DE URGENTA');
     }
-    if (tip == 'ORDONANTA DE URGENTA')
-      return t.startsWith(tip) || t.startsWith('OUG');
+    if (tip == 'ORDONANTA DE URGENTA') return t.startsWith(tip) || t.startsWith('OUG');
     return t.startsWith(tip);
   }
 
@@ -1103,10 +1007,8 @@ bool _potrivesteTip(ActNormativ a, String tip) {
 List<ActNormativ> aplicaFiltre(List<ActNormativ> acte, FiltreLegislatie f) {
   final emitent = fataDiacritice(f.emitent.trim().toLowerCase());
   final rezultat = acte.where((a) {
-    if (f.tipuri.isNotEmpty && !f.tipuri.any((t) => _potrivesteTip(a, t)))
-      return false;
-    if (emitent.isNotEmpty &&
-        !fataDiacritice(a.emitent.toLowerCase()).contains(emitent)) {
+    if (f.tipuri.isNotEmpty && !f.tipuri.any((t) => _potrivesteTip(a, t))) return false;
+    if (emitent.isNotEmpty && !fataDiacritice(a.emitent.toLowerCase()).contains(emitent)) {
       return false;
     }
     final an = a.an;
@@ -1115,8 +1017,7 @@ List<ActNormativ> aplicaFiltre(List<ActNormativ> acte, FiltreLegislatie f) {
     return true;
   }).toList();
   int cheieData(ActNormativ a) =>
-      a.dataVigoare?.millisecondsSinceEpoch ??
-      DateTime(a.an ?? 1800).millisecondsSinceEpoch;
+      a.dataVigoare?.millisecondsSinceEpoch ?? DateTime(a.an ?? 1800).millisecondsSinceEpoch;
   switch (f.ordine) {
     case OrdineLegislatie.relevanta:
       break;
@@ -1228,8 +1129,7 @@ List<TrimitereLegala> trimiteriDinObiect(String obiect) {
         .replaceAll(RegExp(r'\bart\.?\s*\d+\S*', caseSensitive: false), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
-    if (curat.isNotEmpty)
-      adauga(TrimitereLegala('„$curat”', CerereLegislatie(text: curat)));
+    if (curat.isNotEmpty) adauga(TrimitereLegala('„$curat”', CerereLegislatie(text: curat)));
   }
   return rezultat;
 }
@@ -1278,10 +1178,7 @@ String _norm(String s) =>
     caseSensitive: false,
   ).firstMatch(intrare);
   if (m == null) return (rest: intrare.trim(), articol: null);
-  return (
-    rest: intrare.substring(0, m.start).trim(),
-    articol: m[1]!.replaceAll(' ', ''),
-  );
+  return (rest: intrare.substring(0, m.start).trim(), articol: m[1]!.replaceAll(' ', ''));
 }
 
 /// Actele cunoscute care se potrivesc cu ce s-a scris: fiecare cuvânt
@@ -1295,12 +1192,9 @@ List<ActCunoscut> acteCunoscutePotrivite(String intrare) {
     for (final forma in [a.nume, ...a.alias, a.trimitere]) {
       final f = _norm(forma);
       final w = f.split(' ');
-      final toate = cuvinte.every(
-        (c) => w.any((x) => x.startsWith(c)) || f.startsWith(c),
-      );
+      final toate = cuvinte.every((c) => w.any((x) => x.startsWith(c)) || f.startsWith(c));
       if (toate) {
-        final scor =
-            w.length - cuvinte.length + (f.startsWith(cuvinte.first) ? 0 : 5);
+        final scor = w.length - cuvinte.length + (f.startsWith(cuvinte.first) ? 0 : 5);
         if (scor < cel) cel = scor;
       }
     }
@@ -1316,17 +1210,9 @@ CerereLegislatie cerereActCunoscut(ActCunoscut a) => a.numar.isEmpty
     // pomenesc (verificat 26.11.2026). „CONSTITUȚIE din …” prinde doar forma
     // republicată, cea în vigoare.
     ? const CerereLegislatie(titlu: 'CONSTITUȚIE din 21 noiembrie 1991')
-    : CerereLegislatie(
-        numar: a.numar,
-        an: a.an,
-        tip: a.tip,
-        anVigoare: a.anVigoare,
-      );
+    : CerereLegislatie(numar: a.numar, an: a.an, tip: a.tip, anVigoare: a.anVigoare);
 
-List<SugestieLegislatie> sugestii(
-  String intrare, {
-  List<String> recente = const [],
-}) {
+List<SugestieLegislatie> sugestii(String intrare, {List<String> recente = const []}) {
   final s = intrare.trim();
   if (s.isEmpty) return const [];
   final (:rest, :articol) = extrageArticol(s);
@@ -1342,15 +1228,11 @@ List<SugestieLegislatie> sugestii(
         '${tip == null ? 'Actul' : etichetaTip(tip)} nr. ${nr.cerere.numar}'
         '${nr.cerere.an == null ? '' : '/${nr.cerere.an}'}'
         '${nr.cerere.cuvinte.isEmpty ? '' : ' · ${nr.cerere.cuvinte}'}$faraArt',
-        nr.cerere.an == null
-            ? 'Toate actele cu acest număr, din toți anii'
-            : 'Caută actul exact',
+        nr.cerere.an == null ? 'Toate actele cu acest număr, din toți anii' : 'Caută actul exact',
         nr.cerere,
         tip: tip,
         articol: articol,
-        deschideDirect:
-            tip != null &&
-            (nr.cerere.an != null || nr.cerere.cuvinte.isNotEmpty),
+        deschideDirect: tip != null && (nr.cerere.an != null || nr.cerere.cuvinte.isNotEmpty),
       ),
     );
   }
@@ -1450,23 +1332,9 @@ const _cuvinteComune = {
 /// Rădăcina unui cuvânt fără diacritice: „urbanismului” → „urbanism”,
 /// „construcțiilor” → „constructi”, „insolvenței” → „insolvent”.
 String radacinaCuvant(String w) {
-  const sufixe = [
-    'urilor',
-    'ilor',
-    'elor',
-    'ului',
-    'lor',
-    'ul',
-    'ei',
-    'ii',
-    'le',
-    'a',
-    'e',
-    'i',
-  ];
+  const sufixe = ['urilor', 'ilor', 'elor', 'ului', 'lor', 'ul', 'ei', 'ii', 'le', 'a', 'e', 'i'];
   for (final s in sufixe) {
-    if (w.endsWith(s) && w.length - s.length >= 4)
-      return w.substring(0, w.length - s.length);
+    if (w.endsWith(s) && w.length - s.length >= 4) return w.substring(0, w.length - s.length);
   }
   return w;
 }
@@ -1477,17 +1345,7 @@ List<String> radaciniCautare(String interogare) => _norm(interogare)
     .where(
       (c) =>
           c.length > 2 &&
-          !const {
-            'si',
-            'de',
-            'la',
-            'in',
-            'din',
-            'cu',
-            'pe',
-            'pentru',
-            'privind',
-          }.contains(c),
+          !const {'si', 'de', 'la', 'in', 'din', 'cu', 'pe', 'pentru', 'privind'}.contains(c),
     )
     .map(radacinaCuvant)
     .toList();
@@ -1584,9 +1442,7 @@ List<String> cuvinteCheie(String interogare) {
       interogare
           .toLowerCase()
           .split(RegExp(r'[^a-zăâîșşțţ0-9]+'))
-          .where(
-            (c) => c.length >= 4 && !_cuvinteComune.contains(fataDiacritice(c)),
-          )
+          .where((c) => c.length >= 4 && !_cuvinteComune.contains(fataDiacritice(c)))
           .toSet()
           .toList()
         ..sort((a, b) => b.length.compareTo(a.length));
@@ -1610,8 +1466,7 @@ String titluPentruNumar(String numar, String? tip) {
 }
 
 /// „1045” → „1.045”, cum apar numerele mari în titluri.
-String numarCuPunct(String numar) =>
-    numar.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => '.');
+String numarCuPunct(String numar) => numar.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => '.');
 
 int _eRepublicat(ActNormativ a) =>
     fataDiacritice(a.titlu.toLowerCase()).contains('republicat') ? 1 : 0;
@@ -1619,10 +1474,7 @@ int _eRepublicat(ActNormativ a) =>
 /// Ordinea „Relevanță”: întâi actele cu toată expresia în titlu, apoi cele
 /// cu cele mai multe cuvinte căutate în titlu; legile și codurile înaintea
 /// actelor care doar le modifică.
-List<ActNormativ> ordoneazaDupaRelevanta(
-  List<ActNormativ> acte,
-  String interogare,
-) {
+List<ActNormativ> ordoneazaDupaRelevanta(List<ActNormativ> acte, String interogare) {
   final q = _norm(interogare);
   if (q.isEmpty) return acte;
   // Rădăcini: „insolvență” trebuie să prindă și „insolvenței”.
@@ -1636,14 +1488,9 @@ List<ActNormativ> ordoneazaDupaRelevanta(
     for (final c in cuvinte) {
       if (t.contains(c)) s += 4;
     }
-    if (t.contains('modificarea') ||
-        t.contains('completarea') ||
-        t.contains('rectificare'))
-      s -= 3;
+    if (t.contains('modificarea') || t.contains('completarea') || t.contains('rectificare')) s -= 3;
     if (t.contains('abrogarea')) s -= 3;
-    if (t.contains('promulgarea') ||
-        t.contains('exceptia de neconstitutionalitate'))
-      s -= 4;
+    if (t.contains('promulgarea') || t.contains('exceptia de neconstitutionalitate')) s -= 4;
     if (a.tipAct == 'RECTIFICARE' || a.tipAct == 'COMUNICAT') s -= 3;
     if (q.startsWith('cod') && a.tipAct.startsWith('COD')) s += 6;
     if (t.startsWith('cod') && q.startsWith('cod')) s += 3;
@@ -1661,20 +1508,13 @@ List<ActNormativ> ordoneazaDupaRelevanta(
 }
 
 /// Potrivirea exactă dintr-o pagină de rezultate (pentru deschidere directă).
-ActNormativ? potrivireExacta(
-  List<ActNormativ> acte,
-  CerereLegislatie c,
-  String? tip,
-) {
+ActNormativ? potrivireExacta(List<ActNormativ> acte, CerereLegislatie c, String? tip) {
   for (final a in acte) {
     if (tip != null && !_potrivesteTip(a, tip)) continue;
     if (c.numar.isNotEmpty) {
-      if (a.numar.replaceAll('.', '').trim() !=
-          c.numar.replaceAll('.', '').trim())
-        continue;
+      if (a.numar.replaceAll('.', '').trim() != c.numar.replaceAll('.', '').trim()) continue;
       if (c.an != null && a.an != c.an) continue;
-      if (c.cuvinte.isNotEmpty &&
-          !titluContineToate(a.titlu, radaciniCautare(c.cuvinte))) {
+      if (c.cuvinte.isNotEmpty && !titluContineToate(a.titlu, radaciniCautare(c.cuvinte))) {
         continue;
       }
       return a;
@@ -1683,11 +1523,7 @@ ActNormativ? potrivireExacta(
   if (tip == 'CONSTITUTIE') {
     // Forma cea mai nouă (republicată în 2003).
     final c = acte.where((a) => _potrivesteTip(a, tip!)).toList()
-      ..sort(
-        (x, y) => (y.dataVigoare ?? DateTime(0)).compareTo(
-          x.dataVigoare ?? DateTime(0),
-        ),
-      );
+      ..sort((x, y) => (y.dataVigoare ?? DateTime(0)).compareTo(x.dataVigoare ?? DateTime(0)));
     return c.firstOrNull;
   }
   return null;
@@ -1728,8 +1564,7 @@ class ActSalvat {
   String? get tip {
     for (final t in tipuriActe) {
       if (fataDiacritice(tipAct).toUpperCase().startsWith(t)) {
-        if (t == 'ORDONANTA' && tipAct.contains('URGENT'))
-          return 'ORDONANTA DE URGENTA';
+        if (t == 'ORDONANTA' && tipAct.contains('URGENT')) return 'ORDONANTA DE URGENTA';
         return t;
       }
     }
@@ -1784,8 +1619,7 @@ class ActeSalvateService extends ChangeNotifier {
     _incarcat = false;
   }
 
-  bool esteSalvat(ActNormativ a) =>
-      _acte.any((x) => x.cheie == ActSalvat.din(a).cheie);
+  bool esteSalvat(ActNormativ a) => _acte.any((x) => x.cheie == ActSalvat.din(a).cheie);
 
   Future<bool> comuta(ActNormativ a) async {
     final s = ActSalvat.din(a);
@@ -1798,10 +1632,7 @@ class ActeSalvateService extends ChangeNotifier {
     notifyListeners();
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString(
-        _cheie,
-        jsonEncode(_acte.map((e) => e.toJson()).toList()),
-      );
+      await p.setString(_cheie, jsonEncode(_acte.map((e) => e.toJson()).toList()));
     } catch (_) {}
     return !salvat;
   }
@@ -1854,9 +1685,7 @@ String? numeCodAnexat(ActNormativ a) {
     caseSensitive: false,
   ).firstMatch(titluCurat(a.titlu));
   if (m == null) return null;
-  final articole = RegExp(r'\b(?:Articolul|Art\.)\s*\d+')
-      .allMatches(a.text)
-      .length;
+  final articole = RegExp(r'\b(?:Articolul|Art\.)\s*\d+').allMatches(a.text).length;
   if (articole > 5) return null;
   final nume = m[1]!
       .replaceFirst(RegExp(r'^Codului', caseSensitive: false), 'Codul')
@@ -1866,21 +1695,13 @@ String? numeCodAnexat(ActNormativ a) {
 }
 
 /// Codul anexat, din rezultatele unei căutări după numele lui.
-ActNormativ? alegeCodAnexat(
-  List<ActNormativ> rezultate,
-  ActNormativ lege,
-  String nume,
-) {
+ActNormativ? alegeCodAnexat(List<ActNormativ> rezultate, ActNormativ lege, String nume) {
   final radacini = radaciniCautare(nume);
   final potrivite = rezultate
-      .where(
-        (a) => a.cheie != lege.cheie && titluContineToate(a.titlu, radacini),
-      )
+      .where((a) => a.cheie != lege.cheie && titluContineToate(a.titlu, radacini))
       .toList();
   return potrivite
-      .where(
-        (a) => a.tipAct.startsWith('COD') || _norm(a.titlu).startsWith('cod'),
-      )
+      .where((a) => a.tipAct.startsWith('COD') || _norm(a.titlu).startsWith('cod'))
       .firstOrNull;
 }
 
@@ -1888,10 +1709,7 @@ ActNormativ? alegeCodAnexat(
 /// fără trimiterile la note de subsol („din 17 iulie 2009*)” → „din 17 iulie
 /// 2009”), din care altfel rămânea o paranteză în plus.
 String titluCurat(String titlu) {
-  final t = titlu.replaceAllMapped(
-    RegExp(r'\(\*+([^*()]+?)\*+\)'),
-    (m) => '(${m[1]})',
-  );
+  final t = titlu.replaceAllMapped(RegExp(r'\(\*+([^*()]+?)\*+\)'), (m) => '(${m[1]})');
   // „*)” e trimitere la notă doar când nu închide o paranteză deschisă:
   // „(Legea nr. 287/2009*)” își păstrează „)”.
   final b = StringBuffer();
@@ -1930,13 +1748,10 @@ String titluCurat(String titlu) {
   });
 
   String? data;
-  final d = RegExp(r'\bdin (\d{1,2} [a-zA-ZăâîșțşţĂÂÎȘȚ]+ \d{4})\b')
-      .firstMatch(t);
+  final d = RegExp(r'\bdin (\d{1,2} [a-zA-ZăâîșțşţĂÂÎȘȚ]+ \d{4})\b').firstMatch(t);
   if (d != null) {
     data = 'din ${d[1]!.toLowerCase()}';
-    t = (t.substring(0, d.start) + t.substring(d.end))
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+    t = (t.substring(0, d.start) + t.substring(d.end)).replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
   // Tipul și numărul de la început.
@@ -1973,8 +1788,7 @@ String titluCurat(String titlu) {
       principal = c.nume;
     }
   }
-  if (principal.length > 1)
-    principal = principal[0].toUpperCase() + principal.substring(1);
+  if (principal.length > 1) principal = principal[0].toUpperCase() + principal.substring(1);
 
   return (principal: principal, secundar: [?data, ...note].join(' · '));
 }
