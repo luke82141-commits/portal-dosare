@@ -72,11 +72,15 @@ void main() {
     expect(an.eticheta('vechi'), '2021 și mai vechi');
   });
 
-  test('partea mea: poziția și „nemarcată”', () async {
+  test('părțile: doar din dosarele care trec de celelalte filtre', () {
+    final toate = criterii(const [], ClientService.instance);
+    final parti = toate.firstWhere((x) => x.titlu == 'Părți');
     final s = _s('9/299/2026', 'J', 'Fond');
-    expect(cheiParteaMea(s.dosar, ClientService.instance), ['nemarcata']);
-    await ClientService.instance.comuta(s.dosar, s.dosar.parti.first);
-    expect(cheiParteaMea(s.dosar, ClientService.instance), ['poz:initiator']);
+    final k = parti.chei(s);
+    expect(k, isNotEmpty);
+    expect(parti.eticheta(k.first), isNot(contains('  ')));
+    expect(parti.depinde.map((x) => x.titlu), isNot(contains('Părți')));
+    expect(parti.depinde.length, toate.length - 1);
   });
 
   test('completul: al următorului termen, altfel al ultimei ședințe', () {

@@ -11,6 +11,7 @@ import '../services/statistici_service.dart' show etichetaAni;
 import '../services/statistici_salvate_service.dart';
 import '../web/descarca.dart';
 import 'date_desktop.dart' show partiDouaRanduri;
+import 'dosar_desktop.dart' show numeFrumos;
 import 'filtre_urmarite.dart';
 import 'statistici_desktop.dart' show AlegeAni;
 import 'shell_desktop.dart';
@@ -89,7 +90,14 @@ class StatisticaPersonalizata extends StatefulWidget {
 class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
   Configurare _c = const Configurare();
   final _filtre = FiltreUrmarite();
+  final _ev = _Evidentiere();
   bool _placinta = false;
+
+  @override
+  void dispose() {
+    _ev.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -97,14 +105,17 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
     StatisticiSalvateService.instance.incarca();
   }
 
-  void _seteaza(Configurare c) => setState(() => _c = c);
+  void _seteaza(Configurare c) => setState(() {
+    _c = c;
+    _ev.sterge();
+  });
 
-  Future<void> _alegeParte(List<(String, int)> parti) async {
-    final ales = await showDialog<String>(
+  Future<void> _alegeParti(List<(String, int)> parti) async {
+    final alese = await showDialog<List<String>>(
       context: context,
-      builder: (_) => _AlegeParte(parti: parti),
+      builder: (_) => _AlegeParti(parti: parti, alese: _c.parti),
     );
-    if (ales != null) _seteaza(_c.copie(perspectiva: Perspectiva.parte, parte: ales));
+    if (alese != null) _seteaza(_c.copie(perspectiva: Perspectiva.parte, parti: alese));
   }
 
   Future<void> _salveaza() async {
@@ -176,6 +187,7 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
       builder: (context) => _DosareDinRand(
         rand: rand,
         titlu: titlu,
+        categorie: _ev.activ,
         cuParte: _c.cuParte,
         laDosar: (d) {
           Navigator.pop(context);
@@ -221,9 +233,10 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
             return k == null ? null : etichetaComplet(k);
           },
         );
-        final parti = _c.perspectiva == Perspectiva.parte
-            ? partiDinDosare(toate)
-            : const <(String, int)>[];
+        // Părțile din dosarele rămase după filtre.
+        final parti = _c.perspectiva == Perspectiva.toate
+            ? const <(String, int)>[]
+            : partiDinDosare(filtrate);
         final ani = {
           for (final s in toate) ...[
             ?s.dosar.data?.year,
@@ -231,8 +244,7 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
           ],
         }.toList()..sort((a, b) => b.compareTo(a));
         final cine = switch (_c.perspectiva) {
-          Perspectiva.parteaMea => 'partea mea',
-          Perspectiva.parte => _c.parte.isEmpty ? 'partea aleasă' : _c.parte,
+          Perspectiva.parteaMea || Perspectiva.parte => _numeParti(_c.parti),
           Perspectiva.toate => 'toate dosarele',
         };
         final titlu =
@@ -282,17 +294,29 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
               Panou(
                 child: PanouGol(
                   icon: Icons.query_stats,
-                  titlu: _c.perspectiva == Perspectiva.parte && _c.parte.isEmpty
-                      ? 'Alege partea'
-                      : 'Nimic de numărat',
-                  text: switch (_c.perspectiva) {
-                    Perspectiva.parteaMea =>
-                      'Marchează „partea mea” cu steaua din dosare sau schimbă filtrele.',
-                    Perspectiva.parte when _c.parte.isEmpty =>
-                      'Apasă pe „Alege partea” și caută numele ei.',
-                    _ => 'Schimbă perioada sau filtrele.',
-                  },
+                  titlu: _c.cuParte && _c.parti.isEmpty ? 'Alege părțile' : 'Nimic de numărat',
+                  text: _c.cuParte && _c.parti.isEmpty
+                      ? 'Apasă pe „Alege părțile” și bifează-le din listă.'
+                      : 'Schimbă perioada sau filtrele.',
                 ),
+              )
+            else if (r.categorii.where((c) => r.total.n(c) > 0).length > 5)
+              // Multe soluții: graficul și tabelul pe toată lățimea, unul sub
+              // altul, ca numele soluțiilor să se citească întregi.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Grafic(
+                    r: r,
+                    ev: _ev,
+                    titlu: titlu,
+                    placinta: _placinta,
+                    laComutare: (p) => setState(() => _placinta = p),
+                    laRand: (x) => _arataDosare(x, titlu),
+                  ),
+                  const SizedBox(height: 18),
+                  _TabelCifre(r: r, ev: _ev, laRand: (x) => _arataDosare(x, titlu)),
+                ],
               )
             else
               IntrinsicHeight(
@@ -303,6 +327,7 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
                       flex: 11,
                       child: _Grafic(
                         r: r,
+                        ev: _ev,
                         titlu: titlu,
                         placinta: _placinta,
                         laComutare: (p) => setState(() => _placinta = p),
@@ -312,7 +337,7 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
                     const SizedBox(width: 18),
                     Expanded(
                       flex: 9,
-                      child: _TabelCifre(r: r, laRand: (x) => _arataDosare(x, titlu)),
+                      child: _TabelCifre(r: r, ev: _ev, laRand: (x) => _arataDosare(x, titlu)),
                     ),
                   ],
                 ),
@@ -388,36 +413,23 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
                     showSelectedIcon: false,
                     style: _stilSegmente,
                     segments: [
-                      for (final p in Perspectiva.values)
-                        ButtonSegment(
-                          value: p,
-                          label: Text(
-                            switch (p) {
-                              Perspectiva.parteaMea => 'Partea mea',
-                              Perspectiva.parte => 'O parte',
-                              Perspectiva.toate => 'Toate',
-                            },
-                            maxLines: 1,
-                            softWrap: false,
-                          ),
-                        ),
+                      for (final (p, t) in [
+                        (Perspectiva.parte, 'Părțile alese'),
+                        (Perspectiva.toate, 'Toate dosarele'),
+                      ])
+                        ButtonSegment(value: p, label: Text(t, maxLines: 1, softWrap: false)),
                     ],
-                    selected: {_c.perspectiva},
+                    selected: {_c.cuParte ? Perspectiva.parte : Perspectiva.toate},
                     onSelectionChanged: (s) => _seteaza(_c.copie(perspectiva: s.first)),
                   ),
                   const SizedBox(height: 10),
-                  if (_c.perspectiva == Perspectiva.parte)
+                  if (_c.cuParte)
                     _Alegere(
-                      text: _c.parte.isEmpty ? 'Alege partea' : _c.parte,
-                      sub: _c.parte.isEmpty ? 'caută după nume' : descriereParte,
-                      onTap: () => _alegeParte(parti),
-                    )
-                  else if (_c.perspectiva == Perspectiva.parteaMea)
-                    Text(
-                      descriereParte.isEmpty
-                          ? 'Partea marcată cu steaua în fiecare dosar.'
-                          : 'Partea marcată cu steaua · $descriereParte',
-                      style: stilMic,
+                      text: _c.parti.isEmpty ? 'Alege părțile' : _numeParti(_c.parti),
+                      sub: _c.parti.isEmpty
+                          ? '${parti.length} părți în dosarele filtrate'
+                          : descriereParte,
+                      onTap: () => _alegeParti(parti),
                     )
                   else
                     Text(
@@ -607,59 +619,136 @@ class _Meniu<T> extends StatelessWidget {
   );
 }
 
-/// Căutarea unei părți dintre toate părțile din dosarele urmărite.
-class _AlegeParte extends StatefulWidget {
+/// „Exemplu Construct SRL”, „Exemplu Construct SRL și Alfa SRL”, „… și încă 2”.
+String _numeParti(List<String> parti) => switch (parti) {
+  [] => 'părțile alese',
+  [final a] => numeFrumos(a),
+  [final a, final b] => '${numeFrumos(a)} și ${numeFrumos(b)}',
+  [final a, ...] => '${numeFrumos(a)} și încă ${parti.length - 1}',
+};
+
+/// Bifarea părților dintre cele din dosarele filtrate.
+class _AlegeParti extends StatefulWidget {
   final List<(String, int)> parti;
-  const _AlegeParte({required this.parti});
+  final List<String> alese;
+  const _AlegeParti({required this.parti, required this.alese});
 
   @override
-  State<_AlegeParte> createState() => _AlegeParteState();
+  State<_AlegeParti> createState() => _AlegePartiState();
 }
 
-class _AlegeParteState extends State<_AlegeParte> {
+class _AlegePartiState extends State<_AlegeParti> {
   String _t = '';
+
+  /// Cheie (fără diacritice/semne) → numele de afișat.
+  late final Map<String, String> _bifate = {
+    for (final p in widget.alese) ClientService.numeParte(p): p,
+  };
+
+  void _comuta(String nume) => setState(() {
+    final k = ClientService.numeParte(nume);
+    if (_bifate.remove(k) == null) _bifate[k] = nume;
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = ClientService.numeParte(_t);
+    // Cele bifate sus, apoi restul în ordinea numărului de dosare.
     final lista = [
       for (final p in widget.parti)
-        if (t.isEmpty || ClientService.numeParte(p.$1).contains(t)) p,
+        if (_bifate.containsKey(ClientService.numeParte(p.$1))) p,
+      for (final p in widget.parti)
+        if (!_bifate.containsKey(ClientService.numeParte(p.$1)) &&
+            (t.isEmpty || ClientService.numeParte(p.$1).contains(t)))
+          p,
     ];
     return AlertDialog(
-      title: const Text('Alege partea'),
+      backgroundColor: D.panou,
+      titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 6),
+      title: Row(
+        children: [
+          Text('Alege părțile', style: stilTitlu),
+          const Spacer(),
+          if (_bifate.isNotEmpty) Eticheta('${_bifate.length} bifate', tip: TipEticheta.albastru),
+        ],
+      ),
       content: SizedBox(
-        width: 560,
-        height: 480,
+        width: 600,
+        height: 500,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(
+              '${widget.parti.length} părți în dosarele care trec de filtrele alese.',
+              style: stilMic,
+            ),
+            const SizedBox(height: 10),
             TextField(
               autofocus: true,
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Caută după nume (ex. inspectoratul)',
+                isDense: true,
+                prefixIcon: Icon(Icons.search, size: 20),
+                hintText: 'Caută după nume',
+                border: OutlineInputBorder(),
               ),
               onChanged: (v) => setState(() => _t = v),
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: ListView.builder(
-                itemCount: math.min(lista.length, 200),
-                itemBuilder: (context, i) {
-                  final (nume, n) = lista[i];
-                  return ListTile(
-                    dense: true,
-                    title: Text(nume),
-                    trailing: Text('$n ${n == 1 ? 'dosar' : 'dosare'}', style: stilMic),
-                    onTap: () => Navigator.pop(context, nume),
-                  );
-                },
-              ),
+              child: lista.isEmpty
+                  ? Center(child: Text('Nicio parte cu acest nume.', style: stilSub))
+                  : ListView.builder(
+                      itemCount: math.min(lista.length, 300),
+                      itemBuilder: (context, i) {
+                        final (nume, n) = lista[i];
+                        final bifat = _bifate.containsKey(ClientService.numeParte(nume));
+                        return Material(
+                          color: bifat ? D.soft : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => _comuta(nume),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              child: Row(
+                                children: [
+                                  Checkbox(value: bifat, onChanged: (_) => _comuta(nume)),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      numeFrumos(nume),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: D.text,
+                                        fontWeight: bifat ? FontWeight.w600 : FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text('$n ${n == 1 ? 'dosar' : 'dosare'}', style: stilMic),
+                                  const SizedBox(width: 8),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Renunță'))],
+      actions: [
+        if (_bifate.isNotEmpty)
+          TextButton(onPressed: () => setState(_bifate.clear), child: const Text('Debifează tot')),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Renunță')),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _bifate.values.toList()),
+          child: const Text('Aplică'),
+        ),
+      ],
     );
   }
 }
@@ -679,7 +768,7 @@ class _Cifre extends StatelessWidget {
         m == Masura.termene
             ? 'Termene'
             : titluParte
-            ? 'Dosare cu această parte'
+            ? (r.config.parti.length > 1 ? 'Dosare cu părțile alese' : 'Dosare cu această parte')
             : 'Dosare',
         '${t.total}',
         r.config.ani.isEmpty ? 'după filtrele alese' : 'în ${etichetaAni(r.config.ani)}',
@@ -741,7 +830,7 @@ class _Cifre extends StatelessWidget {
         tile.add((
           'Alte soluții',
           '$nAlte',
-          alte.isEmpty ? '0%' : alte.take(2).map((c) => '$c ${t.n(c)}').join(' · '),
+          alte.isEmpty ? '0%' : alte.map((c) => c.split(' ').first).join(' · '),
           culoareCategorie(catAlte),
         ));
       default:
@@ -791,44 +880,209 @@ class _Cifre extends StatelessWidget {
   }
 }
 
+/// Categoria evidențiată: cea de sub mouse sau cea aleasă cu clic.
+class _Evidentiere extends ChangeNotifier {
+  String? _hover;
+  String? _fixat;
+
+  String? get activ => _hover ?? _fixat;
+  String? get fixat => _fixat;
+
+  /// Cât de stinse sunt celelalte categorii când una e evidențiată.
+  double opacitate(String c) => activ == null || activ == c ? 1 : 0.18;
+
+  void hover(String? c) {
+    if (_hover == c) return;
+    _hover = c;
+    notifyListeners();
+  }
+
+  void comuta(String c) {
+    _fixat = _fixat == c ? null : c;
+    notifyListeners();
+  }
+
+  void sterge() {
+    if (_hover == null && _fixat == null) return;
+    _hover = null;
+    _fixat = null;
+    notifyListeners();
+  }
+}
+
+/// Zona unei categorii: mouse-ul o evidențiază, clicul o fixează.
+class _ZonaCategorie extends StatelessWidget {
+  final _Evidentiere ev;
+  final String categorie;
+  final Widget child;
+
+  /// Fals la segmentele barelor: clicul deschide dosarele rândului, doar
+  /// din categoria de sub mouse.
+  final bool clic;
+  const _ZonaCategorie({
+    required this.ev,
+    required this.categorie,
+    required this.child,
+    this.clic = true,
+  });
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: SystemMouseCursors.click,
+    onEnter: (_) => ev.hover(categorie),
+    onExit: (_) => ev.hover(null),
+    child: clic ? GestureDetector(onTap: () => ev.comuta(categorie), child: child) : child,
+  );
+}
+
+/// Ce intră într-o categorie (pentru banda de sub titlul graficului).
+String? ceCuprinde(String c) => switch (c) {
+  catAdmite => 'cererea admisă în întregime',
+  catAdmiteInParte => 'admisă în parte (parțial)',
+  catRespinge => 'respinsă, inclusiv nefondată, neîntemeiată sau inadmisibilă',
+  catInCurs => 'încă fără hotărâre',
+  catFavorabil => 'câștigat de partea aleasă',
+  catPartial => 'câștigat în parte',
+  catNefavorabil => 'pierdut de partea aleasă',
+  catNeclar => 'soluția nu arată clar cine a câștigat',
+  catAmanari => 'termene amânate',
+  catHotarari => 'termene la care s-a dat hotărârea',
+  catViitoare => 'termene care urmează',
+  _ => null,
+};
+
 class _Legenda extends StatelessWidget {
   final List<String> categorii;
-  const _Legenda(this.categorii);
+  final RandStatistica total;
+  final _Evidentiere ev;
+  const _Legenda(this.categorii, {required this.total, required this.ev});
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: 14,
+    spacing: 6,
     runSpacing: 6,
     children: [
       for (final c in categorii)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 10,
-              height: 10,
+        _ZonaCategorie(
+          ev: ev,
+          categorie: c,
+          child: Opacity(
+            opacity: ev.activ == null || ev.activ == c ? 1 : 0.45,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: culoareCategorie(c),
-                borderRadius: BorderRadius.circular(3),
+                color: ev.activ == c ? culoareCategorie(c).withValues(alpha: 0.12) : D.panou,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: ev.activ == c ? culoareCategorie(c) : D.linieFina,
+                  width: ev.fixat == c ? 1.6 : 1,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: culoareCategorie(c),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    c,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: ev.activ == c ? D.text : D.textMediu,
+                      fontWeight: ev.activ == c ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${total.n(c)}',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: D.text),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 5),
-            Text(c, style: TextStyle(fontSize: 12.5, color: D.textMediu)),
-          ],
+          ),
         ),
     ],
   );
 }
 
+/// Categoria evidențiată, pe un rând (aceeași înălțime ca explicația, ca
+/// graficul să nu sară sub mouse): câte, cât la sută și ce cuprinde.
+class _LinieCategorie extends StatelessWidget {
+  final RezultatStatistica r;
+  final _Evidentiere ev;
+  const _LinieCategorie({required this.r, required this.ev});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ev.activ!;
+    final t = r.total;
+    final n = t.n(c);
+    final culoare = culoareCategorie(c);
+    final ce = ceCuprinde(c);
+    return Row(
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: culoare, borderRadius: BorderRadius.circular(3)),
+        ),
+        const SizedBox(width: 7),
+        Flexible(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: c,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: D.text),
+                ),
+                TextSpan(
+                  text:
+                      '  $n ${r.unitate}'
+                      '${t.total == 0 ? '' : ' · ${_procent(n * 100 / t.total)} din ${t.total}'}',
+                  style: TextStyle(fontWeight: FontWeight.w600, color: culoare),
+                ),
+                if (ce != null) TextSpan(text: '  ·  $ce'),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13, color: D.textSecundar),
+          ),
+        ),
+        if (ev.fixat == c) ...[
+          const SizedBox(width: 6),
+          InkWell(
+            onTap: () => ev.comuta(c),
+            borderRadius: BorderRadius.circular(10),
+            child: Tooltip(
+              message: 'Fără evidențiere',
+              child: Icon(Icons.close, size: 16, color: D.textSecundar),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 /// Graficul: bare cu procente pe fiecare rând sau plăcinte.
 class _Grafic extends StatelessWidget {
   final RezultatStatistica r;
+  final _Evidentiere ev;
   final String titlu;
   final bool placinta;
   final ValueChanged<bool> laComutare;
   final ValueChanged<RandStatistica> laRand;
   const _Grafic({
     required this.r,
+    required this.ev,
     required this.titlu,
     required this.placinta,
     required this.laComutare,
@@ -873,58 +1127,73 @@ class _Grafic extends StatelessWidget {
       for (final c in r.categorii)
         if (r.total.n(c) > 0) c,
     ];
-    return Panou(
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      titlu,
-                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: D.text),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(_explicatie, style: stilMic),
-                  ],
+    return ListenableBuilder(
+      listenable: ev,
+      builder: (context, _) => Panou(
+        padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        titlu,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: D.text,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      SizedBox(
+                        height: 20,
+                        child: ev.activ == null || _doarNumar
+                            ? Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(_explicatie, style: stilMic),
+                              )
+                            : _LinieCategorie(r: r, ev: ev),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              SegmentedButton<bool>(
-                showSelectedIcon: false,
-                style: _stilSegmente,
-                segments: const [
-                  ButtonSegment(
-                    value: false,
-                    icon: Icon(Icons.bar_chart, size: 18),
-                    label: Text('Bare'),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    icon: Icon(Icons.pie_chart_outline, size: 18),
-                    label: Text('Cerc'),
-                  ),
-                ],
-                selected: {placinta},
-                onSelectionChanged: (s) => laComutare(s.first),
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  style: _stilSegmente,
+                  segments: const [
+                    ButtonSegment(
+                      value: false,
+                      icon: Icon(Icons.bar_chart, size: 18),
+                      label: Text('Bare'),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      icon: Icon(Icons.pie_chart_outline, size: 18),
+                      label: Text('Cerc'),
+                    ),
+                  ],
+                  selected: {placinta},
+                  onSelectionChanged: (s) => laComutare(s.first),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (placinta) _placinte(categorii) else _bare(categorii),
+            if (r.config.masuraEfectiva == Masura.rezultat) ...[
+              const SizedBox(height: 10),
+              Text(
+                'Favorabil = din perspectiva părții alese: reclamant (apelant, recurent…) și '
+                'cererea admisă, sau pârât (intimat…) și cererea respinsă.',
+                style: stilMic,
               ),
             ],
-          ),
-          const SizedBox(height: 14),
-          if (placinta) _placinte(categorii) else _bare(categorii),
-          if (r.config.masuraEfectiva == Masura.rezultat) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Favorabil = din perspectiva părții alese: reclamant (apelant, recurent…) și '
-              'cererea admisă, sau pârât (intimat…) și cererea respinsă.',
-              style: stilMic,
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -935,7 +1204,10 @@ class _Grafic extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!_doarNumar) ...[_Legenda(categorii), const SizedBox(height: 12)],
+        if (!_doarNumar) ...[
+          _Legenda(categorii, total: r.total, ev: ev),
+          const SizedBox(height: 12),
+        ],
         for (final x in randuri)
           InkWell(
             onTap: () => laRand(x),
@@ -971,16 +1243,25 @@ class _Grafic extends StatelessWidget {
                               if (maxim > x.total) Spacer(flex: maxim - x.total),
                             ],
                           )
-                        : _BaraSegmente([
-                            for (final c in r.categorii) (c, x.n(c)),
-                          ], unitate: r.unitate),
+                        : _BaraSegmente(
+                            [for (final c in r.categorii) (c, x.n(c))],
+                            unitate: r.unitate,
+                            ev: ev,
+                          ),
                   ),
                   SizedBox(
                     width: 44,
                     child: Text(
-                      '${x.total}',
+                      // Cu o categorie evidențiată: câte sunt din ea, pe rând.
+                      ev.activ == null || _doarNumar ? '${x.total}' : '${x.n(ev.activ!)}',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 13, color: D.textSecundar),
+                      style: ev.activ == null || _doarNumar
+                          ? TextStyle(fontSize: 13, color: D.textSecundar)
+                          : TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: culoareCategorie(ev.activ!),
+                            ),
                     ),
                   ),
                 ],
@@ -1018,7 +1299,10 @@ class _Grafic extends StatelessWidget {
     }
     final t = r.total;
     final rezultat = r.config.masuraEfectiva == Masura.rezultat;
-    final (sus, jos) = rezultat && t.procentFavorabil != null
+    final a = ev.activ;
+    final (sus, jos) = a != null && t.total > 0
+        ? (_procent(t.n(a) * 100 / t.total), a.toLowerCase())
+        : rezultat && t.procentFavorabil != null
         ? (_procent(t.procentFavorabil!), 'favorabil din hotărâri')
         : r.config.masuraEfectiva == Masura.durata && t.medieZile != null
         ? (_durata(t.medieZile!), 'în medie')
@@ -1030,7 +1314,10 @@ class _Grafic extends StatelessWidget {
         Row(
           children: [
             _Placinta(
-              [for (final c in r.categorii) (t.n(c), culoareCategorie(c))],
+              [
+                for (final c in r.categorii)
+                  (t.n(c), culoareCategorie(c).withValues(alpha: ev.opacitate(c))),
+              ],
               marime: 230,
               grosime: 34,
               sus: sus,
@@ -1041,11 +1328,17 @@ class _Grafic extends StatelessWidget {
               child: Column(
                 children: [
                   for (final c in categorii)
-                    _RandLegenda(
-                      culoare: culoareCategorie(c),
-                      text: c,
-                      n: t.n(c),
-                      procent: t.n(c) * 100 / t.total,
+                    _ZonaCategorie(
+                      ev: ev,
+                      categorie: c,
+                      child: _RandLegenda(
+                        culoare: culoareCategorie(c),
+                        text: c,
+                        n: t.n(c),
+                        procent: t.n(c) * 100 / t.total,
+                        activ: ev.activ == c,
+                        stins: ev.activ != null && ev.activ != c,
+                      ),
                     ),
                 ],
               ),
@@ -1080,15 +1373,27 @@ class _Grafic extends StatelessWidget {
                             child: Column(
                               children: [
                                 _Placinta(
-                                  [for (final c in r.categorii) (x.n(c), culoareCategorie(c))],
+                                  [
+                                    for (final c in r.categorii)
+                                      (
+                                        x.n(c),
+                                        culoareCategorie(c).withValues(alpha: ev.opacitate(c)),
+                                      ),
+                                  ],
                                   marime: 84,
                                   grosime: 13,
-                                  sus: rezultat
+                                  sus: a != null
+                                      ? (x.total == 0 ? '—' : _procent(x.n(a) * 100 / x.total))
+                                      : rezultat
                                       ? (x.procentFavorabil == null
                                             ? '—'
                                             : _procent(x.procentFavorabil!))
                                       : '${x.total}',
-                                  jos: rezultat ? 'fav.' : '',
+                                  jos: a != null
+                                      ? ''
+                                      : rezultat
+                                      ? 'fav.'
+                                      : '',
                                   mic: true,
                                 ),
                                 const SizedBox(height: 6),
@@ -1125,21 +1430,30 @@ class _RandLegenda extends StatelessWidget {
   final int n;
   final double procent;
   final VoidCallback? onTap;
+  final bool activ;
+  final bool stins;
   const _RandLegenda({
     required this.culoare,
     required this.text,
     required this.n,
     required this.procent,
     this.onTap,
+    this.activ = false,
+    this.stins = false,
   });
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.fromLTRB(8, 7, 4, 7),
+      foregroundDecoration: stins ? BoxDecoration(color: D.panou.withValues(alpha: 0.55)) : null,
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: D.linieFina)),
+        color: activ ? culoare.withValues(alpha: 0.12) : null,
+        border: Border(
+          left: BorderSide(color: activ ? culoare : Colors.transparent, width: 3),
+          bottom: BorderSide(color: D.linieFina),
+        ),
       ),
       child: Row(
         children: [
@@ -1154,7 +1468,11 @@ class _RandLegenda extends StatelessWidget {
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13.5, color: D.text),
+              style: TextStyle(
+                fontSize: 13.5,
+                color: D.text,
+                fontWeight: activ ? FontWeight.w700 : FontWeight.w400,
+              ),
             ),
           ),
           Text(
@@ -1178,7 +1496,8 @@ class _RandLegenda extends StatelessWidget {
 class _BaraSegmente extends StatelessWidget {
   final List<(String, int)> segmente;
   final String unitate;
-  const _BaraSegmente(this.segmente, {required this.unitate});
+  final _Evidentiere ev;
+  const _BaraSegmente(this.segmente, {required this.unitate, required this.ev});
 
   @override
   Widget build(BuildContext context) {
@@ -1198,24 +1517,34 @@ class _BaraSegmente extends StatelessWidget {
               if (i > 0) Container(width: 2, color: D.panou),
               Expanded(
                 flex: n,
-                child: Tooltip(
-                  message: '$c: $n $unitate (${_procent(n * 100 / total)})',
-                  child: Container(
-                    color: culoareCategorie(c),
-                    alignment: Alignment.center,
-                    child: n * 100 / total >= 11
-                        ? Text(
-                            _procent(n * 100 / total),
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: c == catInCurs || c == catViitoare || c == catSub6Luni
-                                  ? D.textMediu
-                                  : Colors.white,
-                            ),
-                          )
-                        : null,
+                child: _ZonaCategorie(
+                  ev: ev,
+                  categorie: c,
+                  clic: false,
+                  child: Tooltip(
+                    message: '$c: $n $unitate (${_procent(n * 100 / total)})',
+                    child: Container(
+                      color: culoareCategorie(c).withValues(alpha: ev.opacitate(c)),
+                      alignment: Alignment.center,
+                      child: n * 100 / total >= 11 || ev.activ == c
+                          ? FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _procent(n * 100 / total),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: ev.opacitate(c) < 1
+                                      ? Colors.transparent
+                                      : c == catInCurs || c == catViitoare || c == catSub6Luni
+                                      ? D.textMediu
+                                      : Colors.white,
+                                ),
+                              ),
+                            )
+                          : null,
+                    ),
                   ),
                 ),
               ),
@@ -1326,11 +1655,15 @@ class _PictorPlacinta extends CustomPainter {
 /// Tabelul „În cifre”; clic pe un rând arată dosarele.
 class _TabelCifre extends StatelessWidget {
   final RezultatStatistica r;
+  final _Evidentiere ev;
   final ValueChanged<RandStatistica> laRand;
-  const _TabelCifre({required this.r, required this.laRand});
+  const _TabelCifre({required this.r, required this.ev, required this.laRand});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: ev, builder: (context, _) => _construieste(context));
+
+  Widget _construieste(BuildContext context) {
     final m = r.config.masuraEfectiva;
     final categorii = [
       for (final c in r.categorii)
@@ -1355,7 +1688,7 @@ class _TabelCifre extends StatelessWidget {
     };
     // Cu multe coloane, antetul folosește abrevieri (numele întreg apare la
     // trecerea cu mouse-ul), ca să nu se micșoreze până devine ilizibil.
-    final multe = categorii.length > 4;
+    final multe = categorii.length == 5;
     String abreviat(String c) {
       final x = scurt(c);
       if (!multe) return x;
@@ -1410,21 +1743,31 @@ class _TabelCifre extends StatelessWidget {
               for (final (i, c) in coloane.indexed)
                 Expanded(
                   flex: i == 0 ? 3 : 1,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 6, 8, 0, 8),
-                    // Un singur rând; dacă nu încape, se micșorează, nu se rupe.
-                    child: Align(
-                      alignment: i == 0 ? Alignment.centerLeft : Alignment.centerRight,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
+                  child: _celula(
+                    i,
+                    complete[i],
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 6, 8, 4, 8),
+                      // Un singur rând; dacă nu încape, se micșorează, nu se rupe.
+                      child: Align(
                         alignment: i == 0 ? Alignment.centerLeft : Alignment.centerRight,
-                        child: Tooltip(
-                          message: complete[i],
-                          child: Text(
-                            c.toUpperCase(),
-                            maxLines: 1,
-                            softWrap: false,
-                            style: stilAntetTabel.copyWith(letterSpacing: 0.3),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: i == 0 ? Alignment.centerLeft : Alignment.centerRight,
+                          child: Tooltip(
+                            message: complete[i],
+                            child: Text(
+                              c.toUpperCase(),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: stilAntetTabel.copyWith(
+                                letterSpacing: 0.3,
+                                color: ev.activ == complete[i]
+                                    ? culoareCategorie(complete[i])
+                                    : null,
+                                fontWeight: ev.activ == complete[i] ? FontWeight.w800 : null,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1468,10 +1811,19 @@ class _TabelCifre extends StatelessWidget {
                             if (m != Masura.dosare)
                               for (final c in categorii)
                                 Expanded(
-                                  child: Text(
-                                    '${x.n(c)}',
-                                    textAlign: TextAlign.right,
-                                    style: stil(identical(x, r.total)),
+                                  child: _celula(
+                                    -1,
+                                    c,
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 4),
+                                      child: Text(
+                                        '${x.n(c)}',
+                                        textAlign: TextAlign.right,
+                                        style: ev.activ == c
+                                            ? stil(true).copyWith(color: culoareCategorie(c))
+                                            : stil(identical(x, r.total)),
+                                      ),
+                                    ),
                                   ),
                                 ),
                             if (extra != null)
@@ -1494,6 +1846,18 @@ class _TabelCifre extends StatelessWidget {
       ),
     );
   }
+
+  /// O celulă dintr-o coloană de categorie: nuanțată când e evidențiată;
+  /// în antet, mouse-ul și clicul aleg categoria.
+  Widget _celula(int i, String categorie, Widget copil) {
+    if (!r.categorii.contains(categorie)) return copil;
+    final activ = ev.activ == categorie;
+    final c = Container(
+      color: activ ? culoareCategorie(categorie).withValues(alpha: 0.10) : Colors.transparent,
+      child: copil,
+    );
+    return i < 0 ? c : _ZonaCategorie(ev: ev, categorie: categorie, child: c);
+  }
 }
 
 /// Fereastra cu dosarele unui rând din statistică: sumar pe categorii și
@@ -1501,11 +1865,13 @@ class _TabelCifre extends StatelessWidget {
 class _DosareDinRand extends StatefulWidget {
   final RandStatistica rand;
   final String titlu;
+  final String? categorie;
   final bool cuParte;
   final ValueChanged<Dosar> laDosar;
   const _DosareDinRand({
     required this.rand,
     required this.titlu,
+    this.categorie,
     required this.cuParte,
     required this.laDosar,
   });
@@ -1515,7 +1881,7 @@ class _DosareDinRand extends StatefulWidget {
 }
 
 class _DosareDinRandState extends State<_DosareDinRand> {
-  String? _categorie;
+  late String? _categorie = widget.rand.n(widget.categorie ?? '') > 0 ? widget.categorie : null;
 
   @override
   Widget build(BuildContext context) {

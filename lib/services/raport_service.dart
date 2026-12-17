@@ -95,11 +95,22 @@ String _fara(String s) => s
 /// portalul nu a dat un tip separat; de aceea întâi se citește [Sedinta.solutie].
 TipSolutie tipSolutie(Sedinta s) {
   for (final text in [s.solutie, s.solutieSumar]) {
-    final t = _fara(text).trim();
+    final t = _fara(text).replaceAll(RegExp(r'[,;:]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
     if (t.isEmpty) continue;
-    if (RegExp(r'^admi(te|sa|s)\w*\s+in\s+parte').hasMatch(t)) return TipSolutie.admiteInParte;
+    // Prima frază: „Admite excepția necompetenței… Declină competența” e o
+    // declinare, nu o admitere pe fond.
+    final fraza = t.split(RegExp(r'\.\s')).first;
+    if (RegExp(r'^admi(te|sa|s)\w* (in )?exceptia').hasMatch(fraza) ||
+        t.contains('declina competenta')) {
+      return TipSolutie.alta;
+    }
+    if (RegExp(r'^(admi(te|sa|s)\w* in parte|partial admis|admis partial)').hasMatch(t)) {
+      return TipSolutie.admiteInParte;
+    }
     if (RegExp(r'^admi(te|sa|s)').hasMatch(t)) return TipSolutie.admite;
-    if (RegExp(r'^respin').hasMatch(t)) return TipSolutie.respinge;
+    if (RegExp(r'^(respin|nefondat|neintemeiat|inadmisibil)').hasMatch(t)) {
+      return TipSolutie.respinge;
+    }
     if (RegExp(r'^(amana|amanare|amanarea)').hasMatch(t)) return TipSolutie.amanare;
     return TipSolutie.alta;
   }
@@ -132,6 +143,8 @@ String numeSolutieDetaliat(Sedinta h) {
 }
 
 const _solutiiCunoscute = [
+  (r'declina competenta', 'Declinare competență'),
+  (r'^admi\w* (in )?exceptia', 'Admite excepția'),
   (r'^declin', 'Declinare competență'),
   (r'^suspend', 'Suspendare'),
   (r'^anul', 'Anulare cerere'),
