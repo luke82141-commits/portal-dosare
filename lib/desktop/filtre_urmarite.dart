@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/dosar_model.dart';
 import '../services/client_service.dart';
-import '../services/excel_service.dart' show ultimaHotarare;
 import 'date_desktop.dart' show urmatorulTermen, ultimaSedinta;
+import 'dosar_desktop.dart' show numeFrumos;
 import 'stil.dart';
 
 /// Un criteriu de filtrare din bara de la Dosare urmărite (macheta 9): o
@@ -58,47 +58,6 @@ String? completulDosarului(Dosar d, DateTime acum) {
 
 String etichetaComplet(String cheie) => cheie.replaceFirst('\u0001', ' · ');
 
-const _pozInitiator = 'poz:initiator';
-const _pozAparare = 'poz:aparare';
-const _rezFavorabil = 'rez:Favorabil';
-const _rezNefavorabil = 'rez:Nefavorabil';
-const _rezPartial = 'rez:Parțial';
-const _nemarcata = 'nemarcata';
-
-/// Cheile „Partea mea” ale unui dosar: poziția părții marcate și rezultatul
-/// ultimei hotărâri pentru ea.
-List<String> cheiParteaMea(Dosar d, ClientService clienti) {
-  final p = clienti.parteaClientului(d);
-  if (p == null) return const [_nemarcata];
-  final poz = pozitie(p.calitate);
-  final h = ultimaHotarare(d);
-  final rez = h == null ? '' : rezultatPentruClient(p, h);
-  return [
-    if (poz == Pozitie.initiator) _pozInitiator,
-    if (poz == Pozitie.aparare) _pozAparare,
-    if (rez.isNotEmpty) 'rez:$rez',
-  ];
-}
-
-String etichetaParteaMea(String c) => switch (c) {
-  _pozInitiator => 'Inițiator (reclamant, apelant, recurent…)',
-  _pozAparare => 'În apărare (pârât, intimat…)',
-  _rezFavorabil => 'Rezultat favorabil',
-  _rezNefavorabil => 'Rezultat nefavorabil',
-  _rezPartial => 'Rezultat parțial',
-  _nemarcata => 'Partea mea nemarcată',
-  _ => c,
-};
-
-const _ordineParteaMea = [
-  _pozInitiator,
-  _pozAparare,
-  _rezFavorabil,
-  _rezNefavorabil,
-  _rezPartial,
-  _nemarcata,
-];
-
 /// Peste atâția ani distincți, cei vechi se strâng într-o singură bifă.
 const _aniSeparat = 5;
 
@@ -115,7 +74,28 @@ List<Criteriu> criterii(Iterable<int> aniDosare, ClientService clienti, {DateTim
     cauta: 'Caută instanța…',
     chei: (s) => [if (s.dosar.instanta.trim().isNotEmpty) s.dosar.instanta],
   );
-  return [
+  // Numele părților: cheia fără diacritice/semne → cum se afișează.
+  final numeParti = <String, String>{};
+  final altele = <Criteriu>[];
+  final parti = Criteriu(
+    titlu: 'Părți',
+    scurt: 'Părți',
+    cauta: 'Caută partea…',
+    chei: (s) {
+      final chei = <String>[];
+      for (final p in s.dosar.parti) {
+        final k = ClientService.numeParte(p.nume);
+        if (k.isEmpty) continue;
+        numeParti.putIfAbsent(k, () => p.nume);
+        chei.add(k);
+      }
+      return chei;
+    },
+    eticheta: (k) => numeFrumos(numeParti[k] ?? k),
+    // Doar părțile din dosarele care trec de celelalte filtre.
+    depinde: altele,
+  );
+  final lista = [
     instanta,
     Criteriu(
       titlu: 'Stadiu',
@@ -145,14 +125,6 @@ List<Criteriu> criterii(Iterable<int> aniDosare, ClientService clienti, {DateTim
       depinde: [instanta],
     ),
     Criteriu(
-      titlu: 'Partea mea',
-      scurt: 'Partea mea',
-      cauta: 'Caută…',
-      chei: (s) => cheiParteaMea(s.dosar, clienti),
-      eticheta: etichetaParteaMea,
-      ordine: (a, b) => _ordineParteaMea.indexOf(a).compareTo(_ordineParteaMea.indexOf(b)),
-    ),
-    Criteriu(
       titlu: 'Data dosarului',
       scurt: 'Anul',
       cauta: 'Caută anul…',
@@ -165,6 +137,8 @@ List<Criteriu> criterii(Iterable<int> aniDosare, ClientService clienti, {DateTim
           : b.compareTo(a),
     ),
   ];
+  altele.addAll(lista);
+  return [...lista.take(5), parti, ...lista.skip(5)];
 }
 
 /// Ce e bifat în bară.
@@ -258,7 +232,10 @@ class ButonCriteriu extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: D.linie),
       ),
-      constraints: const BoxConstraints(minWidth: 320, maxWidth: 380),
+      // Numele părților sunt lungi: lista lor e mai lată.
+      constraints: criteriu.titlu == 'Părți'
+          ? const BoxConstraints(minWidth: 500, maxWidth: 500)
+          : const BoxConstraints(minWidth: 320, maxWidth: 380),
       itemBuilder: (_) => [
         _ListaBife(
           criteriu: criteriu,
@@ -423,40 +400,41 @@ class _ListaBifeState extends State<_ListaBife> {
                     padding: const EdgeInsets.all(12),
                     child: Text('Nimic de ales.', style: TextStyle(color: D.textSecundar)),
                   )
-                : ListView(
+                : ListView.builder(
                     shrinkWrap: true,
-                    children: [
-                      for (final k in vizibile)
-                        InkWell(
-                          borderRadius: BorderRadius.circular(6),
-                          onTap: () =>
-                              _schimba(() => alese.contains(k) ? alese.remove(k) : alese.add(k)),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-                            child: Row(
-                              children: [
-                                Checkbox(
-                                  value: alese.contains(k),
-                                  visualDensity: VisualDensity.compact,
-                                  onChanged: (_) => _schimba(
-                                    () => alese.contains(k) ? alese.remove(k) : alese.add(k),
-                                  ),
+                    itemCount: vizibile.length,
+                    itemBuilder: (context, i) {
+                      final k = vizibile[i];
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () =>
+                            _schimba(() => alese.contains(k) ? alese.remove(k) : alese.add(k)),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                          child: Row(
+                            children: [
+                              Checkbox(
+                                value: alese.contains(k),
+                                visualDensity: VisualDensity.compact,
+                                onChanged: (_) => _schimba(
+                                  () => alese.contains(k) ? alese.remove(k) : alese.add(k),
                                 ),
-                                Expanded(
-                                  child: Text(
-                                    c.eticheta(k),
-                                    style: TextStyle(fontSize: 14, color: D.text),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  c.eticheta(k),
+                                  style: TextStyle(fontSize: 14, color: D.text),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(width: 8),
-                                Text('${numar[k]}', style: TextStyle(fontSize: 13, color: D.gri)),
-                                const SizedBox(width: 6),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text('${numar[k]}', style: TextStyle(fontSize: 13, color: D.gri)),
+                              const SizedBox(width: 6),
+                            ],
                           ),
                         ),
-                    ],
+                      );
+                    },
                   ),
           ),
           if (widget.cuPerioada) ...[

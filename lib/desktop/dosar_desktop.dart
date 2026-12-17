@@ -129,6 +129,8 @@ class _DosarDesktopState extends State<DosarDesktop> {
   bool _toateSedintele = false;
   final _stanga = GlobalKey();
   double? _inaltimeStanga;
+  final _lista = GlobalKey();
+  double? _inaltimeLista;
 
   @override
   void initState() {
@@ -143,8 +145,13 @@ class _DosarDesktopState extends State<DosarDesktop> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final h = (_stanga.currentContext?.findRenderObject() as RenderBox?)?.size.height;
-      if (h != null && (h - (_inaltimeStanga ?? 0)).abs() > 1) {
-        setState(() => _inaltimeStanga = h);
+      final l = (_lista.currentContext?.findRenderObject() as RenderBox?)?.size.height;
+      if ((h != null && (h - (_inaltimeStanga ?? 0)).abs() > 1) ||
+          (l != null && (l - (_inaltimeLista ?? 0)).abs() > 1)) {
+        setState(() {
+          _inaltimeStanga = h ?? _inaltimeStanga;
+          _inaltimeLista = l ?? _inaltimeLista;
+        });
       }
     });
   }
@@ -228,6 +235,7 @@ class _DosarDesktopState extends State<DosarDesktop> {
                   onAlege: (d) => setState(() {
                     _cheie = d.cheie;
                     _inaltimeStanga = null;
+                    _inaltimeLista = null;
                   }),
                 ),
               ],
@@ -354,11 +362,22 @@ class _DosarDesktopState extends State<DosarDesktop> {
         for (final c in d.caiAtac) (c, d),
     ];
     final lista = switch (_fila) {
-      _Fila.sedinte => _Sedinte(sedinte: sedinte, maiMulteEtape: etape.length > 1, acum: acum),
+      _Fila.sedinte => KeyedSubtree(
+        key: _lista,
+        child: _Sedinte(sedinte: sedinte, maiMulteEtape: etape.length > 1, acum: acum),
+      ),
       _Fila.caiAtac => _CaiAtac(caiAtac),
     };
-    final limitat = !_toateSedintele && _fila == _Fila.sedinte && _inaltimeStanga != null;
-    final inaltime = limitat ? (_inaltimeStanga! < 480 ? 480.0 : _inaltimeStanga!) : null;
+    // Coloana din dreapta are înălțimea celei din stânga doar când ședințele
+    // nu încap; atunci apare „Toate ședințele”. Altfel, cât îi trebuie.
+    const antetFile = 54.0;
+    final stanga = _inaltimeStanga == null
+        ? null
+        : (_inaltimeStanga! < 480 ? 480.0 : _inaltimeStanga!);
+    final nuIncap =
+        stanga != null && _inaltimeLista != null && _inaltimeLista! + antetFile > stanga + 1;
+    final limitat = !_toateSedintele && _fila == _Fila.sedinte && nuIncap;
+    final inaltime = limitat ? stanga : null;
     return Panou(
       child: SizedBox(
         height: inaltime,
@@ -425,7 +444,7 @@ class _DosarDesktopState extends State<DosarDesktop> {
               ),
             ] else ...[
               lista,
-              if (_toateSedintele && _fila == _Fila.sedinte)
+              if (_toateSedintele && _fila == _Fila.sedinte && nuIncap)
                 _Subsol('Arată mai puține', () => setState(() => _toateSedintele = false)),
             ],
           ],
@@ -717,7 +736,7 @@ class _Casete extends StatelessWidget {
               culoareValoare: urm == null ? null : auriu,
               sub: urm == null
                   ? 'Portalul nu are termene viitoare'
-                  : [peste, if (urm.complet.isNotEmpty) 'Complet ${urm.complet}'].join(' · '),
+                  : [peste, if (urm.complet.isNotEmpty) completCuEticheta(urm.complet)].join(' · '),
             ),
           ),
           const SizedBox(width: 14),
@@ -1201,24 +1220,26 @@ class _SedinteState extends State<_Sedinte> {
       );
     }
     Sedinta? urmator;
+    bool viitoare(Sedinta s) =>
+        s.data != null && !s.data!.isBefore(azi) && s.solutie.isEmpty && s.solutieSumar.isEmpty;
     for (final (s, _) in widget.sedinte) {
-      if (s.data != null && !s.data!.isBefore(azi)) urmator = s;
+      if (viitoare(s)) urmator = s;
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, (s, d)) in widget.sedinte.indexed)
-          _rand(i, s, d, identical(s, urmator), s.data != null && !s.data!.isBefore(azi)),
+          _rand(i, s, d, identical(s, urmator), viitoare(s)),
       ],
     );
   }
 
   Widget _rand(int i, Sedinta s, Dosar d, bool urmator, bool viitoare) {
     final z = s.data;
-    final lung = s.solutieSumar.length > 170;
+    final lung = s.solutieSumar.length > 600;
     final deschis = _deschise.contains(i);
     final meta = [
-      if (s.complet.isNotEmpty) 'Complet ${s.complet}',
+      if (s.complet.isNotEmpty) completCuEticheta(s.complet),
       if (widget.maiMulteEtape) numeEtapa(d),
     ].join(' · ');
     return Container(
@@ -1288,15 +1309,13 @@ class _SedinteState extends State<_Sedinte> {
                     if (viitoare)
                       Eticheta(urmator ? 'Termen viitor' : 'Termen')
                     else if (s.solutie.isNotEmpty || s.solutieSumar.isNotEmpty)
-                      Eticheta(numeSolutieDetaliat(s), tip: _tipSolutie(s)),
+                      Eticheta(etichetaSolutie(s), tip: _tipSolutie(s)),
                   ],
                 ),
                 if (s.solutieSumar.isNotEmpty) ...[
                   const SizedBox(height: 7),
                   SelectableText(
-                    lung && !deschis
-                        ? '${s.solutieSumar.substring(0, 165).trimRight()}…'
-                        : s.solutieSumar,
+                    lung && !deschis ? scurteazaLaFraza(s.solutieSumar, 520) : s.solutieSumar,
                     style: TextStyle(color: D.textMediu, height: 1.5, fontSize: 13.5),
                   ),
                   if (lung)
@@ -1413,3 +1432,51 @@ class EtapaRand extends StatelessWidget {
     );
   }
 }
+
+/// „Complet 16” rămâne așa; „C3” devine „Complet C3”.
+String completCuEticheta(String c) => c.toLowerCase().startsWith('complet') ? c : 'Complet $c';
+
+/// Textul tăiat la sfârșitul unei fraze, nu în mijlocul unui cuvânt.
+String scurteazaLaFraza(String t, int max) {
+  if (t.length <= max) return t;
+  final bucata = t.substring(0, max);
+  final p = bucata.lastIndexOf(RegExp(r'[.;]\s'));
+  if (p > max ~/ 2) return '${bucata.substring(0, p + 1)} …';
+  final sp = bucata.lastIndexOf(' ');
+  return '${bucata.substring(0, sp > 0 ? sp : max).trimRight()}…';
+}
+
+/// Eticheta scurtă și întreagă a soluției unei ședințe: „Respinge”,
+/// „Admite excepția”, „Declină competența” (nu „Respinge cererea de”).
+String etichetaSolutie(Sedinta s) {
+  final t = _faraDiacritice('${s.solutie} ${s.solutieSumar}');
+  for (final (re, nume) in _eticheteSolutii) {
+    if (RegExp(re).hasMatch(t)) return nume;
+  }
+  return numeSolutieDetaliat(s);
+}
+
+const _eticheteSolutii = [
+  (r'declina competenta', 'Declină competența'),
+  (r'^admite (in )?exceptia', 'Admite excepția'),
+  (r'^respinge (in )?exceptia', 'Respinge excepția'),
+  (r'^admite in parte', 'Admite în parte'),
+  (r'^admite', 'Admite'),
+  (r'^admis', 'Admite'),
+  (r'^respinge', 'Respinge'),
+  (r'^respins', 'Respinge'),
+  (r'^declin', 'Declină competența'),
+  (r'^aman(a)? pronuntarea', 'Amână pronunțarea'),
+  (r'^aman', 'Amână cauza'),
+  (r'^suspend', 'Suspendă'),
+  (r'^repune', 'Repune pe rol'),
+  (r'^anuleaza', 'Anulează'),
+  (r'^constata', 'Constată'),
+  (r'^ia act', 'Ia act'),
+  (r'^inchide', 'Închide'),
+  (r'^perim', 'Perimare'),
+  (r'^disjunge', 'Disjunge'),
+  (r'^conexeaza', 'Conexează'),
+  (r'^trimite', 'Trimite'),
+  (r'^inceteaza', 'Încetează'),
+];

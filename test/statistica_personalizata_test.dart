@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_management_app/models/dosar_model.dart';
 import 'package:legal_management_app/services/client_service.dart';
 import 'package:legal_management_app/services/statistica_personalizata.dart';
-import 'package:legal_management_app/services/raport_service.dart' show numeSolutieDetaliat;
+import 'package:legal_management_app/services/raport_service.dart'
+    show numeSolutieDetaliat, tipSolutie, TipSolutie;
 import 'package:shared_preferences/shared_preferences.dart';
 
 Sedinta _t(DateTime d, [String sol = '']) =>
@@ -35,7 +36,15 @@ void main() {
     expect(numeSolutieDetaliat(h('Suspendă judecata')), 'Suspendare');
     expect(numeSolutieDetaliat(h('Anulează cererea')), 'Anulare cerere');
     expect(numeSolutieDetaliat(h('Ia act de renunţare')), 'Renunțare la judecată');
-    expect(numeSolutieDetaliat(h('ADMITE EXCEPŢIA ALTCEVA ceva')), 'Admite excepţia altceva');
+    expect(numeSolutieDetaliat(h('ADMITE EXCEPŢIA ALTCEVA ceva')), 'Admite excepția');
+    expect(numeSolutieDetaliat(h('Ridică excepția ceva')), 'Ridică excepția ceva');
+    expect(
+      numeSolutieDetaliat(h('Admite excepţia necompetenţei. Declină competenţa în favoarea X.')),
+      'Declinare competență',
+    );
+    expect(tipSolutie(h('Admite, în parte, cererea')), TipSolutie.admiteInParte);
+    expect(tipSolutie(h('Nefondat')), TipSolutie.respinge);
+    expect(tipSolutie(h('Admite excepţia necompetenţei')), TipSolutie.alta);
   });
 
   final acum = DateTime(2026, 12, 17);
@@ -96,7 +105,7 @@ void main() {
       calculeazaStatistica(c, dosare, clienti: ClientService.instance, acum: acum);
 
   test('rezultatul din perspectiva unei părți, pe instanțe', () {
-    final r = calc(const Configurare(perspectiva: Perspectiva.parte, parte: _ex));
+    final r = calc(const Configurare(perspectiva: Perspectiva.parte, parti: [_ex]));
     expect(r.total.total, 4);
     expect(r.total.n(catFavorabil), 2);
     expect(r.total.n(catNefavorabil), 1);
@@ -111,7 +120,7 @@ void main() {
     final r = calc(
       const Configurare(
         perspectiva: Perspectiva.parte,
-        parte: _ex,
+        parti: [_ex],
         impartire: Impartire.calitate,
         ani: [2026],
       ),
@@ -152,9 +161,24 @@ void main() {
   test('părțile din dosare și salvarea configurării', () {
     final p = partiDinDosare(dosare);
     expect(p.first, (_ex, 4));
-    const c = Configurare(perspectiva: Perspectiva.parte, parte: _ex, ani: [2026]);
+    const c = Configurare(perspectiva: Perspectiva.parte, parti: [_ex], ani: [2026]);
     final j = Configurare.fromJson(c.toJson());
-    expect((j.perspectiva, j.parte, j.ani.toString()), (Perspectiva.parte, _ex, "[2026]"));
+    expect((j.perspectiva, j.parti.join(), j.ani.toString()), (Perspectiva.parte, _ex, "[2026]"));
     expect(c.numeImplicit, 'Exemplu Construct SRL · rezultatul hotărârilor pe instanță · 2026');
+  });
+
+  test('mai multe părți alese și salvările vechi', () {
+    final r = calc(const Configurare(perspectiva: Perspectiva.parte, parti: [_ex, 'Beta SA']));
+    expect(r.total.total, 5);
+    expect(
+      Configurare.fromJson({'perspectiva': 'parteaMea'}).perspectiva,
+      Perspectiva.parte,
+    );
+    final vechi = Configurare.fromJson({'perspectiva': 'parte', 'parte': _ex});
+    expect(vechi.parti, [_ex]);
+    expect(
+      const Configurare(perspectiva: Perspectiva.parte, parti: [_ex, 'Beta SA']).numeImplicit,
+      startsWith('Exemplu Construct SRL +1'),
+    );
   });
 }

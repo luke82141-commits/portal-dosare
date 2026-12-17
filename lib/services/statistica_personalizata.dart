@@ -9,8 +9,9 @@ import 'raport_service.dart' show TipSolutie, tipSolutie, numeSolutieDetaliat;
 // poată fi testat și refolosit în aplicația de telefon.
 
 enum Perspectiva {
+  /// Doar pentru statisticile salvate înainte; se deschide ca [parte].
   parteaMea('Partea mea'),
-  parte('O parte anume'),
+  parte('Părțile alese'),
   toate('Toate dosarele');
 
   final String eticheta;
@@ -48,8 +49,8 @@ enum Impartire {
 class Configurare {
   final Perspectiva perspectiva;
 
-  /// Numele părții, la [Perspectiva.parte].
-  final String parte;
+  /// Numele părților alese, la [Perspectiva.parte].
+  final List<String> parti;
   final Masura masura;
   final Impartire impartire;
 
@@ -57,8 +58,8 @@ class Configurare {
   final List<int> ani;
 
   const Configurare({
-    this.perspectiva = Perspectiva.parteaMea,
-    this.parte = '',
+    this.perspectiva = Perspectiva.toate,
+    this.parti = const [],
     this.masura = Masura.rezultat,
     this.impartire = Impartire.instanta,
     this.ani = const [],
@@ -73,13 +74,13 @@ class Configurare {
 
   Configurare copie({
     Perspectiva? perspectiva,
-    String? parte,
+    List<String>? parti,
     Masura? masura,
     Impartire? impartire,
     List<int>? ani,
   }) => Configurare(
     perspectiva: perspectiva ?? this.perspectiva,
-    parte: parte ?? this.parte,
+    parti: parti ?? this.parti,
     masura: masura ?? this.masura,
     impartire: impartire ?? this.impartire,
     ani: ani ?? this.ani,
@@ -87,7 +88,7 @@ class Configurare {
 
   Map<String, dynamic> toJson() => {
     'perspectiva': perspectiva.name,
-    'parte': parte,
+    'parti': parti,
     'masura': masura.name,
     'impartire': impartire.name,
     'ani': ani,
@@ -97,8 +98,14 @@ class Configurare {
     T dupaNume<T extends Enum>(List<T> valori, Object? n, T implicit) =>
         valori.where((v) => v.name == n).firstOrNull ?? implicit;
     return Configurare(
-      perspectiva: dupaNume(Perspectiva.values, j['perspectiva'], Perspectiva.parteaMea),
-      parte: (j['parte'] as String?) ?? '',
+      perspectiva: switch (dupaNume(Perspectiva.values, j['perspectiva'], Perspectiva.toate)) {
+        Perspectiva.parteaMea => Perspectiva.parte,
+        final p => p,
+      },
+      parti: [
+        if (j['parte'] case final String p when p.trim().isNotEmpty) p,
+        if (j['parti'] case final List l) ...l.whereType<String>(),
+      ],
       masura: dupaNume(Masura.values, j['masura'], Masura.rezultat),
       impartire: dupaNume(Impartire.values, j['impartire'], Impartire.instanta),
       ani: [if (j['an'] case final int a) a, if (j['ani'] case final List l) ...l.whereType<int>()]
@@ -109,8 +116,11 @@ class Configurare {
   /// Un nume scurt pentru o statistică salvată.
   String get numeImplicit {
     final cine = switch (perspectiva) {
-      Perspectiva.parteaMea => 'Partea mea',
-      Perspectiva.parte => parte.isEmpty ? 'O parte' : _scurt(parte),
+      Perspectiva.parteaMea || Perspectiva.parte => switch (parti) {
+        [] => 'Părțile alese',
+        [final p] => _scurt(p),
+        [final p, ...] => '${_scurt(p)} +${parti.length - 1}',
+      },
       Perspectiva.toate => 'Toate dosarele',
     };
     final pe = impartireEfectiva == Impartire.nimic
@@ -168,19 +178,6 @@ class RandStatistica {
   final Map<DosarSalvat, Map<String, int>> peDosar = {};
   final Map<DosarSalvat, Parte> parti = {};
   final Map<DosarSalvat, DateTime> ultimaData = {};
-
-  void _muta(Set<String> din, String spre) {
-    for (final k in din) {
-      final v = numar.remove(k);
-      if (v != null) numar[spre] = n(spre) + v;
-    }
-    for (final m in peDosar.values) {
-      for (final k in din) {
-        final v = m.remove(k);
-        if (v != null) m[spre] = (m[spre] ?? 0) + v;
-      }
-    }
-  }
 
   void _adauga(String categorie, DosarSalvat s, {int? zileDurata, Parte? parte, DateTime? data}) {
     numar[categorie] = n(categorie) + 1;
@@ -269,15 +266,15 @@ RezultatStatistica calculeazaStatistica(
 }) {
   final masura = c.masuraEfectiva;
   final impartire = c.impartireEfectiva;
-  final cautat = ClientService.numeParte(c.parte);
+  final cautate = {
+    for (final p in c.parti)
+      if (ClientService.numeParte(p).isNotEmpty) ClientService.numeParte(p),
+  };
   final azi = DateTime(acum.year, acum.month, acum.day);
 
   Parte? parteaDin(Dosar d) => switch (c.perspectiva) {
-    Perspectiva.parteaMea => clienti.parteaClientului(d),
-    Perspectiva.parte =>
-      cautat.isEmpty
-          ? null
-          : d.parti.where((p) => ClientService.numeParte(p.nume) == cautat).firstOrNull,
+    Perspectiva.parteaMea || Perspectiva.parte =>
+      d.parti.where((p) => cautate.contains(ClientService.numeParte(p.nume))).firstOrNull,
     Perspectiva.toate => null,
   };
 
@@ -397,18 +394,10 @@ RezultatStatistica calculeazaStatistica(
   // Soluțiile din afara listei fixe (declinare, suspendare…) apar și ele,
   // în ordinea numărului, înainte de „În curs”.
   final fixe = categoriiMasura(masura);
-  var extra = [
+  final extra = [
     for (final k in total.numar.keys)
       if (!fixe.contains(k)) k,
   ]..sort((a, b) => total.n(b).compareTo(total.n(a)));
-  // Cel mult 4 soluții cu nume; cele mai rare se strâng în „Alte soluții”.
-  if (extra.length > 4) {
-    final rare = extra.sublist(4).toSet();
-    for (final x in [...lista, total]) {
-      x._muta(rare, catAlte);
-    }
-    extra = [...extra.take(4), catAlte];
-  }
   final categorii = extra.isEmpty
       ? fixe
       : [
