@@ -134,7 +134,14 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
   }
 
   Future<void> _cauta() async {
-    final ids = [for (final c in _calendare ?? const <CalendarTelefon>[]) c.id];
+    final ids = [
+      for (final c in _calendare ?? const <CalendarTelefon>[])
+        if (_sync.citesteDin(c.id)) c.id,
+    ];
+    if (ids.isEmpty) {
+      _mesaj('Bifează cel puțin un calendar.');
+      return;
+    }
     setState(() => _lucreaza = true);
     try {
       final g = await _sync.cautaInCalendare(ids, zileInUrma: _zileCautare);
@@ -488,6 +495,37 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
     );
   }
 
+  void _bifeazaCalendar(String id, bool bifat) {
+    final toate = {for (final c in _calendare!) c.id};
+    final alese = {...(_sync.calendareCitite ?? toate).intersection(toate)};
+    bifat ? alese.add(id) : alese.remove(id);
+    setState(() => _sync.calendareCitite = alese.length == toate.length ? null : alese);
+    _sync.salveaza();
+  }
+
+  Widget _alegeCalendareCitite() {
+    final cal = _calendare ?? const <CalendarTelefon>[];
+    if (cal.length < 2) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        const Text('Caută în calendarele:', style: TextStyle(fontSize: 14)),
+        for (final c in cal)
+          CheckboxListTile(
+            value: _sync.citesteDin(c.id),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            controlAffinity: ListTileControlAffinity.leading,
+            secondary: CircleAvatar(radius: 7, backgroundColor: c.culoare),
+            title: Text(c.nume, style: const TextStyle(fontSize: 15)),
+            subtitle: Text(c.cont, style: const TextStyle(fontSize: 12)),
+            onChanged: _lucreaza ? null : (v) => _bifeazaCalendar(c.id, v == true),
+          ),
+      ],
+    );
+  }
+
   Widget _cardImport() {
     final g = _gasite;
     return Card(
@@ -502,17 +540,22 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
               'Dosarele pe care le ai deja nu se dublează.',
               style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
             ),
+            if (g == null) _alegeCalendareCitite(),
             if (g == null)
               Row(
                 children: [
                   const Expanded(
-                    child: Text('Caută în evenimentele din ultimii:', style: TextStyle(fontSize: 14)),
+                    child: Text(
+                      'Caută în evenimentele din ultimii:',
+                      style: TextStyle(fontSize: 14),
+                    ),
                   ),
                   DropdownButton<int>(
                     value: _zileCautare,
                     underline: const SizedBox(),
                     items: [
-                      for (final (z, t) in _perioadeCautare) DropdownMenuItem(value: z, child: Text(t)),
+                      for (final (z, t) in _perioadeCautare)
+                        DropdownMenuItem(value: z, child: Text(t)),
                     ],
                     onChanged: (z) => setState(() => _zileCautare = z!),
                   ),

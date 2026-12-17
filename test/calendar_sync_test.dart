@@ -318,16 +318,16 @@ void main() {
         ));
     await tester.pumpWidget(MaterialApp(theme: construiesteTema(), home: const SincronizareCalendarScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('Termene'), findsOneWidget);
+    expect(find.widgetWithText(RadioListTile<String>, 'Termene'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Alege întâi un calendar.'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Alege întâi un calendar.'), findsOneWidget);
-    await tester.ensureVisible(find.text('Termene'));
+    await tester.ensureVisible(find.widgetWithText(RadioListTile<String>, 'Termene'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Termene'));
+    await tester.tap(find.widgetWithText(RadioListTile<String>, 'Termene'));
     await tester.pumpAndSettle();
     expect(sync.calendarId, 'g1');
     await tester.scrollUntilVisible(
@@ -344,4 +344,44 @@ void main() {
     expect(cal.creat, hasLength(1));
     expect(find.text('Un dosar sincronizat în calendar.'), findsOneWidget);
   });
+
+  testWidgets('Adaugă din calendar: cauți doar în calendarele bifate', (tester) async {
+    final cal = _CalendarCitit([
+      EvenimentCalendar(id: 'a', titlu: 'Termen 77/3/2026', start: DateTime.now().subtract(const Duration(days: 5))),
+    ]);
+    sync
+      ..calendareTelefon = cal
+      ..calendareCitite = null;
+    await tester.pumpWidget(MaterialApp(theme: construiesteTema(), home: const SincronizareCalendarScreen()));
+    await tester.pumpAndSettle();
+    final bifa = find.widgetWithText(CheckboxListTile, 'Acasă');
+    await tester.scrollUntilVisible(bifa, 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(bifa);
+    await tester.pumpAndSettle();
+    expect(sync.calendareCitite, {'g1'});
+    expect(sync.citesteDin('i1'), isFalse);
+    await tester.scrollUntilVisible(
+      find.text('Caută dosare în calendare'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Caută dosare în calendare'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(cal.citite, ['g1']);
+  });
+}
+
+class _CalendarCitit extends _CalendarFals {
+  final citite = <String>[];
+  _CalendarCitit(super.e);
+
+  @override
+  Future<List<EvenimentCalendar>> evenimente(String calendarId, DateTime de, DateTime pana) {
+    citite.add(calendarId);
+    return super.evenimente(calendarId, de, pana);
+  }
 }
