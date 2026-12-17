@@ -13,7 +13,6 @@ import '../screens/notificari_screen.dart';
 import '../screens/parti_urmarite_screen.dart';
 import '../screens/rapoarte_screen.dart';
 import '../screens/rezumat_zilnic_screen.dart';
-import '../screens/statistici_screen.dart';
 import '../screens/sugestie_screen.dart';
 import '../services/biblioteca_service.dart';
 import '../services/cautari_recente_service.dart';
@@ -24,6 +23,7 @@ import 'acasa_desktop.dart';
 import 'cautare_desktop.dart';
 import 'dosar_desktop.dart';
 import 'stil.dart';
+import 'statistici_desktop.dart';
 import 'urmarite_desktop.dart';
 
 enum Sectiune {
@@ -109,10 +109,7 @@ class _ShellDesktopState extends State<ShellDesktop> {
 
   Widget _pagina(Sectiune s) => switch (s) {
     Sectiune.acasa => const AcasaDesktop(),
-    Sectiune.cautare => CautareDesktop(
-      key: ValueKey(_versiuneCautare),
-      initiala: _cautare,
-    ),
+    Sectiune.cautare => CautareDesktop(key: ValueKey(_versiuneCautare), initiala: _cautare),
     Sectiune.urmarite => const UrmariteDesktop(),
     Sectiune.calendar => const _Centrat(CalendarScreen()),
     Sectiune.legislatie => const _Centrat(LegislatieScreen(), latime: 1100),
@@ -123,7 +120,7 @@ class _ShellDesktopState extends State<ShellDesktop> {
     Sectiune.rezumat => const _Centrat(RezumatZilnicScreen()),
     Sectiune.monitorOficial => const _Centrat(MonitorOficialScreen()),
     Sectiune.rapoarte => const _Centrat(RapoarteScreen()),
-    Sectiune.statistici => const _Centrat(StatisticiScreen()),
+    Sectiune.statistici => const StatisticiDesktop(),
     Sectiune.excel => const _Centrat(ExcelScreen()),
     Sectiune.sugestie => const _Centrat(SugestieScreen()),
     Sectiune.iccj => const SizedBox(),
@@ -155,9 +152,7 @@ class _ShellDesktopState extends State<ShellDesktop> {
   }
 
   void _deschideDosar(Dosar d) {
-    _navigator.currentState?.push(
-      MaterialPageRoute(builder: (_) => DosarDesktop(dosar: d)),
-    );
+    _navigator.currentState?.push(MaterialPageRoute(builder: (_) => DosarDesktop(dosar: d)));
   }
 
   Future<void> _verificaAcum() async {
@@ -284,11 +279,18 @@ class _MeniuLateral extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.asset('assets/logo.png', width: 32, height: 32,
-                      errorBuilder: (_, _, _) => Icon(Icons.balance, color: D.navy)),
+                  child: Image.asset(
+                    'assets/logo.png',
+                    width: 32,
+                    height: 32,
+                    errorBuilder: (_, _, _) => Icon(Icons.balance, color: D.navy),
+                  ),
                 ),
                 const SizedBox(width: 10),
-                const Text('Portal Dosare', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const Text(
+                  'Portal Dosare',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
               ],
             ),
           ),
@@ -302,12 +304,8 @@ class _MeniuLateral extends StatelessWidget {
                   Sectiune.notificari => b.totalNecitite == 0 ? null : b.totalNecitite,
                   _ => null,
                 };
-                Widget element(Sectiune s) => _ElementMeniu(
-                  s,
-                  aleasa: s == aleasa,
-                  numar: numar(s),
-                  onTap: () => onAlege(s),
-                );
+                Widget element(Sectiune s) =>
+                    _ElementMeniu(s, aleasa: s == aleasa, numar: numar(s), onTap: () => onAlege(s));
                 return ListView(
                   padding: EdgeInsets.zero,
                   children: [
@@ -363,8 +361,18 @@ class _ElementMeniu extends StatelessWidget {
               if (numar != null)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                  decoration: BoxDecoration(color: D.buton, borderRadius: BorderRadius.circular(10)),
-                  child: Text('$numar', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                  decoration: BoxDecoration(
+                    color: D.buton,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$numar',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -390,7 +398,9 @@ class _ContulMeu extends StatelessWidget {
         .map((p) => p[0].toUpperCase())
         .join();
     return Container(
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: D.linie))),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: D.linie)),
+      ),
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: PopupMenuButton<String>(
         tooltip: 'Contul tău',
@@ -410,8 +420,14 @@ class _ContulMeu extends StatelessWidget {
                   'Din acest browser se șterg.',
                 ),
                 actions: [
-                  TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Renunță')),
-                  FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Ieși din cont')),
+                  TextButton(
+                    onPressed: () => Navigator.of(c).pop(false),
+                    child: const Text('Renunță'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.of(c).pop(true),
+                    child: const Text('Ieși din cont'),
+                  ),
                 ],
               ),
             );
@@ -419,7 +435,10 @@ class _ContulMeu extends StatelessWidget {
           }
         },
         itemBuilder: (_) => [
-          const PopupMenuItem(value: 'backup', child: Text('Backup: adaugă dosarele de pe telefon')),
+          const PopupMenuItem(
+            value: 'backup',
+            child: Text('Backup: adaugă dosarele de pe telefon'),
+          ),
           const PopupMenuItem(value: 'sugestie', child: Text('Trimite o sugestie')),
           if (ContWeb.activ) const PopupMenuItem(value: 'iesire', child: Text('Ieși din cont')),
         ],
@@ -432,7 +451,11 @@ class _ContulMeu extends StatelessWidget {
                 backgroundColor: D.buton,
                 child: Text(
                   initiale.isEmpty ? '?' : initiale,
-                  style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -440,9 +463,12 @@ class _ContulMeu extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(afisat.isEmpty ? 'Contul tău' : afisat,
-                        maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                    Text(
+                      afisat.isEmpty ? 'Contul tău' : afisat,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                    ),
                     if (email.isNotEmpty && afisat != email)
                       Text(email, maxLines: 1, overflow: TextOverflow.ellipsis, style: stilMic),
                   ],
@@ -550,7 +576,11 @@ class _BaraSusState extends State<_BaraSus> {
             return IconButton(
               tooltip: 'Notificări',
               onPressed: widget.onNotificari,
-              icon: Badge(isLabelVisible: n > 0, smallSize: 8, child: const Icon(Icons.notifications_none)),
+              icon: Badge(
+                isLabelVisible: n > 0,
+                smallSize: 8,
+                child: const Icon(Icons.notifications_none),
+              ),
             );
           },
         ),
