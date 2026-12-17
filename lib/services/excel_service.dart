@@ -162,13 +162,14 @@ DateTime? urmatorulTermenDin(Dosar d, {DateTime? acum}) {
   return viitoare.firstOrNull;
 }
 
-/// Foaia „Situația termenelor”: un rând pentru fiecare termen. [an] null =
-/// toate termenele.
-Foaie situatiaTermenelor(List<DosarSalvat> salvate, {int? an}) {
+/// Foaia „Situația termenelor”: un rând pentru fiecare termen. Doar din
+/// anul [an] sau din anii [ani]; fără ele, toate termenele.
+Foaie situatiaTermenelor(List<DosarSalvat> salvate, {int? an, Set<int>? ani}) {
+  final alesi = {?an, ...?ani};
   final termene = <(Dosar, Sedinta)>[];
   for (final s in salvate) {
     for (final t in s.dosar.sedinte) {
-      if (t.data == null || (an != null && t.data!.year != an)) continue;
+      if (t.data == null || (alesi.isNotEmpty && !alesi.contains(t.data!.year))) continue;
       termene.add((s.dosar, t));
     }
   }

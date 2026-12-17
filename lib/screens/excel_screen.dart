@@ -17,8 +17,8 @@ class ExcelScreen extends StatefulWidget {
 }
 
 class _ExcelScreenState extends State<ExcelScreen> {
-  /// null = toate termenele.
-  int? _an = DateTime.now().year;
+  /// Anii bifați; gol = toate termenele.
+  final Set<int> _ani = {DateTime.now().year};
   bool _lucreaza = false;
 
   @override
@@ -35,7 +35,7 @@ class _ExcelScreenState extends State<ExcelScreen> {
       final dosare = BibliotecaService.instance.dosare;
       final date = xlsx([
         situatiaDosarelor(dosare, ClientService.instance),
-        situatiaTermenelor(dosare, an: _an),
+        situatiaTermenelor(dosare, ani: _ani),
       ]);
       final azi = DateTime.now();
       String d(int n) => n.toString().padLeft(2, '0');
@@ -111,15 +111,15 @@ class _ExcelScreenState extends State<ExcelScreen> {
                 runSpacing: 4,
                 children: [
                   for (final a in ani)
-                    ChoiceChip(
+                    FilterChip(
                       label: Text('$a'),
-                      selected: _an == a,
-                      onSelected: (_) => setState(() => _an = a),
+                      selected: _ani.contains(a),
+                      onSelected: (v) => setState(() => v ? _ani.add(a) : _ani.remove(a)),
                     ),
-                  ChoiceChip(
+                  FilterChip(
                     label: const Text('Toate'),
-                    selected: _an == null,
-                    onSelected: (_) => setState(() => _an = null),
+                    selected: _ani.isEmpty,
+                    onSelected: (_) => setState(_ani.clear),
                   ),
                 ],
               ),

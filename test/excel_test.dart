@@ -134,6 +134,8 @@ void main() {
     expect(prima['Tipul soluției'], 'Amânare');
     expect(prima['Termenul următor (la amânare)'], DateTime(2025, 9, 9));
     expect(situatiaTermenelor([_s(_fond), _s(_apel)], an: 2026).randuri, hasLength(2));
+    expect(situatiaTermenelor([_s(_fond), _s(_apel)], ani: {2025, 2026}).randuri, hasLength(4));
+    expect(situatiaTermenelor([_s(_fond), _s(_apel)], ani: {2024}).randuri, isEmpty);
   });
 
   test('Fișierul .xlsx are cele două foi', () async {
