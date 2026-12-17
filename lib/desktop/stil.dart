@@ -85,7 +85,17 @@ class AntetPanou extends StatelessWidget {
   final String? legatura;
   final VoidCallback? onLegatura;
   final Widget? dreapta;
-  const AntetPanou(this.titlu, {super.key, this.legatura, this.onLegatura, this.dreapta});
+
+  /// Lângă titlu (ex. „● 2 actualizate azi”).
+  final Widget? langa;
+  const AntetPanou(
+    this.titlu, {
+    super.key,
+    this.legatura,
+    this.onLegatura,
+    this.dreapta,
+    this.langa,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
@@ -96,6 +106,7 @@ class AntetPanou extends StatelessWidget {
     child: Row(
       children: [
         Text(titlu, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+        if (langa != null) ...[const SizedBox(width: 12), langa!],
         const Spacer(),
         ?dreapta,
         if (legatura != null) TextButton(onPressed: onLegatura, child: Text('$legatura →')),
@@ -250,6 +261,10 @@ class Tabel extends StatelessWidget {
   final List<List<Widget>> randuri;
   final void Function(int)? onRand;
   final Widget? gol;
+
+  /// Rândurile schimbate de curând: bară aurie și fundal cald (macheta 12).
+  /// true = în ultimele 24 h, false = în ultimele 3 zile, null = nimic.
+  final bool? Function(int)? proaspat;
   const Tabel({
     super.key,
     required this.coloane,
@@ -257,6 +272,7 @@ class Tabel extends StatelessWidget {
     required this.randuri,
     this.onRand,
     this.gol,
+    this.proaspat,
   });
 
   Widget _rand(List<Widget> celule) => Row(
@@ -283,14 +299,109 @@ class Tabel extends StatelessWidget {
       if (randuri.isEmpty && gol != null) gol!,
       for (final (i, r) in randuri.indexed) ...[
         if (i > 0) Divider(height: 1, color: D.linieFina),
-        InkWell(
-          onTap: onRand == null ? null : () => onRand!(i),
-          hoverColor: D.hover,
-          child: Padding(padding: const EdgeInsets.fromLTRB(20, 13, 4, 13), child: _rand(r)),
+        RandProaspat(
+          nivel: proaspat?.call(i),
+          child: InkWell(
+            onTap: onRand == null ? null : () => onRand!(i),
+            hoverColor: D.hover,
+            child: Padding(padding: const EdgeInsets.fromLTRB(20, 13, 4, 13), child: _rand(r)),
+          ),
         ),
       ],
     ],
   );
+}
+
+/// Culorile evidențierii „schimbat de curând” (macheta 12).
+Color get culoareProaspat => temaNoapte ? const Color(0xFFF5B454) : const Color(0xFFD97706);
+
+/// Fundal cald + bară în stânga pentru un rând schimbat de curând.
+/// [nivel]: true = ultimele 24 h, false = ultimele 3 zile (doar bară stinsă).
+class RandProaspat extends StatelessWidget {
+  final bool? nivel;
+  final Widget child;
+  const RandProaspat({super.key, required this.nivel, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final n = nivel;
+    if (n == null) return child;
+    final c = culoareProaspat;
+    return Stack(
+      children: [
+        if (n)
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    c.withValues(alpha: temaNoapte ? 0.085 : 0.09),
+                    c.withValues(alpha: 0.035),
+                    c.withValues(alpha: 0),
+                  ],
+                  stops: const [0, 0.6, 1],
+                ),
+              ),
+            ),
+          ),
+        child,
+        Positioned(
+          left: 0,
+          top: 8,
+          bottom: 8,
+          child: Container(
+            width: 3,
+            decoration: BoxDecoration(
+              color: n ? c : c.withValues(alpha: 0.35),
+              borderRadius: const BorderRadius.horizontal(right: Radius.circular(3)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Pastila „Soluție nouă · acum 25 min” (caldă) sau „Document nou · ieri” (gri).
+class PastilaProaspata extends StatelessWidget {
+  final String text;
+  final bool azi;
+  const PastilaProaspata(this.text, {super.key, required this.azi});
+
+  @override
+  Widget build(BuildContext context) {
+    final fundal = azi
+        ? (temaNoapte ? const Color(0xFF33240C) : const Color(0xFFFFF4DC))
+        : (temaNoapte ? const Color(0xFF222A38) : const Color(0xFFF3F4F6));
+    final scris = azi
+        ? (temaNoapte ? const Color(0xFFF5B454) : const Color(0xFF9A5B05))
+        : (temaNoapte ? const Color(0xFFC3C9D6) : const Color(0xFF4B5563));
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 3, 9, 3),
+      decoration: BoxDecoration(color: fundal, borderRadius: BorderRadius.circular(11)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (azi) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: culoareProaspat, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: scris),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Două rânduri: text principal și unul secundar, mai mic.

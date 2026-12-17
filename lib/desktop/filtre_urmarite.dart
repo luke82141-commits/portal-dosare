@@ -22,6 +22,10 @@ class Criteriu {
   /// Ordinea valorilor în listă (implicit: după numărul de dosare).
   final int Function(String a, String b)? ordine;
 
+  /// Criteriile de care depinde lista: ex. la Complet se văd doar
+  /// completurile instanțelor bifate.
+  final List<Criteriu> depinde;
+
   const Criteriu({
     required this.titlu,
     required this.scurt,
@@ -29,6 +33,7 @@ class Criteriu {
     required this.chei,
     this.eticheta = _identic,
     this.ordine,
+    this.depinde = const [],
   });
 
   static String _identic(String s) => s;
@@ -104,13 +109,14 @@ List<Criteriu> criterii(Iterable<int> aniDosare, ClientService clienti, {DateTim
   final ani = aniDosare.toSet().toList()..sort((a, b) => b.compareTo(a));
   final prag = ani.length > _aniSeparat + 1 ? ani[_aniSeparat - 1] : null;
   String cheieAn(int an) => prag != null && an < prag ? 'vechi' : '$an';
+  final instanta = Criteriu(
+    titlu: 'Instanța',
+    scurt: 'Instanța',
+    cauta: 'Caută instanța…',
+    chei: (s) => [if (s.dosar.instanta.trim().isNotEmpty) s.dosar.instanta],
+  );
   return [
-    Criteriu(
-      titlu: 'Instanța',
-      scurt: 'Instanța',
-      cauta: 'Caută instanța…',
-      chei: (s) => [if (s.dosar.instanta.trim().isNotEmpty) s.dosar.instanta],
-    ),
+    instanta,
     Criteriu(
       titlu: 'Stadiu',
       scurt: 'Stadiu',
@@ -128,6 +134,7 @@ List<Criteriu> criterii(Iterable<int> aniDosare, ClientService clienti, {DateTim
       scurt: 'Secție',
       cauta: 'Caută secția…',
       chei: (s) => [if (s.dosar.sectie.trim().isNotEmpty) s.dosar.sectie],
+      depinde: [instanta],
     ),
     Criteriu(
       titlu: 'Complet',
@@ -135,6 +142,7 @@ List<Criteriu> criterii(Iterable<int> aniDosare, ClientService clienti, {DateTim
       cauta: 'Caută completul (ex. C9)…',
       chei: (s) => [?completulDosarului(s.dosar, azi)],
       eticheta: etichetaComplet,
+      depinde: [instanta],
     ),
     Criteriu(
       titlu: 'Partea mea',
@@ -173,6 +181,31 @@ class FiltreUrmarite {
   void sterge() {
     alese.clear();
     perioada = null;
+  }
+
+  /// Dosarele care trec de criteriile de care depinde [c] (ex. instanțele
+  /// bifate, pentru lista de completuri).
+  List<DosarSalvat> pentruLista(Criteriu c, List<DosarSalvat> dosare) {
+    final dep = [
+      for (final d in c.depinde)
+        if (alese[d.titlu] case final a? when a.isNotEmpty) (d, a),
+    ];
+    if (dep.isEmpty) return dosare;
+    return [
+      for (final s in dosare)
+        if (dep.every((x) => x.$1.chei(s).any(x.$2.contains))) s,
+    ];
+  }
+
+  /// Scoate bifele rămase fără sens după o schimbare (ex. un complet de la
+  /// o instanță care nu mai e bifată).
+  void curata(List<Criteriu> criterii, List<DosarSalvat> dosare) {
+    for (final c in criterii) {
+      final a = alese[c.titlu];
+      if (c.depinde.isEmpty || a == null || a.isEmpty) continue;
+      final valide = {for (final s in pentruLista(c, dosare)) ...c.chei(s)};
+      a.removeWhere((k) => !valide.contains(k));
+    }
   }
 
   bool potriveste(DosarSalvat s, List<Criteriu> criterii) {
@@ -333,7 +366,7 @@ class _ListaBifeState extends State<_ListaBife> {
     final c = widget.criteriu;
     final alese = widget.filtre.din(c);
     final numar = <String, int>{};
-    for (final s in widget.dosare) {
+    for (final s in widget.filtre.pentruLista(c, widget.dosare)) {
       for (final k in c.chei(s).toSet()) {
         numar[k] = (numar[k] ?? 0) + 1;
       }

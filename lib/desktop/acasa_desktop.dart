@@ -54,6 +54,9 @@ class _AcasaDesktopState extends State<AcasaDesktop> {
             .toList();
         final schimbari = schimbariRecente(dosare);
         final necitite = BibliotecaService.instance.totalNecitite;
+        final actualizateAzi = dosare
+            .where((s) => schimbareProaspata(s, acum)?.$2 == Prospetime.azi)
+            .length;
         final azi = DateTime(acum.year, acum.month, acum.day);
         final procedurale = [
           for (final t in TermeneProceduraleService.instance.termene)
@@ -129,7 +132,10 @@ class _AcasaDesktopState extends State<AcasaDesktop> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(flex: 165, child: _TermeneUrmatoare(termene.take(6).toList(), acum)),
+                  Expanded(
+                    flex: 165,
+                    child: _TermeneUrmatoare(termene.take(6).toList(), acum, actualizateAzi),
+                  ),
                   const SizedBox(width: 20),
                   Expanded(flex: 100, child: _CeSaSchimbat(schimbari.take(5).toList(), acum)),
                 ],
@@ -200,17 +206,25 @@ class _Punct extends StatelessWidget {
 class _TermeneUrmatoare extends StatelessWidget {
   final List<TermenViitor> termene;
   final DateTime acum;
-  const _TermeneUrmatoare(this.termene, this.acum);
+  final int actualizateAzi;
+  const _TermeneUrmatoare(this.termene, this.acum, this.actualizateAzi);
 
   @override
   Widget build(BuildContext context) {
     final nav = NavigareDesktop.of(context);
+    final proaspete = [for (final t in termene) schimbareProaspata(t.salvat, acum)];
     return Panou(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AntetPanou(
             'Termene următoare',
+            langa: actualizateAzi == 0
+                ? null
+                : PastilaProaspata(
+                    '$actualizateAzi ${actualizateAzi == 1 ? 'actualizat' : 'actualizate'} azi',
+                    azi: true,
+                  ),
             legatura: 'Vezi calendarul',
             onLegatura: () => nav.mergiLa(Sectiune.calendar),
           ),
@@ -223,10 +237,16 @@ class _TermeneUrmatoare extends StatelessWidget {
               text: 'Termenele dosarelor urmărite apar aici.',
             ),
             onRand: (i) => nav.deschideDosar(termene[i].salvat.dosar),
+            proaspat: (i) => switch (proaspete[i]?.$2) {
+              Prospetime.azi => true,
+              Prospetime.recent => false,
+              null => null,
+            },
             randuri: [
-              for (final t in termene)
+              for (final (i, t) in termene.indexed)
                 () {
                   final d = t.salvat.dosar;
+                  final pr = proaspete[i];
                   final (p1, p2) = partiDouaRanduri(d);
                   final ora = [
                     t.sedinta.ora,
@@ -234,16 +254,35 @@ class _TermeneUrmatoare extends StatelessWidget {
                   ].where((x) => x.isNotEmpty).join(' · ');
                   return <Widget>[
                     DouaRanduri(textRand(ziScurta(t.data, acum: acum), ingrosat: true), ora),
-                    DouaRanduri(
-                      Row(
-                        children: [
-                          _Punct(CuloriDosareService.instance.culoare(d)),
-                          Flexible(
-                            child: Text(d.numar, style: stilNumar, overflow: TextOverflow.ellipsis),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DouaRanduri(
+                          Row(
+                            children: [
+                              _Punct(CuloriDosareService.instance.culoare(d)),
+                              Flexible(
+                                child: Text(
+                                  d.numar,
+                                  style: stilNumar,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          d.obiect,
+                        ),
+                        if (pr != null) ...[
+                          const SizedBox(height: 6),
+                          Tooltip(
+                            message: pr.$1.text,
+                            child: PastilaProaspata(
+                              etichetaProaspata(pr.$1, acum),
+                              azi: pr.$2 == Prospetime.azi,
+                            ),
                           ),
                         ],
-                      ),
-                      d.obiect,
+                      ],
                     ),
                     DouaRanduri(textRand(p1), p2),
                     DouaRanduri(textRand(d.instanta), d.sectie),

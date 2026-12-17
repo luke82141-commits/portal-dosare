@@ -65,6 +65,18 @@ final _dosare = [
 ];
 
 void main() {
+  test('Mai mulți ani: se adună și se compară cu tot atâția ani dinainte', () {
+    final unu = calculeazaStatistici(_dosare, 2026);
+    final doi = calculeazaStatistici(_dosare, 2026, ani: {2025, 2026});
+    expect(doi.ani, [2025, 2026]);
+    expect(doi.perioada, '2025–2026');
+    expect(doi.perioadaTrecuta, '2023–2024');
+    expect(doi.totalDosare, unu.totalDosare + unu.totalDosareAnTrecut);
+    expect(doi.totalTermene, unu.totalTermene + unu.totalTermeneAnTrecut);
+    expect(etichetaAni([2022, 2024]), '2022, 2024');
+    expect(etichetaAni([2026]), '2026');
+  });
+
   test('Statisticile pe an: luni, amânări, soluții, faze, instanțe', () {
     final s = calculeazaStatistici(_dosare, 2026);
     expect(s.totalDosare, 2);

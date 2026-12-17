@@ -26,7 +26,8 @@ class ClientService extends ChangeNotifier {
 
   /// Numele comparat fără diacritice, ghilimele și semne: portalurile scriu
   /// aceeași parte și „ŞERBAN”, și „ȘERBAN”, cu spații sau ghilimele în plus.
-  static String _nume(String s) => _fara(s).replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+  static String numeParte(String s) =>
+      _fara(s).replaceAll('.', '').replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 
   Future<void> incarca() async {
     final prefs = await SharedPreferences.getInstance();
@@ -34,9 +35,11 @@ class ClientService extends ChangeNotifier {
     _clienti = {
       for (final s in l)
         if (s.indexOf('\u0001') case final i when i > 0)
-          s.substring(0, i): _nume(s.substring(i + 1)),
+          s.substring(0, i): numeParte(s.substring(i + 1)),
     };
-    _globale = {for (final n in prefs.getStringList(cheieGlobale) ?? const <String>[]) _nume(n)};
+    _globale = {
+      for (final n in prefs.getStringList(cheieGlobale) ?? const <String>[]) numeParte(n),
+    };
     notifyListeners();
   }
 
@@ -46,12 +49,12 @@ class ClientService extends ChangeNotifier {
     if (c != null) {
       if (c.isEmpty) return null;
       for (final p in d.parti) {
-        if (_nume(p.nume) == c) return p;
+        if (numeParte(p.nume) == c) return p;
       }
       return null;
     }
     for (final p in d.parti) {
-      if (_globale.contains(_nume(p.nume))) return p;
+      if (_globale.contains(numeParte(p.nume))) return p;
     }
     return null;
   }
@@ -60,25 +63,25 @@ class ClientService extends ChangeNotifier {
 
   bool esteClient(Dosar d, Parte p) {
     final c = parteaClientului(d);
-    return c != null && _nume(c.nume) == _nume(p.nume);
+    return c != null && numeParte(c.nume) == numeParte(p.nume);
   }
 
   /// [p] e marcată în toate dosarele.
-  bool esteGlobala(Parte p) => _globale.contains(_nume(p.nume));
+  bool esteGlobala(Parte p) => _globale.contains(numeParte(p.nume));
 
   /// Celelalte dosare din [dosare] în care apare partea [p].
   List<Dosar> alteDosareCu(Parte p, Dosar d, Iterable<Dosar> dosare) {
-    final n = _nume(p.nume);
+    final n = numeParte(p.nume);
     return [
       for (final x in dosare)
-        if (x.numar != d.numar && x.parti.any((q) => _nume(q.nume) == n)) x,
+        if (x.numar != d.numar && x.parti.any((q) => numeParte(q.nume) == n)) x,
     ];
   }
 
   /// Alege [p] drept partea mea în [d]; dacă era deja, o scoate.
   /// Cu [peste], la fel în toate dosarele în care apare.
   Future<void> comuta(Dosar d, Parte p, {bool peste = false}) async {
-    final n = _nume(p.nume);
+    final n = numeParte(p.nume);
     if (esteClient(d, p)) {
       if (peste) {
         _globale.remove(n);

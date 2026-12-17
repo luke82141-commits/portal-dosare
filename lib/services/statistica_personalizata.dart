@@ -1,0 +1,400 @@
+import '../models/dosar_model.dart';
+import 'client_service.dart';
+import 'excel_service.dart' show ultimaHotarare;
+import 'raport_service.dart' show TipSolutie, tipSolutie;
+
+// „Statistică personalizată” (macheta 11): alegi din perspectiva cui, ce
+// măsori și pe ce împarți, iar aici se fac numărătorile. Fără Flutter, ca să
+// poată fi testat și refolosit în aplicația de telefon.
+
+enum Perspectiva {
+  parteaMea('Partea mea'),
+  parte('O parte anume'),
+  toate('Toate dosarele');
+
+  final String eticheta;
+  const Perspectiva(this.eticheta);
+}
+
+enum Masura {
+  rezultat('Rezultatul hotărârilor', 'favorabil · parțial · nefavorabil · în curs'),
+  solutii('Soluțiile', 'admite · admite în parte · respinge · alte'),
+  termene('Termene și amânări', 'amânări · hotărâri · alte termene · viitoare'),
+  durata('Durata până la hotărâre', 'de la înregistrare până la ultima hotărâre'),
+  dosare('Numărul de dosare', 'câte dosare are fiecare rând');
+
+  final String eticheta;
+  final String detaliu;
+  const Masura(this.eticheta, this.detaliu);
+}
+
+enum Impartire {
+  instanta('Instanță'),
+  complet('Complet'),
+  materie('Materie'),
+  obiect('Obiect'),
+  stadiu('Stadiu'),
+  calitate('Calitatea părții'),
+  anDosar('Anul dosarului'),
+  luna('Luna hotărârii / termenului'),
+  nimic('Fără împărțire');
+
+  final String eticheta;
+  const Impartire(this.eticheta);
+}
+
+/// O statistică aleasă; se poate salva și redeschide.
+class Configurare {
+  final Perspectiva perspectiva;
+
+  /// Numele părții, la [Perspectiva.parte].
+  final String parte;
+  final Masura masura;
+  final Impartire impartire;
+
+  /// Anul evenimentelor numărate (hotărâre, termen, înregistrare); null = toți.
+  final int? an;
+
+  const Configurare({
+    this.perspectiva = Perspectiva.parteaMea,
+    this.parte = '',
+    this.masura = Masura.rezultat,
+    this.impartire = Impartire.instanta,
+    this.an,
+  });
+
+  /// Rezultatul (favorabil…) și calitatea au sens doar pentru o parte.
+  bool get cuParte => perspectiva != Perspectiva.toate;
+
+  Masura get masuraEfectiva => !cuParte && masura == Masura.rezultat ? Masura.solutii : masura;
+  Impartire get impartireEfectiva =>
+      !cuParte && impartire == Impartire.calitate ? Impartire.instanta : impartire;
+
+  Configurare copie({
+    Perspectiva? perspectiva,
+    String? parte,
+    Masura? masura,
+    Impartire? impartire,
+    int? Function()? an,
+  }) => Configurare(
+    perspectiva: perspectiva ?? this.perspectiva,
+    parte: parte ?? this.parte,
+    masura: masura ?? this.masura,
+    impartire: impartire ?? this.impartire,
+    an: an == null ? this.an : an(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'perspectiva': perspectiva.name,
+    'parte': parte,
+    'masura': masura.name,
+    'impartire': impartire.name,
+    'an': an,
+  };
+
+  factory Configurare.fromJson(Map<String, dynamic> j) {
+    T dupaNume<T extends Enum>(List<T> valori, Object? n, T implicit) =>
+        valori.where((v) => v.name == n).firstOrNull ?? implicit;
+    return Configurare(
+      perspectiva: dupaNume(Perspectiva.values, j['perspectiva'], Perspectiva.parteaMea),
+      parte: (j['parte'] as String?) ?? '',
+      masura: dupaNume(Masura.values, j['masura'], Masura.rezultat),
+      impartire: dupaNume(Impartire.values, j['impartire'], Impartire.instanta),
+      an: j['an'] as int?,
+    );
+  }
+
+  /// Un nume scurt pentru o statistică salvată.
+  String get numeImplicit {
+    final cine = switch (perspectiva) {
+      Perspectiva.parteaMea => 'Partea mea',
+      Perspectiva.parte => parte.isEmpty ? 'O parte' : _scurt(parte),
+      Perspectiva.toate => 'Toate dosarele',
+    };
+    final pe = impartireEfectiva == Impartire.nimic
+        ? ''
+        : ' pe ${impartireEfectiva.eticheta.toLowerCase()}';
+    return '$cine · ${masuraEfectiva.eticheta.toLowerCase()}$pe${an == null ? '' : ' · $an'}';
+  }
+
+  static String _scurt(String s) {
+    final c = s.split(RegExp(r'\s+')).take(3).join(' ');
+    return c.length < s.length ? '$c…' : c;
+  }
+}
+
+// Categoriile, în ordinea din legendă.
+const catFavorabil = 'Favorabil';
+const catPartial = 'Parțial';
+const catNefavorabil = 'Nefavorabil';
+const catNeclar = 'Fără calitate clară';
+const catInCurs = 'În curs';
+const catAdmite = 'Admite';
+const catAdmiteInParte = 'Admite în parte';
+const catRespinge = 'Respinge';
+const catAlte = 'Alte soluții';
+const catAmanari = 'Amânări';
+const catHotarari = 'Hotărâri';
+const catAlteTermene = 'Alte termene';
+const catViitoare = 'Viitoare';
+const catSub6Luni = 'Sub 6 luni';
+const cat6la12 = '6–12 luni';
+const cat1la2Ani = '1–2 ani';
+const catPeste2Ani = 'Peste 2 ani';
+const catDosare = 'Dosare';
+
+/// Un rând al rezultatului: câte unități în fiecare categorie și dosarele
+/// din spatele lor.
+class RandStatistica {
+  final String eticheta;
+  final Map<String, int> numar = {};
+  final Set<DosarSalvat> dosare = {};
+  final List<int> zile = [];
+  RandStatistica(this.eticheta);
+
+  int get total => numar.values.fold(0, (a, b) => a + b);
+  int n(String categorie) => numar[categorie] ?? 0;
+
+  /// Câte au hotărâre cu rezultat cunoscut (pentru procentul favorabil).
+  int get cuRezultat => n(catFavorabil) + n(catPartial) + n(catNefavorabil);
+  double? get procentFavorabil => cuRezultat == 0 ? null : n(catFavorabil) * 100 / cuRezultat;
+
+  double? get medieZile => zile.isEmpty ? null : zile.fold(0, (a, b) => a + b) / zile.length;
+
+  void _adauga(String categorie, DosarSalvat s, {int? zileDurata}) {
+    numar[categorie] = n(categorie) + 1;
+    dosare.add(s);
+    if (zileDurata != null) zile.add(zileDurata);
+  }
+}
+
+class RezultatStatistica {
+  final Configurare config;
+  final List<String> categorii;
+
+  /// „dosare” sau „termene”.
+  final String unitate;
+  final List<RandStatistica> randuri;
+  final RandStatistica total;
+
+  /// Calitățile părții (reclamant în 27, pârât în 16), la perspectiva unei părți.
+  final Map<String, int> calitati;
+
+  const RezultatStatistica({
+    required this.config,
+    required this.categorii,
+    required this.unitate,
+    required this.randuri,
+    required this.total,
+    required this.calitati,
+  });
+}
+
+List<String> categoriiMasura(Masura m) => switch (m) {
+  Masura.rezultat => [catFavorabil, catPartial, catNefavorabil, catNeclar, catInCurs],
+  Masura.solutii => [catAdmite, catAdmiteInParte, catRespinge, catAlte, catInCurs],
+  Masura.termene => [catAmanari, catHotarari, catAlteTermene, catViitoare],
+  Masura.durata => [catSub6Luni, cat6la12, cat1la2Ani, catPeste2Ani],
+  Masura.dosare => [catDosare],
+};
+
+const _luni = [
+  'ian.',
+  'feb.',
+  'mar.',
+  'apr.',
+  'mai',
+  'iun.',
+  'iul.',
+  'aug.',
+  'sep.',
+  'oct.',
+  'nov.',
+  'dec.',
+];
+
+/// Toate numele de părți din dosare, cu numărul de dosare în care apar, cele
+/// mai frecvente întâi (pentru alegerea „O parte anume”).
+List<(String, int)> partiDinDosare(Iterable<DosarSalvat> dosare) {
+  final nume = <String, String>{};
+  final numar = <String, int>{};
+  for (final s in dosare) {
+    final vazute = <String>{};
+    for (final p in s.dosar.parti) {
+      final k = ClientService.numeParte(p.nume);
+      if (k.isEmpty || !vazute.add(k)) continue;
+      nume.putIfAbsent(k, () => p.nume.trim().replaceAll(RegExp(r'\s+'), ' '));
+      numar[k] = (numar[k] ?? 0) + 1;
+    }
+  }
+  final l = [for (final e in numar.entries) (nume[e.key]!, e.value)]
+    ..sort((a, b) => b.$2 != a.$2 ? b.$2.compareTo(a.$2) : a.$1.compareTo(b.$1));
+  return l;
+}
+
+/// Calculează statistica [c] pe [dosare] (deja filtrate). [completul] dă
+/// completul unui dosar (vezi filtrele de la Dosare urmărite).
+RezultatStatistica calculeazaStatistica(
+  Configurare c,
+  Iterable<DosarSalvat> dosare, {
+  required ClientService clienti,
+  required DateTime acum,
+  String? Function(Dosar d)? completul,
+}) {
+  final masura = c.masuraEfectiva;
+  final impartire = c.impartireEfectiva;
+  final cautat = ClientService.numeParte(c.parte);
+  final azi = DateTime(acum.year, acum.month, acum.day);
+
+  Parte? parteaDin(Dosar d) => switch (c.perspectiva) {
+    Perspectiva.parteaMea => clienti.parteaClientului(d),
+    Perspectiva.parte =>
+      cautat.isEmpty
+          ? null
+          : d.parti.where((p) => ClientService.numeParte(p.nume) == cautat).firstOrNull,
+    Perspectiva.toate => null,
+  };
+
+  final randuri = <String, RandStatistica>{};
+  final total = RandStatistica('Total');
+  final calitati = <String, int>{};
+
+  String cheieRand(Dosar d, Parte? p, DateTime? data) {
+    String sauNeprecizat(String s) => s.trim().isEmpty ? 'Neprecizat' : s.trim();
+    return switch (impartire) {
+      Impartire.instanta => sauNeprecizat(d.instanta),
+      Impartire.complet => sauNeprecizat(completul?.call(d) ?? ''),
+      Impartire.materie => sauNeprecizat(d.categorie),
+      Impartire.obiect => sauNeprecizat(d.obiect.toLowerCase()),
+      Impartire.stadiu => sauNeprecizat(d.stadiuProcesual),
+      Impartire.calitate => sauNeprecizat(p?.calitate ?? ''),
+      Impartire.anDosar => d.data == null ? 'Neprecizat' : '${d.data!.year}',
+      Impartire.luna => data == null ? 'Fără dată' : '${_luni[data.month - 1]} ${data.year}',
+      Impartire.nimic => 'Toate',
+    };
+  }
+
+  void numara(DosarSalvat s, Parte? p, DateTime? data, String cat, {int? zile}) {
+    final k = cheieRand(s.dosar, p, data);
+    randuri.putIfAbsent(k, () => RandStatistica(k))._adauga(cat, s, zileDurata: zile);
+    total._adauga(cat, s, zileDurata: zile);
+  }
+
+  bool inAn(DateTime? d) => c.an == null || d?.year == c.an;
+
+  for (final s in dosare) {
+    final d = s.dosar;
+    final p = parteaDin(d);
+    if (c.cuParte && p == null) continue;
+    if (p != null) {
+      final cal = p.calitate.trim().isEmpty ? 'Neprecizat' : p.calitate.trim();
+      calitati[cal] = (calitati[cal] ?? 0) + 1;
+    }
+    final h = ultimaHotarare(d);
+    final dataH = h?.dataPronuntare ?? h?.data;
+    switch (masura) {
+      case Masura.rezultat:
+        if (h == null) {
+          if (c.an == null || d.sedinte.any((t) => t.data?.year == c.an)) {
+            numara(s, p, null, catInCurs);
+          }
+        } else if (inAn(dataH)) {
+          final r = rezultatPentruClient(p, h);
+          numara(s, p, dataH, switch (r) {
+            'Favorabil' => catFavorabil,
+            'Parțial' => catPartial,
+            'Nefavorabil' => catNefavorabil,
+            _ => catNeclar,
+          });
+        }
+      case Masura.solutii:
+        if (h == null) {
+          if (c.an == null || d.sedinte.any((t) => t.data?.year == c.an)) {
+            numara(s, p, null, catInCurs);
+          }
+        } else if (inAn(dataH)) {
+          numara(s, p, dataH, switch (tipSolutie(h)) {
+            TipSolutie.admite => catAdmite,
+            TipSolutie.admiteInParte => catAdmiteInParte,
+            TipSolutie.respinge => catRespinge,
+            _ => catAlte,
+          });
+        }
+      case Masura.termene:
+        for (final t in d.sedinte) {
+          final z = t.data;
+          if (z == null || !inAn(z)) continue;
+          final cat = !z.isBefore(azi)
+              ? catViitoare
+              : tipSolutie(t) == TipSolutie.amanare
+              ? catAmanari
+              : identical(t, h) || (t.solutie.isNotEmpty && tipSolutie(t) != TipSolutie.alta)
+              ? catHotarari
+              : catAlteTermene;
+          numara(s, p, z, cat);
+        }
+      case Masura.durata:
+        final inreg = d.data;
+        if (h == null || inreg == null || dataH == null || !inAn(dataH)) continue;
+        final zile = dataH.difference(inreg).inDays;
+        if (zile < 0) continue;
+        numara(
+          s,
+          p,
+          dataH,
+          zile < 183
+              ? catSub6Luni
+              : zile < 365
+              ? cat6la12
+              : zile < 730
+              ? cat1la2Ani
+              : catPeste2Ani,
+          zile: zile,
+        );
+      case Masura.dosare:
+        if (!inAn(d.data)) continue;
+        numara(s, p, d.data, catDosare);
+    }
+  }
+
+  final lista = randuri.values.toList()
+    ..sort((a, b) {
+      if (impartire == Impartire.anDosar || impartire == Impartire.luna) {
+        final x = a.dosare.isEmpty ? 0 : _cheieTimp(a.eticheta);
+        final y = b.dosare.isEmpty ? 0 : _cheieTimp(b.eticheta);
+        return y.compareTo(x);
+      }
+      return b.total != a.total ? b.total.compareTo(a.total) : a.eticheta.compareTo(b.eticheta);
+    });
+  return RezultatStatistica(
+    config: c,
+    categorii: categoriiMasura(masura),
+    unitate: masura == Masura.termene ? 'termene' : 'dosare',
+    randuri: lista,
+    total: total,
+    calitati: calitati,
+  );
+}
+
+/// „mar. 2026” → 202603, „2025” → 202500, ca să ordonăm cronologic.
+int _cheieTimp(String e) {
+  final p = e.split(' ');
+  if (p.length == 2) {
+    final l = _luni.indexOf(p[0]);
+    return (int.tryParse(p[1]) ?? 0) * 100 + (l < 0 ? 0 : l + 1);
+  }
+  return (int.tryParse(e) ?? 0) * 100;
+}
+
+/// Primele [cate] rânduri, iar restul strânse în „Alte N” (dacă sunt mai
+/// mult de unul în plus).
+List<RandStatistica> randuriDeAratat(List<RandStatistica> r, {int cate = 8}) {
+  if (r.length <= cate + 1) return r;
+  final alte = RandStatistica('Alte ${r.length - cate}');
+  for (final x in r.skip(cate)) {
+    x.numar.forEach((k, v) => alte.numar[k] = alte.n(k) + v);
+    alte.dosare.addAll(x.dosare);
+    alte.zile.addAll(x.zile);
+  }
+  return [...r.take(cate), alte];
+}

@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 Statistici _st({bool gol = false}) => Statistici(
   an: 2026,
+  ani: const [2026],
   dosareInregistrate: gol ? List.filled(12, 0) : [3, 5, 2, 4, 6, 1, 0, 2, 7, 4, 3, 2],
   dosareInregistrateAnTrecut: gol ? List.filled(12, 0) : [2, 2, 3, 1, 4, 2, 1, 1, 3, 2, 2, 1],
   termene: gol ? List.filled(12, 0) : [12, 18, 9, 14, 22, 11, 3, 6, 25, 19, 16, 8],

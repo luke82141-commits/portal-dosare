@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../web/salveaza_fisier.dart';
 import '../services/backup_service.dart';
 import '../theme/app_theme.dart';
 
@@ -27,15 +27,12 @@ class _BackupScreenState extends State<BackupScreen> {
 
   Future<void> _trimite(String json, String nume) async {
     final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile.fromData(Uint8List.fromList(utf8.encode(json)), mimeType: 'application/json'),
-        ],
-        fileNameOverrides: [nume],
-        subject: 'Backup Portal Dosare',
-        sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
-      ),
+    await salveazaSauTrimite(
+      nume,
+      Uint8List.fromList(utf8.encode(json)),
+      'application/json',
+      subiect: 'Backup Portal Dosare',
+      origine: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
     );
   }
 

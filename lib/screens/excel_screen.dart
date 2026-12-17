@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../web/salveaza_fisier.dart';
 import '../services/biblioteca_service.dart';
 import '../services/client_service.dart';
 import '../services/excel_service.dart';
@@ -40,18 +40,10 @@ class _ExcelScreenState extends State<ExcelScreen> {
       final azi = DateTime.now();
       String d(int n) => n.toString().padLeft(2, '0');
       final nume = 'Situatia dosarelor ${azi.year}-${d(azi.month)}-${d(azi.day)}.xlsx';
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(
-              date,
-              name: nume,
-              mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ),
-          ],
-          fileNameOverrides: [nume],
-          subject: nume,
-        ),
+      await salveazaSauTrimite(
+        nume,
+        date,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Fișierul nu a putut fi creat: $e')));

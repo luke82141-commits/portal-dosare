@@ -3,9 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/widgets.dart' as pw;
-import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../web/salveaza_fisier.dart';
 import '../services/biblioteca_service.dart';
 import '../services/pro_service.dart';
 import '../services/raport_export.dart';
@@ -70,13 +70,7 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
         tip = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
       }
       final nume = numeFisierRaport(raport, extensie);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile.fromData(date, mimeType: tip, name: nume)],
-          fileNameOverrides: [nume],
-          subject: nume,
-        ),
-      );
+      await salveazaSauTrimite(nume, date, tip);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Raportul nu a putut fi creat: $e')));
     } finally {
