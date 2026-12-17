@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'retea.dart';
@@ -54,12 +55,15 @@ class PortalNouService {
     _instanteLa = null;
   }
 
-  static const Map<String, String> _antete = {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-    'Origin': 'https://portal.csm1909.ro',
-    'Referer': 'https://portal.csm1909.ro/',
-  };
+  static const Map<String, String> _antete = kIsWeb
+      // În browser, Origin și Referer le pune browserul (nu se pot seta).
+      ? {'Content-Type': 'application/json', 'Accept': 'application/json'}
+      : {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Origin': 'https://portal.csm1909.ro',
+          'Referer': 'https://portal.csm1909.ro/',
+        };
 
   Future<dynamic> _cere(String cale, [Object? corp]) async {
     final uri = _baza.resolve(cale);
