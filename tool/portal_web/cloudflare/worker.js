@@ -6,7 +6,8 @@
 
 const PROIECT = 'portal-dosare';
 const SITE = 'https://vps-984b7369.vps.ovh.net';
-const TINTA = 'https://legislatie.just.ro';
+// Documentația oficială dă adresa pe http; https mai răspunde 502 prin Cloudflare.
+const TINTE = ['https://legislatie.just.ro', 'http://legislatie.just.ro'];
 const CAI = [/^\/apiws\/FreeWebService\.svc\/SOAP$/, /^\/Public\/[A-Za-z]+(\/\d+)?$/];
 const CHEI = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
@@ -48,8 +49,12 @@ export default {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/proba') {
-      const r = await fetch(TINTA + '/', { headers: { 'User-Agent': 'Mozilla/5.0' } }).catch((e) => ({ status: 'eroare ' + e.message }));
-      return new Response(`legislatie: ${r.status}\n`, { headers: cors });
+      let text = '';
+      for (const t of TINTE) {
+        const r = await fetch(t + '/', { headers: { 'User-Agent': 'Mozilla/5.0' } }).catch((e) => ({ status: 'eroare ' + e.message }));
+        text += `legislatie ${t.split(':')[0]}: ${r.status}\n`;
+      }
+      return new Response(text, { headers: cors });
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (!CAI.some((re) => re.test(url.pathname))) return new Response('Nu', { status: 404, headers: cors });
@@ -62,11 +67,13 @@ export default {
       const v = req.headers.get(k);
       if (v) antete.set(k, v);
     }
-    const r = await fetch(TINTA + url.pathname + url.search, {
-      method: req.method,
-      headers: antete,
-      body: req.method === 'POST' ? await req.arrayBuffer() : undefined,
-    });
+    const corp = req.method === 'POST' ? await req.arrayBuffer() : undefined;
+    let r;
+    for (const t of TINTE) {
+      r = await fetch(t + url.pathname + url.search, { method: req.method, headers: antete, body: corp })
+        .catch((e) => new Response('Eroare: ' + e.message, { status: 502 }));
+      if (r.status < 500) break;
+    }
     const raspuns = new Response(r.body, r);
     for (const [k, v] of Object.entries(cors)) raspuns.headers.set(k, v);
     return raspuns;
