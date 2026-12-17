@@ -5,7 +5,9 @@ import '../screens/sincronizare_calendar_screen.dart';
 import '../services/biblioteca_service.dart';
 import '../services/client_service.dart';
 import '../services/culori_service.dart';
+import '../widgets/parcurs_dosar.dart';
 import 'date_desktop.dart';
+import 'dosar_desktop.dart' show EtapaRand;
 import 'filtre_urmarite.dart';
 import 'shell_desktop.dart';
 import 'stil.dart';
@@ -96,18 +98,26 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
     _Ordine.adaugat => b.adaugatLa.compareTo(a.adaugatLa),
   };
 
-  Future<void> _nuMaiUrmari(DosarSalvat s) async {
+  Future<void> _nuMaiUrmariGrup(List<DosarSalvat> g) async {
     final messenger = ScaffoldMessenger.of(context);
-    await BibliotecaService.instance.sterge(s.dosar.cheie);
+    for (final s in g) {
+      await BibliotecaService.instance.sterge(s.dosar.cheie);
+    }
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Nu mai urmărești ${s.dosar.numar}.'),
+        content: Text('Nu mai urmărești ${g.first.dosar.numar}.'),
         action: SnackBarAction(
           label: 'Anulează',
-          onPressed: () => BibliotecaService.instance.restaureaza([s]),
+          onPressed: () => BibliotecaService.instance.restaureaza(g),
         ),
       ),
     );
+  }
+
+  static List<DosarSalvat> _ordoneazaEtape(List<DosarSalvat> g) {
+    if (g.length == 1) return g;
+    final ordine = ParcursDosar.ordoneaza([for (final s in g) s.dosar]);
+    return [for (final d in ordine) g.firstWhere((s) => identical(s.dosar, d))];
   }
 
   static Widget _eticheta(String t) => SizedBox(
@@ -332,8 +342,18 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
               return n;
             }(),
         };
-        final dosare = toate.where((s) => _trece(s, acum)).toList()
+        final filtrate = toate.where((s) => _trece(s, acum)).toList()
           ..sort((a, b) => _compara(a, b, acum));
+        // Fondul și căile de atac (același număr) sunt un singur dosar, cu etape.
+        final peNumar = <String, List<DosarSalvat>>{};
+        for (final s in toate) {
+          (peNumar[s.dosar.numar] ??= []).add(s);
+        }
+        final vazute = <String>{};
+        final dosare = <List<DosarSalvat>>[
+          for (final s in filtrate)
+            if (vazute.add(s.dosar.numar)) _ordoneazaEtape(peNumar[s.dosar.numar]!),
+        ];
 
         // Alt filtru, altă ordine sau alt text: înapoi la prima pagină.
         final semn =
@@ -346,7 +366,22 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
         if (_pagina >= pagini) _pagina = pagini - 1;
         final deLa = _pagina * _peP;
         final peAceasta = dosare.sublist(deLa, (deLa + _peP).clamp(0, dosare.length));
-        final proaspete = [for (final s in peAceasta) schimbareProaspata(s, acum)];
+        final proaspete = [
+          for (final g in peAceasta)
+            () {
+              (Modificare, Prospetime)? best;
+              for (final s in g) {
+                final p = schimbareProaspata(s, acum);
+                if (p == null) continue;
+                if (best == null ||
+                    (p.$2 == Prospetime.azi && best.$2 != Prospetime.azi) ||
+                    (p.$2 == best.$2 && p.$1.detectataLa.isAfter(best.$1.detectataLa))) {
+                  best = p;
+                }
+              }
+              return best;
+            }(),
+        ];
 
         return SingleChildScrollView(
           controller: _scroll,
@@ -358,7 +393,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                 'Dosare urmărite',
                 sub: toate.isEmpty
                     ? 'Nu urmărești încă niciun dosar.'
-                    : '${toate.length} ${toate.length == 1 ? 'dosar' : 'dosare'} · verificate automat pe portaluri',
+                    : '${peNumar.length} ${peNumar.length == 1 ? 'dosar' : 'dosare'} · verificate automat pe portaluri',
                 actiuni: [
                   Buton(
                     'Google Calendar',
@@ -420,19 +455,25 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                           )
                         : null,
                   ),
-                  onRand: (i) => nav.deschideDosar(peAceasta[i].dosar),
+                  onRand: (i) => nav.deschideDosar(peAceasta[i].last.dosar),
                   proaspat: (i) => switch (proaspete[i]?.$2) {
                     Prospetime.azi => true,
                     Prospetime.recent => false,
                     null => null,
                   },
                   randuri: [
-                    for (final (i, s) in peAceasta.indexed)
+                    for (final (i, g) in peAceasta.indexed)
                       () {
+                        final s = g.last;
                         final d = s.dosar;
                         final pr = proaspete[i];
                         final (p1, p2) = partiDouaRanduri(d);
-                        final urm = _urm[s];
+                        Sedinta? urm;
+                        for (final e in g) {
+                          final u = _urm[e];
+                          if (u != null && (urm == null || u.data!.isBefore(urm.data!))) urm = u;
+                        }
+                        final necitite = g.fold<int>(0, (a, e) => a + e.necitite);
                         return <Widget>[
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -456,10 +497,10 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    if (s.necitite > 0) ...[
+                                    if (necitite > 0) ...[
                                       const SizedBox(width: 8),
                                       Eticheta(
-                                        '${s.necitite} nou${s.necitite == 1 ? '' : 'e'}',
+                                        '$necitite nou${necitite == 1 ? '' : 'e'}',
                                         tip: TipEticheta.verde,
                                       ),
                                     ],
@@ -480,7 +521,19 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                             ],
                           ),
                           DouaRanduri(textRand(p1), p2),
-                          DouaRanduri(textRand(d.instanta), d.sectie),
+                          if (g.length == 1)
+                            DouaRanduri(textRand(d.instanta), d.sectie)
+                          else
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final (j, e) in g.indexed) ...[
+                                  if (j > 0) const SizedBox(height: 5),
+                                  EtapaRand(e.dosar, acum: acum),
+                                ],
+                              ],
+                            ),
                           Align(
                             alignment: Alignment.centerLeft,
                             child: etichetaStadiu(d.stadiuProcesual),
@@ -501,7 +554,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                                 size: 20,
                                 color: D.textSecundar,
                               ),
-                              onPressed: () => _nuMaiUrmari(s),
+                              onPressed: () => _nuMaiUrmariGrup(g),
                             ),
                           ),
                         ];
