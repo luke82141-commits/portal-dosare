@@ -1054,10 +1054,11 @@ class _Grafic extends StatelessWidget {
         ),
         if (r.randuri.length > 1) ...[
           const SizedBox(height: 16),
-          LayoutBuilder(
-            builder: (context, c) {
-              final coloane = math.max(2, (c.maxWidth / 170).floor());
-              final latime = (c.maxWidth - (coloane - 1) * 10) / coloane;
+          // Fără LayoutBuilder: graficul stă într-un IntrinsicHeight, iar
+          // LayoutBuilder nu-și poate raporta înălțimea, deci rândul tăia cercurile mici.
+          Builder(
+            builder: (context) {
+              const latime = 158.0;
               return Wrap(
                 spacing: 10,
                 runSpacing: 10,
@@ -1352,6 +1353,23 @@ class _TabelCifre extends StatelessWidget {
       _ when c.length > 11 => c.split(' ').first,
       _ => c,
     };
+    // Cu multe coloane, antetul folosește abrevieri (numele întreg apare la
+    // trecerea cu mouse-ul), ca să nu se micșoreze până devine ilizibil.
+    final multe = categorii.length > 4;
+    String abreviat(String c) {
+      final x = scurt(c);
+      if (!multe) return x;
+      return switch (c) {
+        catAdmite => 'Adm.',
+        catAdmiteInParte => 'Parț.',
+        catRespinge => 'Resp.',
+        catInCurs => 'Curs',
+        catAlte => 'Alte',
+        _ when x.length > 6 => '${x.substring(0, 4)}.',
+        _ => x,
+      };
+    }
+
     final extra = switch (m) {
       Masura.rezultat => '% fav.',
       Masura.durata => 'Medie',
@@ -1365,9 +1383,10 @@ class _TabelCifre extends StatelessWidget {
     final coloane = [
       r.config.impartireEfectiva == Impartire.nimic ? '' : r.config.impartireEfectiva.eticheta,
       r.unitate == 'termene' ? 'Termene' : 'Dosare',
-      if (m != Masura.dosare) ...categorii.map(scurt),
+      if (m != Masura.dosare) ...categorii.map(abreviat),
       ?extra,
     ];
+    final complete = [coloane[0], coloane[1], if (m != Masura.dosare) ...categorii, ?extra];
     final randuri = [...r.randuri, r.total];
     TextStyle stil(bool total, {bool verde = false}) => TextStyle(
       fontSize: 13.5,
@@ -1392,18 +1411,21 @@ class _TabelCifre extends StatelessWidget {
                 Expanded(
                   flex: i == 0 ? 3 : 1,
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 10, 8, 0, 8),
+                    padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 6, 8, 0, 8),
                     // Un singur rând; dacă nu încape, se micșorează, nu se rupe.
                     child: Align(
                       alignment: i == 0 ? Alignment.centerLeft : Alignment.centerRight,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: i == 0 ? Alignment.centerLeft : Alignment.centerRight,
-                        child: Text(
-                          c.toUpperCase(),
-                          maxLines: 1,
-                          softWrap: false,
-                          style: stilAntetTabel.copyWith(letterSpacing: 0.3),
+                        child: Tooltip(
+                          message: complete[i],
+                          child: Text(
+                            c.toUpperCase(),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: stilAntetTabel.copyWith(letterSpacing: 0.3),
+                          ),
                         ),
                       ),
                     ),
