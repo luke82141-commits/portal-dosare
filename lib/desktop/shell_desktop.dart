@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/dosar_model.dart';
+import '../screens/backup_screen.dart';
 import '../widgets/comutator_tema.dart';
 import '../screens/calculator_termene_screen.dart';
 import '../screens/calendar_screen.dart';
@@ -396,6 +397,9 @@ class _ContulMeu extends StatelessWidget {
         position: PopupMenuPosition.over,
         onSelected: (v) async {
           if (v == 'sugestie') onSugestie();
+          if (v == 'backup' && context.mounted) {
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BackupScreen()));
+          }
           if (v == 'iesire') {
             final sigur = await showDialog<bool>(
               context: context,
@@ -415,6 +419,7 @@ class _ContulMeu extends StatelessWidget {
           }
         },
         itemBuilder: (_) => [
+          const PopupMenuItem(value: 'backup', child: Text('Backup: adaugă dosarele de pe telefon')),
           const PopupMenuItem(value: 'sugestie', child: Text('Trimite o sugestie')),
           if (ContWeb.activ) const PopupMenuItem(value: 'iesire', child: Text('Ieși din cont')),
         ],

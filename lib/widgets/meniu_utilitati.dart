@@ -134,14 +134,14 @@ class _MeniuUtilitati extends StatelessWidget {
                 text: 'Fără sunet noaptea; dosarele importante sună oricând',
                 onTap: () => _deschide(context, const SetariNotificariScreen()),
               ),
-            // Doar pe telefon.
-            if (!kIsWeb)
-              _Unealta(
-                icon: Icons.save_alt,
-                titlu: 'Backup',
-                text: 'Salvează datele într-un fișier și mută-le pe alt telefon',
-                onTap: () => _deschide(context, const BackupScreen()),
-              ),
+            _Unealta(
+              icon: Icons.save_alt,
+              titlu: 'Backup',
+              text: kIsWeb
+                  ? 'Adaugă pe site dosarele din backup-ul de pe telefon'
+                  : 'Salvează datele într-un fișier și mută-le pe alt telefon',
+              onTap: () => _deschide(context, const BackupScreen()),
+            ),
             _Unealta(
               icon: Icons.lightbulb_outline,
               titlu: 'Trimite o sugestie',
