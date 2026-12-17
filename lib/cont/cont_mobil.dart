@@ -31,7 +31,7 @@ class ContMobil extends ChangeNotifier {
   ContMobil({http.Client? client}) : _http = client ?? http.Client();
   static final ContMobil instance = ContMobil();
 
-  static const site = 'https://vps-984b7369.vps.ovh.net';
+  static const site = 'https://portal-dosare.ro';
   static const _apiKey = 'AIzaSyDJiekKAYTyGc93looEfNi3qLedvp3_O18';
   static const _proiect = 'portal-dosare';
   static const _schema = 'portaldosare';

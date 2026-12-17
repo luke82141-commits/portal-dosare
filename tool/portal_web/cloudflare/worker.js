@@ -5,7 +5,8 @@
 // logat pe site (token Firebase verificat aici) și doar spre legislatie.just.ro.
 
 const PROIECT = 'portal-dosare';
-const SITE = 'https://vps-984b7369.vps.ovh.net';
+// Adresele site-ului: domeniul și adresa veche de la OVH (aplicațiile mai vechi).
+const SITURI = ['https://portal-dosare.ro', 'https://www.portal-dosare.ro', 'https://vps-984b7369.vps.ovh.net'];
 // Documentația oficială dă adresa pe http; https mai răspunde 502 prin Cloudflare.
 const TINTE = ['https://legislatie.just.ro', 'http://legislatie.just.ro'];
 const CAI = [/^\/apiws\/FreeWebService\.svc\/SOAP$/, /^\/Public\/[A-Za-z]+(\/\d+)?$/];
@@ -37,17 +38,18 @@ async function verifica(token) {
   return crypto.subtle.verify('RSASSA-PKCS1-v1_5', cheie, b64(s), new TextEncoder().encode(`${h}.${p}`));
 }
 
-const cors = {
-  'Access-Control-Allow-Origin': SITE,
+const corsPentru = (req) => ({
+  'Access-Control-Allow-Origin': SITURI.includes(req.headers.get('Origin')) ? req.headers.get('Origin') : SITURI[0],
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type, SOAPAction, Accept',
   'Access-Control-Max-Age': '86400',
   Vary: 'Origin',
-};
+});
 
 export default {
   async fetch(req) {
     const url = new URL(req.url);
+    const cors = corsPentru(req);
     if (url.pathname === '/proba') {
       let text = '';
       for (const t of TINTE) {

@@ -25,16 +25,32 @@ eroare() { printf '\n\033[1;31m✗ %s\033[0m\n' "$*"; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || eroare "Rulează cu sudo (vezi comanda din instrucțiuni)."
 
-# Numele serverului: cel dat de OVH (vps-....vps.ovh.net), dacă nu alegi altul.
+# Numele dat de OVH (vps-....vps.ovh.net): rămâne și el, pentru aplicațiile
+# de telefon mai vechi, care intră în cont prin această adresă.
+OVH="$(hostname -f 2>/dev/null || hostname)"
+case "$OVH" in
+  *.*) ;;
+  *) OVH="$(hostname).vps.ovh.net" ;;
+esac
+# Numele site-ului: domeniul ales (PORTAL_DOMENIU=portal-dosare.ro, ținut
+# minte la următoarele instalări), altfel cel de la OVH.
 if [ -n "${PORTAL_DOMENIU:-}" ]; then
   DOMENIU="$PORTAL_DOMENIU"
 elif [ -f /etc/portal-web/domeniu ]; then
   DOMENIU="$(cat /etc/portal-web/domeniu)"
 else
-  DOMENIU="$(hostname -f 2>/dev/null || hostname)"
+  DOMENIU="$OVH"
+fi
+# Pe domeniu: www.domeniu trimite la domeniu; adresa OVH merge în continuare.
+ADRESE="$DOMENIU"
+EXTRA=""
+if [ "$DOMENIU" != "$OVH" ]; then
+  ADRESE="$DOMENIU, $OVH"
   case "$DOMENIU" in
-    *.*) ;;
-    *) DOMENIU="$(hostname).vps.ovh.net" ;;
+    www.*) ;;
+    *) EXTRA="www.$DOMENIU {
+	redir https://$DOMENIU{uri} permanent
+}" ;;
   esac
 fi
 
@@ -116,7 +132,7 @@ if ! command -v caddy >/dev/null; then
   apt-get -o DPkg::Lock::Timeout=600 -y install -q caddy
 fi
 cat > /etc/caddy/portal-web.caddy <<EOF
-$DOMENIU {
+$ADRESE {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"
@@ -152,6 +168,7 @@ $DOMENIU {
 		}
 	}
 }
+$EXTRA
 EOF
 if [ ! -f /etc/caddy/Caddyfile ]; then
   echo 'import portal-web.caddy' > /etc/caddy/Caddyfile
