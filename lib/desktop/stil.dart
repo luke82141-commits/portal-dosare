@@ -393,7 +393,8 @@ class PastilaProaspata extends StatelessWidget {
           Flexible(
             child: Text(
               text,
-              maxLines: 2,
+              maxLines: 1,
+              softWrap: false,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: scris),
             ),

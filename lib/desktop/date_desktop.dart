@@ -72,7 +72,7 @@ enum Prospetime { azi, recent }
 }
 
 /// „Soluție nouă · acum 25 min”, „Document nou · ieri”.
-String etichetaProaspata(Modificare m, DateTime acum) {
+String etichetaProaspata(Modificare m, DateTime acum, {bool scurt = false}) {
   final ce = switch (tipSchimbare(m.text)) {
     TipSchimbare.solutie => 'Soluție nouă',
     TipSchimbare.termen => 'Termen nou',
@@ -86,12 +86,12 @@ String etichetaProaspata(Modificare m, DateTime acum) {
   final cand = min < 1
       ? 'acum'
       : min < 60
-      ? 'acum $min min'
+      ? (scurt ? '$min min' : 'acum $min min')
       : min < 24 * 60
-      ? 'acum ${min ~/ 60} h'
+      ? (scurt ? '${min ~/ 60} h' : 'acum ${min ~/ 60} h')
       : zile <= 1
       ? 'ieri'
-      : 'acum $zile zile';
+      : (scurt ? '$zile zile' : 'acum $zile zile');
   return '$ce · $cand';
 }
 

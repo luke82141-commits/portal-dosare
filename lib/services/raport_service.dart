@@ -106,6 +106,55 @@ TipSolutie tipSolutie(Sedinta s) {
   return TipSolutie.alta;
 }
 
+/// Numele soluției, pentru cele care nu sunt admite / respinge: „Alte
+/// soluții” se desface în soluțiile date efectiv (declinare, suspendare…).
+String numeSolutieDetaliat(Sedinta h) {
+  String fara(String x) => x
+      .toLowerCase()
+      .replaceAll(RegExp('[ăâ]'), 'a')
+      .replaceAll('î', 'i')
+      .replaceAll(RegExp('[șş]'), 's')
+      .replaceAll(RegExp('[țţ]'), 't');
+  for (final text in [h.solutie, h.solutieSumar]) {
+    final t = fara(text).trim();
+    if (t.isEmpty) continue;
+    for (final (re, nume) in _solutiiCunoscute) {
+      if (RegExp(re).hasMatch(t)) return nume;
+    }
+    // Altfel, primele cuvinte ale soluției, cum le scrie instanța.
+    final cuvinte = text.trim().split(RegExp(r'\s+')).take(3).join(' ');
+    final scurt = cuvinte.length > 28 ? '${cuvinte.substring(0, 27)}…' : cuvinte;
+    return scurt.isEmpty
+        ? 'Alte soluții'
+        : '${scurt[0].toUpperCase()}${scurt.substring(1).toLowerCase()}';
+  }
+  return 'Fără soluție publicată';
+}
+
+const _solutiiCunoscute = [
+  (r'^declin', 'Declinare competență'),
+  (r'^suspend', 'Suspendare'),
+  (r'^anul', 'Anulare cerere'),
+  (r'perim', 'Perimare'),
+  (r'^(ia act|ia\s+act).*renunt', 'Renunțare la judecată'),
+  (r'renunt', 'Renunțare la judecată'),
+  (r'desist', 'Desistare'),
+  (r'tranzact', 'Tranzacție'),
+  (r'^inchide|^inchidere', 'Închidere'),
+  (r'^stramut', 'Strămutare'),
+  (r'^conex', 'Conexare'),
+  (r'^disjung', 'Disjungere'),
+  (r'^(scoate|repune).*rol', 'Repunere pe rol'),
+  (r'^constat', 'Constată'),
+  (r'^(inceteaza|incetare)', 'Încetare'),
+  (r'^(trimite|retrimite|caseaza|casare)', 'Casare / trimitere spre rejudecare'),
+  (r'^(desfiinteaza|desfiintare)', 'Desființare'),
+  (r'^(schimba|modifica)', 'Schimbă / modifică'),
+  (r'^(mentine|mentinere)', 'Menține'),
+  (r'^(regularizare|regulariz)', 'Regularizare'),
+  (r'^(lasa|las)', 'Lasă nesoluționat'),
+];
+
 /// O hotărâre: soluție pe fond (admite, respinge) sau act de dispoziție
 /// (sentință, decizie). Amânările și încheierile intermediare nu intră.
 bool esteHotarare(Sedinta s) {
@@ -217,22 +266,38 @@ class Raport {
 
   int get amanari => termene.where((t) => tipSolutie(t.sedinta) == TipSolutie.amanare).length;
 
+  /// Hotărârile pe soluția dată: întâi admite, admite în parte, respinge,
+  /// apoi celelalte (declinare, suspendare…), cele mai dese primele.
+  List<(String, int)> get solutiiDefalcate {
+    final alte = <String, int>{};
+    for (final h in hotarari) {
+      final t = tipSolutie(h.sedinta);
+      if (t == TipSolutie.admite || t == TipSolutie.admiteInParte || t == TipSolutie.respinge) {
+        continue;
+      }
+      final n = numeSolutieDetaliat(h.sedinta);
+      alte[n] = (alte[n] ?? 0) + 1;
+    }
+    final restul = alte.entries.toList()
+      ..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
+    return [
+      ('Admite', _numara(TipSolutie.admite)),
+      ('Admite în parte', _numara(TipSolutie.admiteInParte)),
+      ('Respinge', _numara(TipSolutie.respinge)),
+      for (final e in restul) (e.key, e.value),
+    ];
+  }
+
   /// Tabelul „Sinteză”: (indicator, valoare, subordonat).
   List<(String, String, bool)> get indicatori {
-    final alte =
-        hotarari.length -
-        _numara(TipSolutie.admite) -
-        _numara(TipSolutie.admiteInParte) -
-        _numara(TipSolutie.respinge);
+    final defalcate = solutiiDefalcate;
     return [
       ('Dosare monitorizate la data întocmirii', '$dosareMonitorizate', false),
       ('Termene de judecată în perioada de referință', '${termene.length}', false),
       ('Termene amânate', '$amanari', false),
       ('Hotărâri pronunțate', '${hotarari.length}', false),
-      ('din care: admite', '${_numara(TipSolutie.admite)}', true),
-      ('din care: admite în parte', '${_numara(TipSolutie.admiteInParte)}', true),
-      ('din care: respinge', '${_numara(TipSolutie.respinge)}', true),
-      if (alte > 0) ('din care: alte soluții', '$alte', true),
+      for (final (i, (nume, n)) in defalcate.indexed)
+        if (i < 3 || n > 0) ('din care: ${nume[0].toLowerCase()}${nume.substring(1)}', '$n', true),
       ('Căi de atac declarate', '${caiAtac.length}', false),
       (_eticheteUrmatoare, '${urmatoare.length}', false),
     ];

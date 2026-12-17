@@ -1,7 +1,8 @@
 import '../models/dosar_model.dart';
+import 'statistici_service.dart' show etichetaAni;
 import 'client_service.dart';
 import 'excel_service.dart' show ultimaHotarare;
-import 'raport_service.dart' show TipSolutie, tipSolutie;
+import 'raport_service.dart' show TipSolutie, tipSolutie, numeSolutieDetaliat;
 
 // „Statistică personalizată” (macheta 11): alegi din perspectiva cui, ce
 // măsori și pe ce împarți, iar aici se fac numărătorile. Fără Flutter, ca să
@@ -52,15 +53,15 @@ class Configurare {
   final Masura masura;
   final Impartire impartire;
 
-  /// Anul evenimentelor numărate (hotărâre, termen, înregistrare); null = toți.
-  final int? an;
+  /// Anii evenimentelor numărate (hotărâre, termen, înregistrare); gol = toți.
+  final List<int> ani;
 
   const Configurare({
     this.perspectiva = Perspectiva.parteaMea,
     this.parte = '',
     this.masura = Masura.rezultat,
     this.impartire = Impartire.instanta,
-    this.an,
+    this.ani = const [],
   });
 
   /// Rezultatul (favorabil…) și calitatea au sens doar pentru o parte.
@@ -75,13 +76,13 @@ class Configurare {
     String? parte,
     Masura? masura,
     Impartire? impartire,
-    int? Function()? an,
+    List<int>? ani,
   }) => Configurare(
     perspectiva: perspectiva ?? this.perspectiva,
     parte: parte ?? this.parte,
     masura: masura ?? this.masura,
     impartire: impartire ?? this.impartire,
-    an: an == null ? this.an : an(),
+    ani: ani ?? this.ani,
   );
 
   Map<String, dynamic> toJson() => {
@@ -89,7 +90,7 @@ class Configurare {
     'parte': parte,
     'masura': masura.name,
     'impartire': impartire.name,
-    'an': an,
+    'ani': ani,
   };
 
   factory Configurare.fromJson(Map<String, dynamic> j) {
@@ -100,7 +101,8 @@ class Configurare {
       parte: (j['parte'] as String?) ?? '',
       masura: dupaNume(Masura.values, j['masura'], Masura.rezultat),
       impartire: dupaNume(Impartire.values, j['impartire'], Impartire.instanta),
-      an: j['an'] as int?,
+      ani: [if (j['an'] case final int a) a, if (j['ani'] case final List l) ...l.whereType<int>()]
+        ..sort(),
     );
   }
 
@@ -114,7 +116,7 @@ class Configurare {
     final pe = impartireEfectiva == Impartire.nimic
         ? ''
         : ' pe ${impartireEfectiva.eticheta.toLowerCase()}';
-    return '$cine · ${masuraEfectiva.eticheta.toLowerCase()}$pe${an == null ? '' : ' · $an'}';
+    return '$cine · ${masuraEfectiva.eticheta.toLowerCase()}$pe${ani.isEmpty ? '' : ' · ${etichetaAni(ani)}'}';
   }
 
   static String _scurt(String s) {
@@ -161,9 +163,33 @@ class RandStatistica {
 
   double? get medieZile => zile.isEmpty ? null : zile.fold(0, (a, b) => a + b) / zile.length;
 
-  void _adauga(String categorie, DosarSalvat s, {int? zileDurata}) {
+  /// Pentru fiecare dosar: ce s-a numărat (categoria → de câte ori),
+  /// partea urmărită și data cea mai recentă numărată.
+  final Map<DosarSalvat, Map<String, int>> peDosar = {};
+  final Map<DosarSalvat, Parte> parti = {};
+  final Map<DosarSalvat, DateTime> ultimaData = {};
+
+  void _muta(Set<String> din, String spre) {
+    for (final k in din) {
+      final v = numar.remove(k);
+      if (v != null) numar[spre] = n(spre) + v;
+    }
+    for (final m in peDosar.values) {
+      for (final k in din) {
+        final v = m.remove(k);
+        if (v != null) m[spre] = (m[spre] ?? 0) + v;
+      }
+    }
+  }
+
+  void _adauga(String categorie, DosarSalvat s, {int? zileDurata, Parte? parte, DateTime? data}) {
     numar[categorie] = n(categorie) + 1;
     dosare.add(s);
+    final m = peDosar.putIfAbsent(s, () => {});
+    m[categorie] = (m[categorie] ?? 0) + 1;
+    if (parte != null) parti[s] = parte;
+    final u = ultimaData[s];
+    if (data != null && (u == null || data.isAfter(u))) ultimaData[s] = data;
     if (zileDurata != null) zile.add(zileDurata);
   }
 }
@@ -276,11 +302,13 @@ RezultatStatistica calculeazaStatistica(
 
   void numara(DosarSalvat s, Parte? p, DateTime? data, String cat, {int? zile}) {
     final k = cheieRand(s.dosar, p, data);
-    randuri.putIfAbsent(k, () => RandStatistica(k))._adauga(cat, s, zileDurata: zile);
-    total._adauga(cat, s, zileDurata: zile);
+    randuri
+        .putIfAbsent(k, () => RandStatistica(k))
+        ._adauga(cat, s, zileDurata: zile, parte: p, data: data);
+    total._adauga(cat, s, zileDurata: zile, parte: p, data: data);
   }
 
-  bool inAn(DateTime? d) => c.an == null || d?.year == c.an;
+  bool inAn(DateTime? d) => c.ani.isEmpty || c.ani.contains(d?.year);
 
   for (final s in dosare) {
     final d = s.dosar;
@@ -295,7 +323,7 @@ RezultatStatistica calculeazaStatistica(
     switch (masura) {
       case Masura.rezultat:
         if (h == null) {
-          if (c.an == null || d.sedinte.any((t) => t.data?.year == c.an)) {
+          if (c.ani.isEmpty || d.sedinte.any((t) => inAn(t.data))) {
             numara(s, p, null, catInCurs);
           }
         } else if (inAn(dataH)) {
@@ -309,7 +337,7 @@ RezultatStatistica calculeazaStatistica(
         }
       case Masura.solutii:
         if (h == null) {
-          if (c.an == null || d.sedinte.any((t) => t.data?.year == c.an)) {
+          if (c.ani.isEmpty || d.sedinte.any((t) => inAn(t.data))) {
             numara(s, p, null, catInCurs);
           }
         } else if (inAn(dataH)) {
@@ -317,7 +345,7 @@ RezultatStatistica calculeazaStatistica(
             TipSolutie.admite => catAdmite,
             TipSolutie.admiteInParte => catAdmiteInParte,
             TipSolutie.respinge => catRespinge,
-            _ => catAlte,
+            _ => numeSolutieDetaliat(h),
           });
         }
       case Masura.termene:
@@ -366,9 +394,32 @@ RezultatStatistica calculeazaStatistica(
       }
       return b.total != a.total ? b.total.compareTo(a.total) : a.eticheta.compareTo(b.eticheta);
     });
+  // Soluțiile din afara listei fixe (declinare, suspendare…) apar și ele,
+  // în ordinea numărului, înainte de „În curs”.
+  final fixe = categoriiMasura(masura);
+  var extra = [
+    for (final k in total.numar.keys)
+      if (!fixe.contains(k)) k,
+  ]..sort((a, b) => total.n(b).compareTo(total.n(a)));
+  // Cel mult 4 soluții cu nume; cele mai rare se strâng în „Alte soluții”.
+  if (extra.length > 4) {
+    final rare = extra.sublist(4).toSet();
+    for (final x in [...lista, total]) {
+      x._muta(rare, catAlte);
+    }
+    extra = [...extra.take(4), catAlte];
+  }
+  final categorii = extra.isEmpty
+      ? fixe
+      : [
+          for (final k in fixe)
+            if (k != catAlte && k != catInCurs) k,
+          ...extra,
+          if (fixe.contains(catInCurs)) catInCurs,
+        ];
   return RezultatStatistica(
     config: c,
-    categorii: categoriiMasura(masura),
+    categorii: categorii,
     unitate: masura == Masura.termene ? 'termene' : 'dosare',
     randuri: lista,
     total: total,

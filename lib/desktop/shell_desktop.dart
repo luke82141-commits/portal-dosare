@@ -10,7 +10,6 @@ import '../screens/legislatie_screen.dart';
 import '../screens/monitor_oficial_screen.dart';
 import '../screens/notificari_screen.dart';
 import '../screens/parti_urmarite_screen.dart';
-import '../screens/rapoarte_screen.dart';
 import '../screens/rezumat_zilnic_screen.dart';
 import '../screens/sugestie_screen.dart';
 import '../services/biblioteca_service.dart';
@@ -25,6 +24,7 @@ import 'stil.dart';
 import 'calculator_desktop.dart';
 import 'statistici_desktop.dart';
 import 'urmarite_desktop.dart';
+import 'rapoarte_desktop.dart';
 
 enum Sectiune {
   acasa('Acasă', Icons.home_outlined),
@@ -119,7 +119,7 @@ class _ShellDesktopState extends State<ShellDesktop> {
     Sectiune.calculator => const CalculatorDesktop(),
     Sectiune.rezumat => const _Centrat(RezumatZilnicScreen()),
     Sectiune.monitorOficial => const _Centrat(MonitorOficialScreen()),
-    Sectiune.rapoarte => const _Centrat(RapoarteScreen()),
+    Sectiune.rapoarte => const RapoarteDesktop(),
     Sectiune.statistici => const StatisticiDesktop(),
     Sectiune.excel => const _Centrat(ExcelScreen()),
     Sectiune.sugestie => const _Centrat(SugestieScreen()),

@@ -12,6 +12,37 @@ import '../services/raport_export.dart';
 import '../services/raport_service.dart';
 import '../theme/app_theme.dart';
 
+const cheieBeneficiarRaport = 'raport_beneficiar';
+
+/// Face raportul în PDF sau Word ([extensie] „pdf” / „docx”): pe site se
+/// descarcă, pe telefon se partajează. Ține minte beneficiarul.
+Future<void> exportaRaport(BuildContext context, Raport raport, String extensie) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  try {
+    (await SharedPreferences.getInstance()).setString(
+      cheieBeneficiarRaport,
+      raport.beneficiar.trim(),
+    );
+    final Uint8List date;
+    final String tip;
+    if (extensie == 'pdf') {
+      Future<pw.Font> font(String nume) async =>
+          pw.Font.ttf(await rootBundle.load('assets/fonts/LiberationSerif-$nume.ttf'));
+      date = await raportPdf(
+        raport,
+        FonturiRaport(await font('Regular'), await font('Bold'), await font('Italic')),
+      );
+      tip = 'application/pdf';
+    } else {
+      date = raportDocx(raport);
+      tip = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    }
+    await salveazaSauTrimite(numeFisierRaport(raport, extensie), date, tip);
+  } catch (e) {
+    messenger?.showSnackBar(SnackBar(content: Text('Raportul nu a putut fi creat: $e')));
+  }
+}
+
 /// „Rapoarte” (Pro): alegi perioada, vezi sinteza și descarci raportul în
 /// PDF sau Word.
 class RapoarteScreen extends StatefulWidget {
@@ -22,8 +53,6 @@ class RapoarteScreen extends StatefulWidget {
 }
 
 class _RapoarteScreenState extends State<RapoarteScreen> {
-  static const _cheieBeneficiar = 'raport_beneficiar';
-
   var _interval = IntervalRaport.pentru(PerioadaRaport.lunar, DateTime.now());
   final _beneficiar = TextEditingController();
   bool _lucreaza = false;
@@ -33,7 +62,7 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
     super.initState();
     ProService.instance.incarca();
     SharedPreferences.getInstance().then((p) {
-      if (mounted) _beneficiar.text = p.getString(_cheieBeneficiar) ?? '';
+      if (mounted) _beneficiar.text = p.getString(cheieBeneficiarRaport) ?? '';
     });
   }
 
@@ -51,28 +80,8 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
 
   Future<void> _exporta(String extensie) async {
     setState(() => _lucreaza = true);
-    final messenger = ScaffoldMessenger.of(context);
     try {
-      (await SharedPreferences.getInstance()).setString(_cheieBeneficiar, _beneficiar.text.trim());
-      final raport = _raport;
-      final Uint8List date;
-      final String tip;
-      if (extensie == 'pdf') {
-        Future<pw.Font> font(String nume) async =>
-            pw.Font.ttf(await rootBundle.load('assets/fonts/LiberationSerif-$nume.ttf'));
-        date = await raportPdf(
-          raport,
-          FonturiRaport(await font('Regular'), await font('Bold'), await font('Italic')),
-        );
-        tip = 'application/pdf';
-      } else {
-        date = raportDocx(raport);
-        tip = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-      }
-      final nume = numeFisierRaport(raport, extensie);
-      await salveazaSauTrimite(nume, date, tip);
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Raportul nu a putut fi creat: $e')));
+      await exportaRaport(context, _raport, extensie);
     } finally {
       if (mounted) setState(() => _lucreaza = false);
     }
