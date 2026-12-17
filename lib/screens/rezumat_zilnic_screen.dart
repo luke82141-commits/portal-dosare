@@ -99,7 +99,7 @@ class _RezumatZilnicScreenState extends State<RezumatZilnicScreen> {
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               if (r.gol)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
                   child: Text(
                     'Nimic de raportat: niciun termen azi sau în următoarea zi lucrătoare, nicio '
@@ -121,7 +121,7 @@ class _RezumatZilnicScreenState extends State<RezumatZilnicScreen> {
                 for (final t in r.procedurale)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.timer_outlined, color: AppColors.error),
+                    leading: Icon(Icons.timer_outlined, color: AppColors.error),
                     title: Text(t.act),
                     subtitle: Text(
                       [
@@ -136,7 +136,7 @@ class _RezumatZilnicScreenState extends State<RezumatZilnicScreen> {
                 for (final a in r.actualizari)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.fiber_new_outlined, color: AppColors.success),
+                    leading: Icon(Icons.fiber_new_outlined, color: AppColors.success),
                     title: Text('${a.dosar.numar} · ${a.dosar.instanta}'),
                     subtitle: Text(
                       [
@@ -168,7 +168,7 @@ class _Titlu extends StatelessWidget {
     padding: const EdgeInsets.only(top: 18, bottom: 2),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
         color: AppColors.onSurfaceVariant,
@@ -189,7 +189,7 @@ class _Termen extends StatelessWidget {
         width: 48,
         child: Text(
           t.sedinta.ora.isEmpty ? '—' : t.sedinta.ora,
-          style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary),
+          style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary),
         ),
       ),
       title: Text(t.dosar.numar),
@@ -223,7 +223,7 @@ class _Blocat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
+            Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
             const SizedBox(height: 12),
             const Text(
               'Disponibil în Portal Dosare Pro',

@@ -87,7 +87,7 @@ class _WidgeturiScreenState extends State<WidgeturiScreen> {
                 ),
               ),
               if (!_android)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Text(
                     'Deocamdată widgeturile sunt disponibile doar pe Android.',
@@ -105,7 +105,7 @@ class _WidgeturiScreenState extends State<WidgeturiScreen> {
                 ),
               const Divider(height: 32),
               ListTile(
-                leading: const Icon(Icons.workspace_premium_outlined, color: AppColors.accent),
+                leading: Icon(Icons.workspace_premium_outlined, color: AppColors.accent),
                 title: const Text(ProService.etichetaLansare),
                 subtitle: Text(
                   pro

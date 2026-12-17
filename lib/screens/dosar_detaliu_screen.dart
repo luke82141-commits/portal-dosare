@@ -167,7 +167,7 @@ class _DosarDetaliuScreenState extends State<DosarDetaliuScreen> {
                             ? 'Ultima verificare: ${formateazaDataOra(salvat!.ultimaVerificare)}'
                                   ' · sursa: ${dosar.sursaPortal}'
                             : 'Sursa: ${dosar.sursaPortal}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                        style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -192,7 +192,7 @@ class _Antet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const alb = AppColors.onPrimary;
+    final alb = AppColors.onPrimary;
     final chips = [
       (dosar.stadiuProcesual, TipFiltru.stadiu),
       (dosar.categorie, TipFiltru.categorie),
@@ -204,8 +204,8 @@ class _Antet extends StatelessWidget {
     );
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.primary,
+      decoration: BoxDecoration(
+        color: AppColors.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.hero)),
       ),
       padding: const EdgeInsets.only(bottom: 20),
@@ -218,8 +218,8 @@ class _Antet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
               child: Row(
                 children: [
-                  const BackButton(color: alb),
-                  const Expanded(
+                  BackButton(color: alb),
+                  Expanded(
                     child: Text(
                       'Detaliu dosar',
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: alb),
@@ -256,7 +256,7 @@ class _Antet extends StatelessWidget {
                   ),
                   IconButton(
                     tooltip: monitorizat ? 'Oprește monitorizarea' : 'Monitorizează dosarul',
-                    color: monitorizat ? AppColors.accentContainer : alb,
+                    color: monitorizat ? (temaNoapte ? AppColors.accent : AppColors.accentContainer) : alb,
                     icon: Icon(monitorizat ? Icons.bookmark : Icons.bookmark_add_outlined),
                     onPressed: () => comutaMonitorizare(context, dosar),
                   ),
@@ -270,7 +270,7 @@ class _Antet extends StatelessWidget {
                 children: [
                   SelectableText(
                     dosar.numar,
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: alb),
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: alb),
                   ),
                   const SizedBox(height: 6),
                   InkWell(
@@ -318,7 +318,7 @@ class _Antet extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                               child: Text(
                                 text,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: alb,
@@ -352,7 +352,7 @@ class _Antet extends StatelessWidget {
                                 children: [
                                   Text(
                                     monitorizat ? 'Monitorizare activă' : 'Monitorizează dosarul',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                       color: alb,
@@ -445,7 +445,7 @@ void _arataDosarele(BuildContext context, Dosar curent) {
                                 children: [
                                   Text(
                                     s.dosar.numar,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.primary,
@@ -459,7 +459,7 @@ void _arataDosarele(BuildContext context, Dosar curent) {
                                     ].where((e) => e.isNotEmpty).join(' · '),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
                                       color: AppColors.onSurfaceVariant,
                                     ),
@@ -522,7 +522,7 @@ class _RutaInstanta extends StatelessWidget {
                     color: AppColors.primaryContainer,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.directions, color: AppColors.primary),
+                  child: Icon(Icons.directions, color: AppColors.primary),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -540,7 +540,7 @@ class _RutaInstanta extends StatelessWidget {
                             : 'Termen ${formateazaData(termen.data)}'
                                   '${termen.ora.isEmpty ? '' : ', ora ${termen.ora}'}'
                                   ' · ruta pornește din locația ta.',
-                        style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+                        style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -622,7 +622,7 @@ class _InformatiiGenerale extends StatelessWidget {
                       width: 120,
                       child: Text(
                         randuri[i].$1,
-                        style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+                        style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -648,7 +648,7 @@ class _InformatiiGenerale extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Legislație pentru obiect',
                       style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
                     ),
@@ -706,7 +706,7 @@ class _ModificariState extends State<_Modificari> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.history, size: 20, color: AppColors.success),
                 SizedBox(width: 8),
@@ -725,7 +725,7 @@ class _ModificariState extends State<_Modificari> {
                     Text(m.text, style: const TextStyle(fontSize: 14, height: 1.36)),
                     Text(
                       'detectat ${formateazaDataOra(m.detectataLa)}',
-                      style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                      style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -764,7 +764,7 @@ class _CaleAtacRand extends StatelessWidget {
           if (cale.parteDeclaratoare.isNotEmpty)
             Text(
               'Declarată de ${cale.parteDeclaratoare}',
-              style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
             ),
         ],
       ),
@@ -781,7 +781,7 @@ class _Gol extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Text(text, style: const TextStyle(color: AppColors.onSurfaceVariant)),
+      child: Text(text, style: TextStyle(color: AppColors.onSurfaceVariant)),
     );
   }
 }

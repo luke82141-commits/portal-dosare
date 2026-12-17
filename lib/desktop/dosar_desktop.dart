@@ -188,13 +188,13 @@ class _DosarDesktopState extends State<DosarDesktop> {
                                 if (b.isNotEmpty)
                                   Container(
                                     padding: const EdgeInsets.symmetric(vertical: 7),
-                                    decoration: const BoxDecoration(
+                                    decoration: BoxDecoration(
                                       border: Border(bottom: BorderSide(color: D.linieFina)),
                                     ),
                                     child: Row(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        SizedBox(width: 150, child: Text(a, style: const TextStyle(color: D.textSecundar))),
+                                        SizedBox(width: 150, child: Text(a, style: TextStyle(color: D.textSecundar))),
                                         Expanded(child: SelectableText(b, style: const TextStyle(fontWeight: FontWeight.w500))),
                                       ],
                                     ),
@@ -287,9 +287,9 @@ class _Parti extends StatelessWidget {
         children: [
           const AntetPanou('Părți'),
           if (dosar.parti.isEmpty)
-            const Padding(padding: EdgeInsets.all(20), child: Text('Portalul nu dă părțile acestui dosar.', style: stilSub)),
+            Padding(padding: EdgeInsets.all(20), child: Text('Portalul nu dă părțile acestui dosar.', style: stilSub)),
           for (final (i, p) in dosar.parti.indexed) ...[
-            if (i > 0) const Divider(height: 1, color: D.linieFina),
+            if (i > 0) Divider(height: 1, color: D.linieFina),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
               child: Row(
@@ -345,7 +345,7 @@ class _Sedinte extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
-                border: i == sedinte.length - 1 ? null : const Border(bottom: BorderSide(color: D.linieFina)),
+                border: i == sedinte.length - 1 ? null : Border(bottom: BorderSide(color: D.linieFina)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,7 +355,7 @@ class _Sedinte extends StatelessWidget {
                     height: 10,
                     margin: const EdgeInsets.only(top: 5, right: 14),
                     decoration: BoxDecoration(
-                      color: identical(s, urmator) ? D.navy : const Color(0xFF9CA3AF),
+                      color: identical(s, urmator) ? D.navy : D.gri,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -379,7 +379,7 @@ class _Sedinte extends StatelessWidget {
                         ),
                         if (s.solutieSumar.isNotEmpty) ...[
                           const SizedBox(height: 6),
-                          SelectableText(s.solutieSumar, style: const TextStyle(color: D.textMediu, height: 1.5)),
+                          SelectableText(s.solutieSumar, style: TextStyle(color: D.textMediu, height: 1.5)),
                         ],
                         if (s.document.isNotEmpty) ...[
                           const SizedBox(height: 4),

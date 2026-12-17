@@ -60,7 +60,7 @@ class _PartiUrmariteScreenState extends State<PartiUrmariteScreen> {
         builder: (context, _) {
           final parti = _service.parti;
           if (parti.isEmpty) {
-            return const Padding(
+            return Padding(
               padding: EdgeInsets.all(16),
               child: StareMesaj(
                 icon: Icons.person_search,
@@ -78,7 +78,7 @@ class _PartiUrmariteScreenState extends State<PartiUrmariteScreen> {
                 _AntetParte(parte: p, onSterge: () => _confirmaStergere(p)),
                 const SizedBox(height: 8),
                 if (p.dosareNoi.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(bottom: 8),
                     child: Text(
                       'Niciun dosar nou de la începutul urmăririi.',
@@ -116,7 +116,7 @@ class _AntetParte extends StatelessWidget {
     final verificare = parte.ultimaVerificare;
     return Row(
       children: [
-        const Icon(Icons.person_outline, color: AppColors.primary),
+        Icon(Icons.person_outline, color: AppColors.primary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -129,7 +129,7 @@ class _AntetParte extends StatelessWidget {
               Text(
                 'Urmărită din ${formateazaData(parte.adaugataLa)}'
                 '${verificare == null ? '' : ' · verificată ${formateazaDataOra(verificare)}'}',
-                style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
               ),
             ],
           ),

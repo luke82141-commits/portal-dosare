@@ -2,21 +2,41 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
+export '../theme/app_theme.dart' show temaNoapte;
+
 /// Versiunea pentru calculator (site, ecran lat): culori și piese comune,
 /// după machetele aprobate (site-web/machete).
 abstract final class D {
-  static const navy = AppColors.primary;
-  static const fundal = Color(0xFFF6F7FB);
-  static const linie = Color(0xFFE6E8EF);
-  static const linieFina = Color(0xFFF0F1F5);
-  static const text = Color(0xFF111827);
-  static const textSecundar = Color(0xFF6B7280);
-  static const textMediu = Color(0xFF374151);
-  static const soft = Color(0xFFEEF2FF);
-  static const auriu = AppColors.accent;
-  static const verde = Color(0xFF0F8A5F);
-  static const portocaliu = Color(0xFFB45309);
-  static const rosu = Color(0xFFB42318);
+  static Color get navy => AppColors.primary;
+  static Color get buton => AppColors.butonPlin;
+  static Color get panou => temaNoapte ? const Color(0xFF151B27) : Colors.white;
+  static Color get antetTabel =>
+      temaNoapte ? const Color(0xFF121824) : const Color(0xFFFAFBFC);
+  static Color get hover => temaNoapte ? const Color(0xFF1A2130) : const Color(0xFFF8F9FC);
+  static Color get gri => temaNoapte ? const Color(0xFF6B7487) : const Color(0xFF9CA3AF);
+  static Color get iconMeniu =>
+      temaNoapte ? const Color(0xFFC3C9D6) : const Color(0xFF4B5563);
+  static Color get fundal =>
+      temaNoapte ? const Color(0xFF0E131D) : const Color(0xFFF6F7FB);
+  static Color get linie =>
+      temaNoapte ? const Color(0xFF273042) : const Color(0xFFE6E8EF);
+  static Color get linieFina =>
+      temaNoapte ? const Color(0xFF1F2735) : const Color(0xFFF0F1F5);
+  static Color get text =>
+      temaNoapte ? const Color(0xFFE5E8EF) : const Color(0xFF111827);
+  static Color get textSecundar =>
+      temaNoapte ? const Color(0xFF98A1B3) : const Color(0xFF6B7280);
+  static Color get textMediu =>
+      temaNoapte ? const Color(0xFFC3C9D6) : const Color(0xFF374151);
+  static Color get soft =>
+      temaNoapte ? const Color(0xFF1E2A4A) : const Color(0xFFEEF2FF);
+  static Color get auriu => AppColors.accent;
+  static Color get verde =>
+      temaNoapte ? const Color(0xFF4ADE9B) : const Color(0xFF0F8A5F);
+  static Color get portocaliu =>
+      temaNoapte ? const Color(0xFFF5B454) : const Color(0xFFB45309);
+  static Color get rosu =>
+      temaNoapte ? const Color(0xFFF87171) : const Color(0xFFB42318);
 
   /// Lățimea de la care se folosește versiunea pentru calculator.
   static const latimeMinima = 1024.0;
@@ -29,22 +49,22 @@ ThemeData temaDesktop(ThemeData baza) => baza.copyWith(
   scaffoldBackgroundColor: D.fundal,
 );
 
-const stilTitlu = TextStyle(
+TextStyle get stilTitlu => TextStyle(
   fontFamily: 'Inter',
   fontSize: 24,
   fontWeight: FontWeight.w700,
   color: D.text,
   letterSpacing: -0.2,
 );
-const stilSub = TextStyle(fontFamily: 'Inter', fontSize: 14, color: D.textSecundar);
-const stilMic = TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: D.textSecundar);
-const stilNumar = TextStyle(
+TextStyle get stilSub => TextStyle(fontFamily: 'Inter', fontSize: 14, color: D.textSecundar);
+TextStyle get stilMic => TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: D.textSecundar);
+TextStyle get stilNumar => TextStyle(
   fontFamily: 'Inter',
   fontWeight: FontWeight.w600,
   color: D.navy,
   fontFeatures: [FontFeature.tabularFigures()],
 );
-const stilAntetTabel = TextStyle(
+TextStyle get stilAntetTabel => TextStyle(
   fontFamily: 'Inter',
   fontSize: 11.5,
   fontWeight: FontWeight.w600,
@@ -62,7 +82,7 @@ class Panou extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: D.panou,
       border: Border.all(color: D.linie),
       borderRadius: BorderRadius.circular(14),
     ),
@@ -82,7 +102,7 @@ class AntetPanou extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: D.linie))),
+    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: D.linie))),
     child: Row(
       children: [
         Text(titlu, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
@@ -108,10 +128,22 @@ class Eticheta extends StatelessWidget {
   Widget build(BuildContext context) {
     final (fundal, culoare) = switch (tip) {
       TipEticheta.albastru => (D.soft, D.navy),
-      TipEticheta.verde => (const Color(0xFFECFDF5), D.verde),
-      TipEticheta.galben => (const Color(0xFFFFFBEB), D.portocaliu),
-      TipEticheta.rosu => (const Color(0xFFFEF2F2), D.rosu),
-      TipEticheta.gri => (const Color(0xFFF3F4F6), const Color(0xFF4B5563)),
+      TipEticheta.verde => (
+        temaNoapte ? const Color(0xFF0F2E22) : const Color(0xFFECFDF5),
+        D.verde,
+      ),
+      TipEticheta.galben => (
+        temaNoapte ? const Color(0xFF33240C) : const Color(0xFFFFFBEB),
+        D.portocaliu,
+      ),
+      TipEticheta.rosu => (
+        temaNoapte ? const Color(0xFF3A1717) : const Color(0xFFFEF2F2),
+        D.rosu,
+      ),
+      TipEticheta.gri => (
+        temaNoapte ? const Color(0xFF222A38) : const Color(0xFFF3F4F6),
+        D.iconMeniu,
+      ),
     };
     return Container(
       width: latime,
@@ -182,9 +214,9 @@ class Buton extends StatelessWidget {
             );
     }
     final secundar = stil.copyWith(
-      foregroundColor: const WidgetStatePropertyAll(D.textMediu),
-      backgroundColor: const WidgetStatePropertyAll(Colors.white),
-      side: const WidgetStatePropertyAll(BorderSide(color: D.linie)),
+      foregroundColor: WidgetStatePropertyAll(D.textMediu),
+      backgroundColor: WidgetStatePropertyAll(D.panou),
+      side: WidgetStatePropertyAll(BorderSide(color: D.linie)),
     );
     return icon == null
         ? OutlinedButton(onPressed: onPressed, style: secundar, child: eticheta)
@@ -265,19 +297,19 @@ class Tabel extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Container(
-        color: const Color(0xFFFAFBFC),
+        color: D.antetTabel,
         padding: const EdgeInsets.fromLTRB(20, 10, 4, 10),
         child: _rand([
           for (final c in coloane) Text(c.toUpperCase(), style: stilAntetTabel),
         ]),
       ),
-      const Divider(height: 1, color: D.linie),
+      Divider(height: 1, color: D.linie),
       if (randuri.isEmpty && gol != null) gol!,
       for (final (i, r) in randuri.indexed) ...[
-        if (i > 0) const Divider(height: 1, color: D.linieFina),
+        if (i > 0) Divider(height: 1, color: D.linieFina),
         InkWell(
           onTap: onRand == null ? null : () => onRand!(i),
-          hoverColor: const Color(0xFFF8F9FC),
+          hoverColor: D.hover,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 13, 4, 13),
             child: _rand(r),

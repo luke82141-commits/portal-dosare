@@ -131,7 +131,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Widget _antet() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(bottom: BorderSide(color: AppColors.outline)),
       ),
@@ -212,7 +212,7 @@ class _NumarZi extends StatelessWidget {
       width: marime,
       height: marime,
       alignment: Alignment.center,
-      decoration: azi ? const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle) : null,
+      decoration: azi ? BoxDecoration(color: AppColors.butonPlin, shape: BoxShape.circle) : null,
       child: Text(
         '${zi.day}',
         style: TextStyle(
@@ -292,7 +292,7 @@ class _Luna extends StatelessWidget {
                   child: Text(
                     z,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.onSurfaceVariant,
@@ -328,7 +328,7 @@ class _Luna extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: zi.weekday >= 6 ? AppColors.surfaceVariant.withValues(alpha: 0.5) : null,
-          border: const Border(
+          border: Border(
             top: BorderSide(color: AppColors.outline, width: 0.5),
             left: BorderSide(color: AppColors.outline, width: 0.5),
           ),
@@ -361,7 +361,7 @@ class _Luna extends StatelessWidget {
                   Text(
                     '… +${ale.length - vizibile}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       height: 1.2,
                       fontWeight: FontWeight.w600,
@@ -473,7 +473,7 @@ class _GrilaOreState extends State<_GrilaOre> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(
+                SizedBox(
                   width: _latimeOre,
                   child: Padding(
                     padding: EdgeInsets.only(top: 2),
@@ -527,7 +527,7 @@ class _GrilaOreState extends State<_GrilaOre> {
             right: 8,
             child: Text(
               '${h.toString().padLeft(2, '0')}:00',
-              style: const TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant),
             ),
           ),
       ],
@@ -544,7 +544,7 @@ class _GrilaOreState extends State<_GrilaOre> {
       builder: (context, c) {
         final w = c.maxWidth;
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(left: BorderSide(color: AppColors.outline, width: 0.5)),
           ),
           child: Stack(
@@ -574,7 +574,7 @@ class _GrilaOreState extends State<_GrilaOre> {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(color: AppColors.error, shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: AppColors.error, shape: BoxShape.circle),
                       ),
                       Expanded(child: Container(height: 2, color: AppColors.error)),
                     ],
@@ -708,7 +708,7 @@ class _An extends StatelessWidget {
                   if (numar > 0)
                     Text(
                       '$numar',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.accent),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.accent),
                     ),
                 ],
               ),
@@ -720,7 +720,7 @@ class _An extends StatelessWidget {
                       child: Text(
                         z[0],
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 8, color: AppColors.onSurfaceVariant),
+                        style: TextStyle(fontSize: 8, color: AppColors.onSurfaceVariant),
                       ),
                     ),
                 ],

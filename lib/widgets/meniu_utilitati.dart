@@ -16,6 +16,7 @@ import '../screens/sugestie_screen.dart';
 import '../screens/widgeturi_screen.dart';
 import '../theme/app_theme.dart';
 import '../web/cont.dart';
+import 'comutator_tema.dart';
 import 'dosar_iccj.dart';
 
 /// Foaia „Utilități” din bara de jos: unelte folosite mai rar, ținute în afara
@@ -88,6 +89,15 @@ class _MeniuUtilitati extends StatelessWidget {
               ),
             ),
             if (ContWeb.activ) const _ContulMeu(),
+            ListTile(
+              leading: Icon(
+                temaNoapte ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                color: AppColors.primary,
+              ),
+              title: const Text('Temă de zi / de noapte'),
+              subtitle: const Text('Culori închise, mai odihnitoare seara'),
+              trailing: const ComutatorTema(),
+            ),
             _Unealta(
               icon: Icons.account_balance,
               titlu: 'Dosar la Înalta Curte',
@@ -136,7 +146,7 @@ class _MeniuUtilitati extends StatelessWidget {
               text: 'Spune-ne ce îți lipsește sau ce nu merge',
               onTap: () => _deschide(context, const SugestieScreen()),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text.rich(
                 TextSpan(

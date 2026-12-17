@@ -118,7 +118,8 @@ class _Cifra extends StatelessWidget {
   final String titlu, valoare, jos;
   final Color culoare;
   final VoidCallback? onTap;
-  const _Cifra(this.titlu, this.valoare, this.jos, {this.culoare = D.textSecundar, this.onTap});
+  _Cifra(this.titlu, this.valoare, this.jos, {Color? culoare, this.onTap})
+    : culoare = culoare ?? D.textSecundar;
 
   @override
   Widget build(BuildContext context) => Panou(
@@ -129,7 +130,7 @@ class _Cifra extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(titlu, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: D.textSecundar)),
+            Text(titlu, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: D.textSecundar)),
             const SizedBox(height: 6),
             Text(valoare, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
             const SizedBox(height: 2),
@@ -226,7 +227,7 @@ class _CeSaSchimbat extends StatelessWidget {
               text: 'Când apare o soluție, un termen sau un document nou, îl vezi aici.',
             ),
           for (final (i, s) in schimbari.indexed) ...[
-            if (i > 0) const Divider(height: 1, color: D.linieFina),
+            if (i > 0) Divider(height: 1, color: D.linieFina),
             InkWell(
               onTap: () => nav.deschideDosar(s.salvat.dosar),
               child: Padding(
@@ -259,12 +260,12 @@ class _CeSaSchimbat extends StatelessWidget {
                             if (s.necitita) ...[
                               const SizedBox(width: 6),
                               Container(width: 7, height: 7,
-                                  decoration: const BoxDecoration(color: D.rosu, shape: BoxShape.circle)),
+                                  decoration: BoxDecoration(color: D.rosu, shape: BoxShape.circle)),
                             ],
                           ]),
                           const SizedBox(height: 2),
                           Text(s.modificare.text, maxLines: 3, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 14, color: D.text)),
+                              style: TextStyle(fontSize: 14, color: D.text)),
                           const SizedBox(height: 2),
                           Text('${candRelativ(s.modificare.detectataLa, acum: acum)} · ${s.salvat.dosar.instanta}',
                               style: stilMic),

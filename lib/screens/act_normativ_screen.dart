@@ -777,7 +777,7 @@ class _ActNormativScreenState extends State<ActNormativScreen> {
     final gata = _blocuri != null;
     return Container(
       height: 56,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.outline)),
       ),
       child: ListView(
@@ -831,7 +831,7 @@ class _ActNormativScreenState extends State<ActNormativScreen> {
     return Container(
       height: 56,
       padding: const EdgeInsets.fromLTRB(12, 4, 4, 8),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.outline)),
       ),
       child: Row(
@@ -853,7 +853,7 @@ class _ActNormativScreenState extends State<ActNormativScreen> {
           const SizedBox(width: 8),
           Text(
             !areTermen ? '' : (n == 0 ? '0' : '${_curent + 1}/$n'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               color: AppColors.onSurfaceVariant,
             ),
@@ -983,7 +983,7 @@ class _AntetAct extends StatelessWidget {
           Text(
             act.denumireScurta.toUpperCase(),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               letterSpacing: 1.4,
               fontWeight: FontWeight.w700,
@@ -994,7 +994,7 @@ class _AntetAct extends StatelessWidget {
           Text(
             titluCurat(act.titlu.isEmpty ? act.denumireScurta : act.titlu),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               height: 1.3,
               fontWeight: FontWeight.w600,
@@ -1017,7 +1017,7 @@ class _AntetAct extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.verified_outlined,
                         size: 16,
                         color: AppColors.accent,
@@ -1059,7 +1059,7 @@ class _AntetAct extends StatelessWidget {
                     child: Text(
                       text,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         color: AppColors.onSurfaceVariant,
                       ),
@@ -1121,7 +1121,7 @@ class _CardCod extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.menu_book_rounded,
                 color: AppColors.accent,
                 size: 20,
@@ -1137,7 +1137,7 @@ class _CardCod extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Legea aprobă $nume, care e publicat separat, ca anexă.',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               height: 1.4,
               color: AppColors.onSurfaceVariant,
@@ -1294,7 +1294,7 @@ class _CardStare extends StatelessWidget {
                   const TextSpan(text: '.'),
                 ],
               ),
-              style: const TextStyle(fontSize: 14, color: AppColors.onSurface),
+              style: TextStyle(fontSize: 14, color: AppColors.onSurface),
             ),
           ],
           const SizedBox(height: 6),
@@ -1323,7 +1323,7 @@ class _CardStare extends StatelessWidget {
               Expanded(
                 child: Text(
                   formaText,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     height: 1.35,
                     color: AppColors.onSurfaceVariant,
@@ -1409,7 +1409,7 @@ class _Istoric extends StatelessWidget {
                 ),
                 Text(
                   '${actiuni.length}',
-                  style: const TextStyle(color: AppColors.onSurfaceVariant),
+                  style: TextStyle(color: AppColors.onSurfaceVariant),
                 ),
               ],
             ),
@@ -1795,7 +1795,7 @@ class _VizualBlocState extends State<_VizualBloc> {
                         ),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.more_vert,
                       size: 18,
                       color: AppColors.onPrimaryContainer,
@@ -1845,7 +1845,7 @@ class _VizualBlocState extends State<_VizualBloc> {
         return Container(
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surfaceVariant,
             border: Border(left: BorderSide(color: AppColors.accent, width: 3)),
           ),
@@ -2044,7 +2044,7 @@ class _FereastraTrimitere extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 10, bottom: 2),
                           child: Text(
                             '${_majuscula(trimitere!.eticheta.replaceFirst(RegExp(r'^Art\. \S+ '), ''))} nu mai există în forma la zi; mai jos e tot articolul.',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontStyle: FontStyle.italic,
                               color: AppColors.onSurfaceVariant,
@@ -2072,7 +2072,7 @@ class _FereastraTrimitere extends StatelessWidget {
                       : trimitere == null
                       ? 'Trimiterea este la tot actul.'
                       : 'Nu am găsit ${trimitere!.eticheta.toLowerCase()} în forma la zi a actului.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -2097,7 +2097,7 @@ class _FereastraTrimitere extends StatelessWidget {
                               titluAct,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primary,
@@ -2110,7 +2110,7 @@ class _FereastraTrimitere extends StatelessWidget {
                                   if (cale.isNotEmpty) cale,
                                   if (trimitere != null) trimitere!.eticheta,
                                 ].join(' › '),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.accent,

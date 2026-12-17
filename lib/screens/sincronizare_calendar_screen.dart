@@ -203,7 +203,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
                     : 'Dosarele apar în calendarul ales (Google, iCloud sau altul configurat în telefon), '
                           'la data și ora fiecărei ședințe, cu instanța ca locație. Așa, Google Calendar și Maps '
                           'îți pot spune când să pleci ca să ajungi la timp. Nimic nu se șterge și nimic nu se dublează.',
-                style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
+                style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               _cardCalendar(),
@@ -237,7 +237,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
       continut = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Dă acces site-ului la Google Calendar. Se deschide fereastra Google, '
             'cu același cont cu care ai intrat.',
             style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
@@ -258,19 +258,19 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
             kIsWeb
                 ? 'Nu am putut ajunge la Google Calendar.\n\n$_eroare'
                 : 'Nu am acces la calendare. Permite accesul la calendar pentru aplicație.\n\n$_eroare',
-            style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
           OutlinedButton(onPressed: _incarcaCalendare, child: const Text('Încearcă din nou')),
         ],
       );
     } else if (_calendare == null) {
-      continut = const Text(
+      continut = Text(
         kIsWeb ? 'Verific Google Calendar…' : 'Caut calendarele din telefon…',
         style: TextStyle(color: AppColors.onSurfaceVariant),
       );
     } else if (_calendare!.isEmpty) {
-      continut = const Text(
+      continut = Text(
         'Nu am găsit niciun calendar. Adaugă contul Google sau iCloud în setările telefonului.',
         style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
       );
@@ -366,7 +366,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
                 ),
               ],
             ),
-            const Text(
+            Text(
               'Caută simbolul în aplicația de calendar ca să vezi doar termenele. '
               'Evenimentele puse deja se actualizează la următoarea sincronizare.',
               style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
@@ -390,7 +390,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
           children: [
             _titlu('Dosarele sincronizate', Icons.checklist),
             if (dosare.isEmpty)
-              const Text('Biblioteca e goală.', style: TextStyle(color: AppColors.onSurfaceVariant))
+              Text('Biblioteca e goală.', style: TextStyle(color: AppColors.onSurfaceVariant))
             else ...[
               FilledButton.icon(
                 onPressed: _lucreaza || !_sync.configurat || alese == 0 ? null : _trimite,
@@ -402,7 +402,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
                 ),
               ),
               if (!_sync.configurat)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 6),
                   child: Text(
                     'Alege întâi un calendar.',
@@ -418,7 +418,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
                     '${_sync.numeCalendar == null ? '' : ' · ${_sync.numeCalendar}'}. '
                     '${kIsWeb ? 'Dosarele se sincronizează automat când deschizi site-ul, cât timp ești conectat la Google Calendar.' : 'Dosarele se sincronizează automat când deschizi aplicația.'}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                    style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                   ),
                 ),
               const SizedBox(height: 8),
@@ -467,7 +467,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _titlu('Fișier de calendar (.ics)', Icons.file_download_outlined),
-            const Text(
+            Text(
               'Pentru Outlook, Apple Calendar sau alt calendar: descarcă termenele dosarelor bifate mai jos '
               'și importă fișierul. Un import repetat actualizează termenele, nu le dublează.',
               style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),
@@ -493,7 +493,7 @@ class _SincronizareCalendarScreenState extends State<SincronizareCalendarScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _titlu('Adaugă din calendar', Icons.download),
-            const Text(
+            Text(
               'Caut numere de dosar în evenimentele din calendarele tale și le adaug în bibliotecă. '
               'Dosarele pe care le ai deja nu se dublează.',
               style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.onSurfaceVariant),

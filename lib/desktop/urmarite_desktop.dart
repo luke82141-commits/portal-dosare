@@ -141,18 +141,18 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                       style: const TextStyle(fontSize: 14),
                       decoration: InputDecoration(
                         hintText: 'Filtrează după număr, parte, obiect',
-                        hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13.5),
+                        hintStyle: TextStyle(color: D.gri, fontSize: 13.5),
                         prefixIcon: const Icon(Icons.filter_list, size: 18),
                         isDense: true,
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: D.panou,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(9),
-                          borderSide: const BorderSide(color: D.linie),
+                          borderSide: BorderSide(color: D.linie),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(9),
-                          borderSide: const BorderSide(color: D.linie),
+                          borderSide: BorderSide(color: D.linie),
                         ),
                       ),
                     ),
@@ -167,7 +167,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                       PopupMenuItem(value: _Ordine.numar, child: Text('După număr')),
                       PopupMenuItem(value: _Ordine.adaugat, child: Text('Adăugate recent')),
                     ],
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(8),
                       child: Icon(Icons.sort, color: D.textMediu),
                     ),
@@ -228,7 +228,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                             alignment: Alignment.centerRight,
                             child: IconButton(
                               tooltip: 'Nu mai urmări',
-                              icon: const Icon(Icons.bookmark_remove_outlined, size: 20, color: D.textSecundar),
+                              icon: Icon(Icons.bookmark_remove_outlined, size: 20, color: D.textSecundar),
                               onPressed: () => _nuMaiUrmari(s),
                             ),
                           ),
@@ -259,9 +259,9 @@ class _Chip extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: ales ? D.navy : Colors.white,
+        color: ales ? D.buton : D.panou,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ales ? D.navy : D.linie),
+        border: Border.all(color: ales ? D.buton : D.linie),
       ),
       child: Text(
         '$text  $numar',

@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/home_screen.dart';
 import 'services/monitorizare_service.dart';
 import 'theme/app_theme.dart';
+import 'theme/tema_service.dart';
 import 'widgets/inchide_tastatura.dart';
 
 void main() async {
@@ -18,7 +19,13 @@ void main() async {
     debugPrint('Monitorizarea dosarelor nu a putut fi pornită: $e');
   }
 
-  runApp(const LegalManagementApp());
+  try {
+    await TemaService.instance.incarca();
+  } catch (e) {
+    debugPrint('Tema nu a putut fi citită: $e');
+  }
+
+  runApp(const ReconstruiesteLaTema(child: LegalManagementApp()));
 }
 
 class LegalManagementApp extends StatelessWidget {

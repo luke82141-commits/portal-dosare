@@ -118,7 +118,7 @@ class _CautareScreenState extends State<CautareScreen> {
         // trece pe sub ceas și iconițe.
         body: Column(
           children: [
-            Container(color: AppColors.primary, height: MediaQuery.paddingOf(context).top),
+            Container(color: AppColors.hero, height: MediaQuery.paddingOf(context).top),
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,
@@ -145,10 +145,10 @@ class _CautareScreenState extends State<CautareScreen> {
   }
 
   Widget _antet() {
-    const alb = AppColors.onPrimary;
+    final alb = AppColors.onPrimary;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.primary,
+      decoration: BoxDecoration(
+        color: AppColors.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.hero)),
       ),
       padding: const EdgeInsets.only(bottom: 24),
@@ -162,17 +162,17 @@ class _CautareScreenState extends State<CautareScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'PORTAL DOSARE',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.6,
-                      color: AppColors.accentContainer,
+                      color: temaNoapte ? AppColors.accent : AppColors.accentContainer,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Caută un dosar',
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: alb),
                   ),
@@ -314,7 +314,7 @@ class _CautareScreenState extends State<CautareScreen> {
 
   static Widget _eticheta(String text) => Text(
     text,
-    style: const TextStyle(
+    style: TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w500,
       color: AppColors.onSurfaceVariant,
@@ -411,7 +411,7 @@ class _CautareScreenState extends State<CautareScreen> {
                 ulterioare == 0
                     ? 'Niciun termen viitor la dosarele urmărite.'
                     : 'Niciun termen în următoarele 7 zile. Următoarele sunt la „Vezi toate”.',
-                style: const TextStyle(fontSize: 14, color: AppColors.onSurfaceVariant),
+                style: TextStyle(fontSize: 14, color: AppColors.onSurfaceVariant),
               )
             else
               for (final s in apropiate)
@@ -451,7 +451,7 @@ class _PrimiiPasi extends StatelessWidget {
         children: [
           const Text('Cum funcționează', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Aici vor apărea termenele apropiate ale dosarelor tale.',
             style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
           ),
@@ -483,7 +483,7 @@ class _PrimiiPasi extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           text,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             height: 1.35,
                             color: AppColors.onSurfaceVariant,

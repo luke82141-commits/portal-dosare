@@ -266,9 +266,9 @@ class _CautareDesktopState extends State<CautareDesktop> {
             ),
             if (_limita)
               Container(
-                color: const Color(0xFFFFF7E6),
+                color: temaNoapte ? const Color(0xFF33240C) : const Color(0xFFFFF7E6),
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-                child: const Text(
+                child: Text(
                   'Portalul întoarce cel mult 1.000 de dosare. Restrânge căutarea la o instanță sau o perioadă.',
                   style: TextStyle(fontSize: 13, color: D.portocaliu),
                 ),
@@ -350,7 +350,7 @@ class _Camp extends StatelessWidget {
     children: [
       Text(
         eticheta,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
           color: D.textMediu,
@@ -378,7 +378,7 @@ class _Alegere extends StatelessWidget {
     children: [
       Text(
         eticheta,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
           color: D.textMediu,
@@ -405,21 +405,21 @@ class _Alegere extends StatelessWidget {
 
 InputDecoration _decor(String? indiciu) => InputDecoration(
   hintText: indiciu,
-  hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+  hintStyle: TextStyle(color: D.gri),
   isDense: true,
   filled: true,
-  fillColor: Colors.white,
+  fillColor: D.panou,
   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
   border: OutlineInputBorder(
     borderRadius: BorderRadius.circular(9),
-    borderSide: const BorderSide(color: D.linie),
+    borderSide: BorderSide(color: D.linie),
   ),
   enabledBorder: OutlineInputBorder(
     borderRadius: BorderRadius.circular(9),
-    borderSide: const BorderSide(color: D.linie),
+    borderSide: BorderSide(color: D.linie),
   ),
   focusedBorder: OutlineInputBorder(
     borderRadius: BorderRadius.circular(9),
-    borderSide: const BorderSide(color: D.navy, width: 1.5),
+    borderSide: BorderSide(color: D.navy, width: 1.5),
   ),
 );

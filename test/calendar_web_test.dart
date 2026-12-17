@@ -7,7 +7,6 @@ import 'package:legal_management_app/models/dosar_model.dart';
 import 'package:legal_management_app/services/biblioteca_service.dart';
 import 'package:legal_management_app/services/calendar_google.dart';
 import 'package:legal_management_app/services/calendar_sync_service.dart';
-import 'package:legal_management_app/utils/termene.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Sedinta _s(DateTime d, String ora) =>

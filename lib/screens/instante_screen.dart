@@ -98,7 +98,7 @@ class _InstanteScreenState extends State<InstanteScreen> {
                       const SizedBox(height: 4),
                       Text(
                         '${toateInstantele.length} instanțe · contact și programul serviciilor',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           color: AppColors.onSurfaceVariant,
                         ),
@@ -147,7 +147,7 @@ class _InstanteScreenState extends State<InstanteScreen> {
               ),
             ),
             if (gasite.isEmpty)
-              const SliverPadding(
+              SliverPadding(
                 padding: EdgeInsets.all(16),
                 sliver: SliverToBoxAdapter(
                   child: StareMesaj(
@@ -164,7 +164,7 @@ class _InstanteScreenState extends State<InstanteScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
                   child: Text(
                     j.toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       letterSpacing: 0.8,
                       fontWeight: FontWeight.w600,
@@ -259,7 +259,7 @@ class _RandInstanta extends StatelessWidget {
                 ),
                 child: Text(
                   dosare == 1 ? '1 dosar' : '$dosare dosare',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: AppColors.success,
@@ -268,7 +268,7 @@ class _RandInstanta extends StatelessWidget {
               ),
             ],
             const SizedBox(width: 4),
-            const Icon(
+            Icon(
               Icons.chevron_right,
               size: 20,
               color: AppColors.onSurfaceVariant,
@@ -338,7 +338,7 @@ class InstantaScreen extends StatelessWidget {
                   if (i.tip != TipInstanta.curteDeApel)
                     'raza Curții de Apel ${i.curte}',
                 ].join(' · '),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   color: AppColors.onSurfaceVariant,
                 ),
@@ -403,7 +403,7 @@ class InstantaScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Informațiile sunt cele publicate de instanță pe portal.just.ro, '
                 'mereu la zi. Ruta pornește din locația ta.',
                 style: TextStyle(
@@ -464,7 +464,7 @@ class _Actiune extends StatelessWidget {
               height: 36,
               decoration: BoxDecoration(
                 color: principal
-                    ? AppColors.primary
+                    ? AppColors.butonPlin
                     : AppColors.primaryContainer,
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -489,7 +489,7 @@ class _Actiune extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     text,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       height: 1.35,
                       color: AppColors.onSurfaceVariant,
@@ -498,7 +498,7 @@ class _Actiune extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.open_in_new,
               size: 18,
               color: AppColors.onSurfaceVariant,

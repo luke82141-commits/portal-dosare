@@ -62,7 +62,7 @@ class DosarCardWidget extends StatelessWidget {
                   Expanded(
                     child: Text(
                       dosar.numar,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
                         color: AppColors.primary,
@@ -79,7 +79,7 @@ class DosarCardWidget extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 1),
                     child: Icon(Icons.account_balance, size: 16, color: AppColors.onSurfaceVariant),
                   ),
@@ -87,7 +87,7 @@ class DosarCardWidget extends StatelessWidget {
                   Expanded(
                     child: Text(
                       instanta,
-                      style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+                      style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
                     ),
                   ),
                 ],
@@ -97,7 +97,7 @@ class DosarCardWidget extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 1),
                       child: Icon(Icons.people_outline, size: 16, color: AppColors.onSurfaceVariant),
                     ),
@@ -107,7 +107,7 @@ class DosarCardWidget extends StatelessWidget {
                         parti,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, color: AppColors.onSurface),
+                        style: TextStyle(fontSize: 13, color: AppColors.onSurface),
                       ),
                     ),
                   ],
@@ -131,12 +131,12 @@ class DosarCardWidget extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.notifications_active, size: 16, color: AppColors.success),
+                      Icon(Icons.notifications_active, size: 16, color: AppColors.success),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           scurteaza(ultimaModificare.text, 140),
-                          style: const TextStyle(fontSize: 13, color: AppColors.success),
+                          style: TextStyle(fontSize: 13, color: AppColors.success),
                         ),
                       ),
                     ],
@@ -148,7 +148,7 @@ class DosarCardWidget extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(Icons.event, size: 16, color: AppColors.accent),
+                  Icon(Icons.event, size: 16, color: AppColors.accent),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -161,7 +161,7 @@ class DosarCardWidget extends StatelessWidget {
                   if (cuBiblioteca)
                     _ButonBiblioteca(dosar)
                   else
-                    const Icon(Icons.chevron_right, size: 20, color: AppColors.onSurfaceVariant),
+                    Icon(Icons.chevron_right, size: 20, color: AppColors.onSurfaceVariant),
                 ],
               ),
             ],
@@ -190,7 +190,7 @@ class _ButonBiblioteca extends StatelessWidget {
           child: Material(
             color: salvat ? AppColors.successContainer : AppColors.card,
             shape: StadiumBorder(
-              side: salvat ? BorderSide.none : const BorderSide(color: AppColors.outline),
+              side: salvat ? BorderSide.none : BorderSide(color: AppColors.outline),
             ),
             child: InkWell(
               customBorder: const StadiumBorder(),

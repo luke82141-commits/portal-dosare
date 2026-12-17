@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/dosar_model.dart';
+import '../widgets/comutator_tema.dart';
 import '../screens/calculator_termene_screen.dart';
 import '../screens/calendar_screen.dart';
 import '../screens/excel_screen.dart';
@@ -196,7 +197,7 @@ class _ShellDesktopState extends State<ShellDesktop> {
           body: Row(
             children: [
               _MeniuLateral(aleasa: _sectiune, onAlege: _mergiLa),
-              const VerticalDivider(width: 1, color: D.linie),
+              VerticalDivider(width: 1, color: D.linie),
               Expanded(
                 child: Column(
                   children: [
@@ -265,13 +266,13 @@ class _MeniuLateral extends StatelessWidget {
           fontSize: 11,
           letterSpacing: 0.9,
           fontWeight: FontWeight.w600,
-          color: pro ? D.auriu : const Color(0xFF9CA3AF),
+          color: pro ? D.auriu : D.gri,
         ),
       ),
     );
     return Container(
       width: 248,
-      color: Colors.white,
+      color: D.panou,
       padding: const EdgeInsets.fromLTRB(14, 20, 14, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -283,7 +284,7 @@ class _MeniuLateral extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.asset('assets/logo.png', width: 32, height: 32,
-                      errorBuilder: (_, _, _) => const Icon(Icons.balance, color: D.navy)),
+                      errorBuilder: (_, _, _) => Icon(Icons.balance, color: D.navy)),
                 ),
                 const SizedBox(width: 10),
                 const Text('Portal Dosare', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
@@ -346,7 +347,7 @@ class _ElementMeniu extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           child: Row(
             children: [
-              Icon(s.icon, size: 19, color: aleasa ? D.navy : const Color(0xFF4B5563)),
+              Icon(s.icon, size: 19, color: aleasa ? D.navy : D.iconMeniu),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -361,7 +362,7 @@ class _ElementMeniu extends StatelessWidget {
               if (numar != null)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                  decoration: BoxDecoration(color: D.navy, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: D.buton, borderRadius: BorderRadius.circular(10)),
                   child: Text('$numar', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
                 ),
             ],
@@ -388,7 +389,7 @@ class _ContulMeu extends StatelessWidget {
         .map((p) => p[0].toUpperCase())
         .join();
     return Container(
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: D.linie))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: D.linie))),
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: PopupMenuButton<String>(
         tooltip: 'Contul tău',
@@ -423,7 +424,7 @@ class _ContulMeu extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 16,
-                backgroundColor: D.navy,
+                backgroundColor: D.buton,
                 child: Text(
                   initiale.isEmpty ? '?' : initiale,
                   style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -442,7 +443,7 @@ class _ContulMeu extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.unfold_more, size: 18, color: D.textSecundar),
+              Icon(Icons.unfold_more, size: 18, color: D.textSecundar),
             ],
           ),
         ),
@@ -497,8 +498,8 @@ class _BaraSusState extends State<_BaraSus> {
   Widget build(BuildContext context) => Container(
     height: 64,
     padding: const EdgeInsets.symmetric(horizontal: 32),
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: D.panou,
       border: Border(bottom: BorderSide(color: D.linie)),
     ),
     child: Row(
@@ -518,16 +519,18 @@ class _BaraSusState extends State<_BaraSus> {
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: D.linie),
+                borderSide: BorderSide(color: D.linie),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: D.linie),
+                borderSide: BorderSide(color: D.linie),
               ),
             ),
           ),
         ),
         const Spacer(),
+        const ComutatorTema(),
+        const SizedBox(width: 12),
         Buton(
           widget.seVerifica ? 'Se verifică…' : 'Verifică acum',
           icon: Icons.refresh,

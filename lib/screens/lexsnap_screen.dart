@@ -251,7 +251,7 @@ class _LexSnapScreenState extends State<LexSnapScreen> {
                 'hotărâre) și îți arătăm legile și articolele care o privesc.',
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Textul e citit pe telefon. Spre legislatie.just.ro pleacă doar '
                 'numerele legilor și câteva cuvinte cheie, nu documentul.',
                 style: TextStyle(
@@ -306,7 +306,7 @@ class _LexSnapScreenState extends State<LexSnapScreen> {
               ],
               if (_eroare != null) ...[
                 const SizedBox(height: 16),
-                Text(_eroare!, style: const TextStyle(color: AppColors.error)),
+                Text(_eroare!, style: TextStyle(color: AppColors.error)),
               ],
               if (_arataText || _analiza != null) ..._campText(),
               if (_analiza != null) ..._rezultate(_analiza!),
@@ -337,7 +337,7 @@ class _LexSnapScreenState extends State<LexSnapScreen> {
     if (_sursa != null)
       Text(
         _sursa!,
-        style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+        style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
       ),
     if (_arataText) ...[
       TextField(
@@ -370,7 +370,7 @@ class _LexSnapScreenState extends State<LexSnapScreen> {
         Card(
           color: AppColors.primaryContainer,
           child: ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.description_outlined,
               color: AppColors.onPrimaryContainer,
             ),
@@ -443,7 +443,7 @@ class _CardPrevedere extends StatelessWidget {
     if (!p.gasita) {
       return Card(
         child: ListTile(
-          leading: const Icon(
+          leading: Icon(
             Icons.help_outline,
             color: AppColors.onSurfaceVariant,
           ),
@@ -470,7 +470,7 @@ class _CardPrevedere extends StatelessWidget {
                   children: [
                     Text(
                       motiv,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppColors.accent,
                         fontWeight: FontWeight.w600,
@@ -491,7 +491,7 @@ class _CardPrevedere extends StatelessWidget {
                       titluCurat(act.titlu),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.onSurfaceVariant),
+                      style: TextStyle(color: AppColors.onSurfaceVariant),
                     ),
                     if (c.articole.isNotEmpty) ...[
                       const SizedBox(height: 8),
@@ -706,7 +706,7 @@ class _SectiuneSugestiiState extends State<_SectiuneSugestii> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.auto_awesome_outlined, color: AppColors.accent),
                 SizedBox(width: 8),
@@ -731,7 +731,7 @@ class _SectiuneSugestiiState extends State<_SectiuneSugestii> {
               ),
               if (_eroare != null) ...[
                 const SizedBox(height: 8),
-                Text(_eroare!, style: const TextStyle(color: AppColors.error)),
+                Text(_eroare!, style: TextStyle(color: AppColors.error)),
               ],
               const SizedBox(height: 12),
               FilledButton.icon(
@@ -831,7 +831,7 @@ class _SectiuneSugestiiState extends State<_SectiuneSugestii> {
                     _ascunse == 1
                         ? 'Am ascuns o sugestie al cărei citat nu se regăsește exact în lege.'
                         : 'Am ascuns $_ascunse sugestii ale căror citate nu se regăsesc exact în lege.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.onSurfaceVariant,
                     ),
@@ -839,7 +839,7 @@ class _SectiuneSugestiiState extends State<_SectiuneSugestii> {
                 ),
             ],
             const SizedBox(height: 12),
-            const Text(
+            Text(
               avertismentLexSnap,
               style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
             ),
@@ -887,7 +887,7 @@ class _CardSugestie extends StatelessWidget {
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(
                       left: BorderSide(color: AppColors.accent, width: 3),
                     ),
@@ -902,7 +902,7 @@ class _CardSugestie extends StatelessWidget {
                           if (surse[c.sursa] != null)
                             '— ${surse[c.sursa]!.act}',
                         ].join(' '),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primary,
@@ -950,7 +950,7 @@ class _Blocat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
         padding: EdgeInsets.all(32),
         child: Column(

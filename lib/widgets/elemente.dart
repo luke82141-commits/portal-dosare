@@ -144,7 +144,7 @@ class _SectiuneExtensibilaState extends State<SectiuneExtensibila> {
                     ),
                     child: Text(
                       '${widget.numar}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.onSurfaceVariant,
@@ -155,7 +155,7 @@ class _SectiuneExtensibilaState extends State<SectiuneExtensibila> {
                   AnimatedRotation(
                     turns: _deschis ? 0 : 0.5,
                     duration: const Duration(milliseconds: 200),
-                    child: const Icon(Icons.expand_less, color: AppColors.onSurfaceVariant),
+                    child: Icon(Icons.expand_less, color: AppColors.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -338,7 +338,7 @@ class SedintaRand extends StatelessWidget {
                   if (antet.isNotEmpty)
                     Text(
                       antet,
-                      style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                      style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                     ),
                   const SizedBox(height: 3),
                   Text(
@@ -353,7 +353,7 @@ class SedintaRand extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       detaliu,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         height: 1.38,
                         color: AppColors.onSurfaceVariant,
@@ -370,7 +370,7 @@ class SedintaRand extends StatelessWidget {
                             formateazaData(s.dataPronuntare) != formateazaData(s.dataDocument))
                           'pronunțat ${formateazaData(s.dataPronuntare)}',
                       ].join(' · '),
-                      style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                      style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                     ),
                   ],
                 ],
@@ -394,24 +394,25 @@ class StareMesaj extends StatelessWidget {
   final VoidCallback? onButon;
   final bool butonPrincipal;
 
-  const StareMesaj({
+  StareMesaj({
     super.key,
     required this.icon,
     required this.titlu,
     required this.text,
-    this.fundal = AppColors.surfaceVariant,
-    this.culoare = AppColors.onSurfaceVariant,
+    Color? fundal,
+    Color? culoare,
     this.buton,
     this.onButon,
     this.butonPrincipal = false,
-  });
+  }) : fundal = fundal ?? AppColors.surfaceVariant,
+       culoare = culoare ?? AppColors.onSurfaceVariant;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.outline),
+        side: BorderSide(color: AppColors.outline),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
@@ -433,7 +434,7 @@ class StareMesaj extends StatelessWidget {
             Text(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, height: 1.43, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: 14, height: 1.43, color: AppColors.onSurfaceVariant),
             ),
             if (buton != null) ...[
               const SizedBox(height: 16),
@@ -468,7 +469,7 @@ class IncarcarePortal extends StatelessWidget {
         color: AppColors.primaryContainer,
         borderRadius: BorderRadius.circular(AppRadius.card),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -549,7 +550,7 @@ class Pastila extends StatelessWidget {
     return Material(
       color: activ ? AppColors.primary : AppColors.card,
       shape: StadiumBorder(
-        side: activ ? BorderSide.none : const BorderSide(color: AppColors.outline),
+        side: activ ? BorderSide.none : BorderSide(color: AppColors.outline),
       ),
       child: InkWell(
         customBorder: const StadiumBorder(),

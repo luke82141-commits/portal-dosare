@@ -221,7 +221,7 @@ class _CalculatorTermeneScreenState extends State<CalculatorTermeneScreen> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     'Curge de la ${_act!.deLa} · ${_act!.temei}',
-                    style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                    style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                   ),
                 ),
               const SizedBox(height: 14),
@@ -296,7 +296,7 @@ class _Rezultat extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Ultima zi',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.primary),
             ),
@@ -401,7 +401,7 @@ class _Blocat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
+            Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
             const SizedBox(height: 12),
             const Text(
               'Disponibil în Portal Dosare Pro',

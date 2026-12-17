@@ -196,7 +196,7 @@ class _SelecteazaMonitorizateScreenState extends State<SelecteazaMonitorizateScr
                 ),
               Expanded(
                 child: afisate.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Padding(
                           padding: EdgeInsets.all(32),
                           child: Text(
@@ -272,7 +272,7 @@ class AvertizarePlafon extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.warning_amber_rounded, color: AppColors.accent),
+            Icon(Icons.warning_amber_rounded, color: AppColors.accent),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

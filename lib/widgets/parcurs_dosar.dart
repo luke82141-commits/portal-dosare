@@ -142,7 +142,7 @@ class _CardMic extends StatelessWidget {
             Icon(icon, size: 20, color: AppColors.onSurfaceVariant),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(text, style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
+              child: Text(text, style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
             ),
             if (actiune != null) TextButton(onPressed: onActiune, child: Text(actiune!)),
           ],
@@ -175,7 +175,7 @@ class _Parcurs extends StatelessWidget {
                     color: AppColors.accentContainer,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.route, color: AppColors.accent),
+                  child: Icon(Icons.route, color: AppColors.accent),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -188,7 +188,7 @@ class _Parcurs extends StatelessWidget {
                       ),
                       Text(
                         'La ${etape.length} instanțe · de jos în sus, de la fond la căile de atac',
-                        style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+                        style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -270,7 +270,7 @@ class _EtapaState extends State<_Etapa> {
                     children: [
                       if (d.stadiuProcesual.isNotEmpty) StadiuChip.stadiu(d.stadiuProcesual),
                       if (widget.curent)
-                        const Text(
+                        Text(
                           'dosarul deschis',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
                         ),
@@ -281,7 +281,7 @@ class _EtapaState extends State<_Etapa> {
                   if (d.data != null)
                     Text(
                       'Înregistrat ${formateazaData(d.data)}',
-                      style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                      style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
                     ),
                   const SizedBox(height: 8),
                   _Solutie(solutie: solutie, termen: termen, dosar: d),
@@ -396,7 +396,7 @@ class _SolutieState extends State<_Solutie> {
               const SizedBox(height: 4),
               Text(
                 _extinsa ? 'Restrânge' : 'Arată toată soluția',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.primary,
@@ -405,7 +405,7 @@ class _SolutieState extends State<_Solutie> {
             ],
             if (detalii.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(detalii, style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant)),
+              Text(detalii, style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant)),
             ],
           ],
         ),

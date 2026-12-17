@@ -192,7 +192,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                           ? 'Se verifică pe portal: ${progres.gata} din ${progres.total} dosare…'
                           : descriereProgramVerificare(dosare.length) +
                                 '${verificari.isEmpty ? '' : ' · ultima: ${formateazaDataOra(verificari.last)}'}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         height: 1.38,
                         color: AppColors.onSurfaceVariant,
@@ -205,7 +205,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
               child: dosare.isEmpty
-                  ? const StareMesaj(
+                  ? StareMesaj(
                       icon: Icons.bookmark_border,
                       titlu: 'Niciun dosar monitorizat',
                       text:
@@ -296,17 +296,17 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.sort, size: 18, color: AppColors.primary),
+                                      Icon(Icons.sort, size: 18, color: AppColors.primary),
                                       const SizedBox(width: 6),
                                       Text(
                                         _sortare.scurt,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w500,
                                           color: AppColors.primary,
                                         ),
                                       ),
-                                      const Icon(Icons.arrow_drop_down, color: AppColors.primary),
+                                      Icon(Icons.arrow_drop_down, color: AppColors.primary),
                                     ],
                                   ),
                                 ),
@@ -344,7 +344,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                 itemBuilder: (context, i) {
                   if (i < sus.length) return sus[i];
                   if (afisate.isEmpty) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
                       child: Text(
                         'Niciun dosar urmărit cu acest număr.',
@@ -385,7 +385,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
   }) {
     return Material(
       color: AppColors.card,
-      shape: const CircleBorder(side: BorderSide(color: AppColors.outline)),
+      shape: CircleBorder(side: BorderSide(color: AppColors.outline)),
       child: SizedBox(
         width: 40,
         height: 40,
@@ -426,7 +426,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
   Widget _butonVerificare() {
     return Material(
       color: AppColors.card,
-      shape: const CircleBorder(side: BorderSide(color: AppColors.outline)),
+      shape: CircleBorder(side: BorderSide(color: AppColors.outline)),
       child: SizedBox(
         width: 40,
         height: 40,
@@ -455,13 +455,13 @@ class _Sumar extends StatelessWidget {
   final Color culoare;
   final VoidCallback? onTap;
 
-  const _Sumar(
+  _Sumar(
     this.valoare,
     this.eticheta, {
     this.fundal,
-    this.culoare = AppColors.onSurface,
+    Color? culoare,
     this.onTap,
-  });
+  }) : culoare = culoare ?? AppColors.onSurface;
 
   @override
   Widget build(BuildContext context) {
