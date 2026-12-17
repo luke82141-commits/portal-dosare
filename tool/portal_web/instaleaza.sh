@@ -111,7 +111,7 @@ $DOMENIU {
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
+		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
@@ -124,6 +124,13 @@ $DOMENIU {
 	}
 	handle /lexsnap/* {
 		reverse_proxy 127.0.0.1:8787
+	}
+	# Fereastra de login Google prin site (PORTAL_AUTH_PE_SITE în
+	# firebase_config.js): /__/auth/ și /__/firebase/ vin de la Firebase.
+	handle /__/* {
+		reverse_proxy https://$PROIECT.firebaseapp.com {
+			header_up Host {upstream_hostport}
+		}
 	}
 	handle {
 		root * $WWW

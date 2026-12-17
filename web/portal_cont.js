@@ -60,6 +60,45 @@ function stergePreferinte() {
 // alt caracter e codat, ca să nu încurce căile Firestore.
 const idDocument = (cheie) => encodeURIComponent(cheie).replace(/\./g, '%2E');
 
+// Intrarea din aplicația de pe telefon: aplicația deschide site-ul cu
+// #app=1&k=<cheie>&s=<stare>. După login, site-ul nu pornește, ci trimite
+// înapoi în aplicație contul (tokenul de reîmprospătare Firebase), criptat
+// cu cheia dată de aplicație (AES-GCM), la portaldosare://conectare.
+// Cheia rămâne în fragmentul adresei, deci nu ajunge la niciun server.
+const modApp = (() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('app') === '1' && h.get('k') && h.get('s')) {
+    const m = { k: h.get('k'), s: h.get('s') };
+    sessionStorage.setItem('portal.app', JSON.stringify(m));
+    history.replaceState(null, '', location.pathname);
+    return m;
+  }
+  try { return JSON.parse(sessionStorage.getItem('portal.app') || 'null'); } catch (_) { return null; }
+})();
+
+const b64url = (bytes) => btoa(String.fromCharCode(...bytes))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const dinB64url = (t) => Uint8Array.from(
+  atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)),
+  (c) => c.charCodeAt(0));
+
+async function trimiteInAplicatie(user) {
+  arata('incarc');
+  const cheie = await crypto.subtle.importKey('raw', dinB64url(modApp.k), 'AES-GCM', false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const date = new TextEncoder().encode(JSON.stringify({
+    r: user.refreshToken, u: user.uid, e: user.email, n: user.displayName,
+  }));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cheie, date));
+  const tot = new Uint8Array(iv.length + ct.length);
+  tot.set(iv); tot.set(ct, iv.length);
+  sessionStorage.removeItem('portal.app');
+  const tinta = `portaldosare://conectare?s=${encodeURIComponent(modApp.s)}&d=${b64url(tot)}`;
+  const p = document.querySelector('#cont-incarc p');
+  if (p) p.textContent = 'Gata. Te întorci în aplicație…';
+  location.href = tinta;
+}
+
 const config = window.PORTAL_FIREBASE;
 if (!config || !config.apiKey) {
   arata('login', 'Site-ul nu e configurat încă (lipsesc datele Firebase).');
@@ -69,6 +108,11 @@ if (!config || !config.apiKey) {
 }
 
 function pornesteCont(config) {
+  // Cu PORTAL_AUTH_PE_SITE, fereastra Google se deschide prin acest site
+  // (Caddy trimite /__/auth/ la Firebase), nu prin firebaseapp.com: așa
+  // merge și în browserele care blochează datele altor site-uri, și în
+  // fereastra deschisă de aplicația de pe telefon.
+  if (window.PORTAL_AUTH_PE_SITE) config = { ...config, authDomain: location.host };
   const app = initializeApp(config);
   const auth = getAuth(app);
   const db = getFirestore(app);
@@ -83,6 +127,11 @@ function pornesteCont(config) {
 
   $('cont-google').addEventListener('click', async () => {
     arata('login');
+    if (modApp) {
+      // În fereastra deschisă de aplicație nu merg ferestrele noi.
+      await signInWithRedirect(auth, provider);
+      return;
+    }
     try {
       await signInWithPopup(auth, provider);
     } catch (e) {
@@ -199,6 +248,18 @@ function pornesteCont(config) {
   };
 
   onAuthStateChanged(auth, async (user) => {
+    if (modApp) {
+      if (!user) { arata('login'); return; }
+      try {
+        await trimiteInAplicatie(user);
+        // Contul rămâne în aplicație; din browserul ferestrei ieșim.
+        setTimeout(() => signOut(auth).catch(() => {}), 1500);
+      } catch (e) {
+        console.error(e);
+        arata('login', 'Nu am putut trimite contul în aplicație. Încearcă din nou din aplicație.');
+      }
+      return;
+    }
     if (!user) {
       if (pornita) location.reload();
       arata('login');

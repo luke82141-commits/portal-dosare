@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:home_widget/home_widget.dart';
 
+import '../cont/cont_mobil.dart';
 import '../services/biblioteca_service.dart';
 import '../services/calendar_sync_service.dart';
 import '../services/client_service.dart';
@@ -220,6 +221,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await PartiUrmariteService.instance.incarca();
       await ProService.instance.incarca();
       await ClientService.instance.incarca();
+      // Pe telefon, cu cont Google: întâi aducem ce s-a schimbat pe site.
+      await ContMobil.instance.sincronizeaza();
       final monitorizare = MonitorizareService.instance;
       // Cu foarte multe dosare, o deschidere la 15 minute ar trimite sute de
       // cereri: peste plafon verificăm la deschidere cel mult o dată pe oră.

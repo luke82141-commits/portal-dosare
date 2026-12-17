@@ -14,3 +14,9 @@ window.PORTAL_FIREBASE = {
 // Releul Cloudflare pentru legislatie.just.ro (tool/portal_web/cloudflare/
 // worker.js): site-ul statului blochează serverele din afara României.
 window.PORTAL_RELEU_LEGISLATIE = 'https://portal-legislatie.noisy-haze-01d7.workers.dev';
+
+// true după ce adresa https://<site>/__/auth/handler e adăugată în Google
+// Cloud → Credentials → OAuth client „Web client” → Authorized redirect URIs.
+// Atunci fereastra Google trece prin site (tool/portal_web/instaleaza.sh
+// trimite /__/ la Firebase); e necesar pentru intrarea din aplicația mobilă.
+window.PORTAL_AUTH_PE_SITE = false;
