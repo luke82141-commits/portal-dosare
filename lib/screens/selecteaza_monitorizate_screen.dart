@@ -17,7 +17,7 @@ List<DosarSalvat> filtreazaPentruSelectie(
 }) => [
   for (final s in dosare)
     if ((institutie == null || s.dosar.institutie == institutie) &&
-        (!faraClient || clienti.client(s.dosar.numar) == null))
+        (!faraClient || !clienti.areParteaMea(s.dosar)))
       s,
 ];
 
@@ -211,7 +211,7 @@ class _SelecteazaMonitorizateScreenState extends State<SelecteazaMonitorizateScr
                         itemBuilder: (context, i) {
                           final s = afisate[i];
                           final cheie = s.dosar.cheie;
-                          final client = ClientService.instance.client(s.dosar.numar);
+                          final client = ClientService.instance.areParteaMea(s.dosar);
                           return CheckboxListTile(
                             value: _alese.contains(cheie),
                             onChanged: (v) => setState(
@@ -223,7 +223,7 @@ class _SelecteazaMonitorizateScreenState extends State<SelecteazaMonitorizateScr
                               [
                                 s.dosar.instanta,
                                 if (s.dosar.obiect.isNotEmpty) s.dosar.obiect,
-                                if (client != null) 'Partea mea',
+                                if (client) 'Partea mea',
                               ].join(' · '),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,

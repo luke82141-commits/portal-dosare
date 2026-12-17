@@ -97,17 +97,17 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final c = ClientService.instance;
     await c.incarca();
-    await c.comuta(_fond.numar, _fond.parti.first);
+    await c.comuta(_fond, _fond.parti.first);
     expect(c.parteaClientului(_apel)?.calitate, 'Apelant Reclamant');
     await c.incarca();
-    expect(c.esteClient(_apel.numar, _apel.parti.first), isTrue);
+    expect(c.esteClient(_apel, _apel.parti.first), isTrue);
   });
 
   test('Situația dosarelor: un rând pe dosar, soluții pe faze, rezultat', () async {
     SharedPreferences.setMockInitialValues({});
     final c = ClientService.instance;
     await c.incarca();
-    await c.comuta(_fond.numar, _fond.parti.first);
+    await c.comuta(_fond, _fond.parti.first);
     final f = situatiaDosarelor([_s(_fond), _s(_apel)], c, acum: DateTime(2026, 11, 14));
     expect(f.randuri, hasLength(1));
     final r = {for (final (i, h) in f.antet.indexed) h: f.randuri.single[i]};
@@ -141,7 +141,7 @@ void main() {
   test('Fișierul .xlsx are cele două foi', () async {
     SharedPreferences.setMockInitialValues({});
     await ClientService.instance.incarca();
-    await ClientService.instance.comuta(_fond.numar, _fond.parti.first);
+    await ClientService.instance.comuta(_fond, _fond.parti.first);
     final date = xlsx([
       situatiaDosarelor([_s(_fond), _s(_apel)], ClientService.instance),
       situatiaTermenelor([_s(_fond), _s(_apel)]),

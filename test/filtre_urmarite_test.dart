@@ -75,7 +75,7 @@ void main() {
   test('partea mea: poziția și „nemarcată”', () async {
     final s = _s('9/299/2026', 'J', 'Fond');
     expect(cheiParteaMea(s.dosar, ClientService.instance), ['nemarcata']);
-    await ClientService.instance.comuta(s.dosar.numar, s.dosar.parti.first);
+    await ClientService.instance.comuta(s.dosar, s.dosar.parti.first);
     expect(cheiParteaMea(s.dosar, ClientService.instance), ['poz:initiator']);
   });
 }

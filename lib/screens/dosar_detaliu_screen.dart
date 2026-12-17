@@ -15,6 +15,7 @@ import '../utils/termene.dart';
 import '../widgets/comutare_monitorizare.dart';
 import '../widgets/elemente.dart';
 import '../widgets/parcurs_dosar.dart';
+import '../widgets/partea_mea.dart';
 import 'dosare_filtrate_screen.dart';
 import 'instante_screen.dart';
 import 'legislatie_screen.dart';
@@ -124,10 +125,10 @@ class _DosarDetaliuScreenState extends State<DosarDetaliuScreen> {
                                   for (final p in dosar.parti)
                                     ParteRand(
                                       parte: p,
-                                      esteClient: ClientService.instance.esteClient(dosar.numar, p),
+                                      esteClient: ClientService.instance.esteClient(dosar, p),
                                       onClient: salvat == null
                                           ? null
-                                          : () => ClientService.instance.comuta(dosar.numar, p),
+                                          : () => comutaParteaMea(context, dosar, p),
                                     ),
                                 ],
                         ),
@@ -256,7 +257,9 @@ class _Antet extends StatelessWidget {
                   ),
                   IconButton(
                     tooltip: monitorizat ? 'Oprește monitorizarea' : 'Monitorizează dosarul',
-                    color: monitorizat ? (temaNoapte ? AppColors.accent : AppColors.accentContainer) : alb,
+                    color: monitorizat
+                        ? (temaNoapte ? AppColors.accent : AppColors.accentContainer)
+                        : alb,
                     icon: Icon(monitorizat ? Icons.bookmark : Icons.bookmark_add_outlined),
                     onPressed: () => comutaMonitorizare(context, dosar),
                   ),

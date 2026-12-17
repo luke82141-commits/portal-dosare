@@ -8,6 +8,7 @@ import '../services/client_service.dart';
 import '../services/monitorizare_service.dart';
 import '../utils/ruta.dart';
 import '../widgets/parcurs_dosar.dart';
+import '../widgets/partea_mea.dart';
 import 'date_desktop.dart';
 import 'stil.dart';
 
@@ -340,21 +341,21 @@ class _Parti extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         SelectableText(p.nume, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        if (clienti.esteClient(dosar.numar, p)) const Eticheta('partea mea'),
+                        if (clienti.esteClient(dosar, p)) const Eticheta('partea mea'),
                       ],
                     ),
                   ),
                   Text(p.calitate, style: stilMic),
                   IconButton(
-                    tooltip: clienti.esteClient(dosar.numar, p)
+                    tooltip: clienti.esteClient(dosar, p)
                         ? 'Nu mai e partea mea'
                         : 'Marchează drept partea mea',
                     icon: Icon(
-                      clienti.esteClient(dosar.numar, p) ? Icons.star : Icons.star_border,
+                      clienti.esteClient(dosar, p) ? Icons.star : Icons.star_border,
                       size: 20,
-                      color: clienti.esteClient(dosar.numar, p) ? D.auriu : D.textSecundar,
+                      color: clienti.esteClient(dosar, p) ? D.auriu : D.textSecundar,
                     ),
-                    onPressed: () => clienti.comuta(dosar.numar, p),
+                    onPressed: () => comutaParteaMea(context, dosar, p),
                   ),
                 ],
               ),
