@@ -64,6 +64,15 @@ rm -rf "${WWW:?}.nou/"*
 tar -xzf "$TMP/portal-web.tar.gz" -C "$WWW.nou"
 PROIECT="$(grep -o "projectId: *'[^']*'" "$WWW.nou/firebase_config.js" | sed "s/.*'\(.*\)'/\1/" || true)"
 [ -n "$PROIECT" ] || eroare "Versiunea $TAG nu are încă datele Firebase (firebase_config.js e gol). Spune-i lui Claude."
+# Fișierele mari (main.dart.js ~6 MB, canvaskit.wasm ~6 MB) comprimate o
+# singură dată aici, nu la fiecare vizită: Caddy le trimite gata făcute.
+echo "Comprim fișierele site-ului (câteva secunde)..."
+find "$WWW.nou" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.wasm' -o -name '*.json' \
+  -o -name '*.html' -o -name '*.ttf' -o -name '*.otf' -o -name '*.css' -o -name '*.svg' \) \
+  -size +1k | while read -r f; do
+  gzip -9 -k -f "$f"
+  if command -v zstd >/dev/null; then zstd -q -19 -f "$f" -o "$f.zst"; fi
+done
 chmod -R a+rX "$WWW.nou"
 rm -rf "$WWW.vechi"
 [ -d "$WWW" ] && mv "$WWW" "$WWW.vechi"
@@ -138,7 +147,9 @@ $DOMENIU {
 		@mereu_nou path / /index.html /flutter_bootstrap.js /firebase_config.js /portal_cont.js /version.json /manifest.json
 		header @mereu_nou Cache-Control "no-cache"
 		try_files {path} /index.html
-		file_server
+		file_server {
+			precompressed zstd gzip
+		}
 	}
 }
 EOF
