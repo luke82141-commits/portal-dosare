@@ -25,13 +25,25 @@ class _RapoarteDesktopState extends State<RapoarteDesktop> {
   final _beneficiar = TextEditingController();
   String? _lucreaza;
   int _fila = 0;
+  Set<ParteRaport> _parti = {...toateParteleRaport};
+  static const _cheieParti = 'raport_parti_v1';
 
   @override
   void initState() {
     super.initState();
     ProService.instance.incarca();
     SharedPreferences.getInstance().then((p) {
-      if (mounted) _beneficiar.text = p.getString(cheieBeneficiarRaport) ?? '';
+      if (!mounted) return;
+      _beneficiar.text = p.getString(cheieBeneficiarRaport) ?? '';
+      final salvate = p.getStringList(_cheieParti);
+      if (salvate != null) {
+        setState(
+          () => _parti = {
+            for (final x in ParteRaport.values)
+              if (salvate.contains(x.name)) x,
+          },
+        );
+      }
     });
   }
 
@@ -44,7 +56,7 @@ class _RapoarteDesktopState extends State<RapoarteDesktop> {
   Future<void> _exporta(Raport r, String extensie) async {
     setState(() => _lucreaza = extensie);
     try {
-      await exportaRaport(context, r, extensie);
+      await exportaRaport(context, r.cuParti(_parti), extensie);
     } finally {
       if (mounted) setState(() => _lucreaza = null);
     }
@@ -75,20 +87,30 @@ class _RapoarteDesktopState extends State<RapoarteDesktop> {
                   Buton(
                     _lucreaza == 'docx' ? 'Se pregătește…' : 'Word',
                     icon: Icons.description_outlined,
-                    onPressed: _lucreaza != null ? null : () => _exporta(r, 'docx'),
+                    onPressed: _lucreaza != null || _parti.isEmpty
+                        ? null
+                        : () => _exporta(r, 'docx'),
                   ),
                   Buton(
                     _lucreaza == 'pdf' ? 'Se pregătește…' : 'Descarcă PDF',
                     icon: Icons.picture_as_pdf_outlined,
                     principal: true,
-                    onPressed: _lucreaza != null ? null : () => _exporta(r, 'pdf'),
+                    onPressed: _lucreaza != null || _parti.isEmpty
+                        ? null
+                        : () => _exporta(r, 'pdf'),
                   ),
                 ],
               ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 320, child: _stanga(r)),
+                  SizedBox(
+                    width: 340,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [_stanga(r)],
+                    ),
+                  ),
                   const SizedBox(width: 20),
                   Expanded(child: _dreapta(r)),
                 ],
@@ -175,6 +197,31 @@ class _RapoarteDesktopState extends State<RapoarteDesktop> {
           ),
           const SizedBox(height: 6),
           Text(_interval.text, textAlign: TextAlign.center, style: stilMic),
+          separator(),
+          _eticheta('Ce include'),
+          for (final p in ParteRaport.values)
+            _Bifa(
+              p.nume,
+              numar: switch (p) {
+                ParteRaport.sinteza => null,
+                ParteRaport.termene => r.termene.length,
+                ParteRaport.hotarari => r.hotarari.length,
+                ParteRaport.caiAtac => r.caiAtac.length,
+                ParteRaport.urmatoare => r.urmatoare.length,
+              },
+              bifat: _parti.contains(p),
+              onTap: () {
+                setState(() => _parti.contains(p) ? _parti.remove(p) : _parti.add(p));
+                SharedPreferences.getInstance().then(
+                  (pr) => pr.setStringList(_cheieParti, [for (final x in _parti) x.name]),
+                );
+              },
+            ),
+          if (_parti.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Bifează cel puțin un capitol.', style: stilMic.copyWith(color: D.rosu)),
+            ),
           separator(),
           _eticheta('Beneficiar (opțional)'),
           TextField(
@@ -540,6 +587,7 @@ class _Solutii extends StatelessWidget {
               child: SizedBox(
                 height: 14,
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final (i, (nume, n)) in l.where((x) => x.$2 > 0).indexed) ...[
                       if (i > 0) SizedBox(width: 2, child: ColoredBox(color: D.panou)),
@@ -547,7 +595,10 @@ class _Solutii extends StatelessWidget {
                         flex: n,
                         child: Tooltip(
                           message: '$nume: $n (${proc(n)})',
-                          child: ColoredBox(color: culoareCategorie(nume)),
+                          child: ColoredBox(
+                            color: culoareCategorie(nume),
+                            child: const SizedBox.expand(),
+                          ),
                         ),
                       ),
                     ],
@@ -597,8 +648,8 @@ class _PeInstante extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: c[0]),
-          SizedBox(width: 84, child: c[1]),
-          SizedBox(width: 84, child: c[2]),
+          SizedBox(width: 66, child: c[1]),
+          SizedBox(width: 70, child: c[2]),
         ],
       ),
     );
@@ -636,6 +687,80 @@ class _PeInstante extends StatelessWidget {
               child: Text('și încă ${instante.length - 8} instanțe', style: stilMic),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Rând cu bifă rotunjită, în stilul site-ului.
+class _Bifa extends StatefulWidget {
+  final String text;
+  final int? numar;
+  final bool bifat;
+  final VoidCallback onTap;
+  const _Bifa(this.text, {required this.numar, required this.bifat, required this.onTap});
+
+  @override
+  State<_Bifa> createState() => _BifaState();
+}
+
+class _BifaState extends State<_Bifa> {
+  bool _peste = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.bifat;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _peste = true),
+      onExit: (_) => setState(() => _peste = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          margin: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: _peste ? D.hover : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: b ? D.buton : Colors.transparent,
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: b ? D.buton : D.linie, width: 1.5),
+                ),
+                child: b ? const Icon(Icons.check, size: 13, color: Colors.white) : null,
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  widget.text,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: b ? D.text : D.textSecundar,
+                  ),
+                ),
+              ),
+              if (widget.numar != null)
+                Text(
+                  '${widget.numar}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: D.textSecundar,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

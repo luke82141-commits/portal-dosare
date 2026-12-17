@@ -233,6 +233,26 @@ class Repartizare {
   });
 }
 
+/// Ce capitole intră în raportul descărcat (bifele „Ce include”).
+enum ParteRaport {
+  sinteza('Sinteză și indicatori'),
+  termene('Termene din perioadă'),
+  hotarari('Hotărâri pronunțate'),
+  caiAtac('Căi de atac declarate'),
+  urmatoare('Termene din perioada următoare');
+
+  final String nume;
+  const ParteRaport(this.nume);
+}
+
+const toateParteleRaport = {
+  ParteRaport.sinteza,
+  ParteRaport.termene,
+  ParteRaport.hotarari,
+  ParteRaport.caiAtac,
+  ParteRaport.urmatoare,
+};
+
 class Raport {
   final IntervalRaport interval;
   final DateTime intocmitLa;
@@ -245,6 +265,7 @@ class Raport {
   final List<RandTermen> urmatoare;
   final List<Repartizare> peLuni;
   final List<Repartizare> peInstante;
+  final Set<ParteRaport> include;
 
   const Raport({
     required this.interval,
@@ -258,7 +279,23 @@ class Raport {
     required this.urmatoare,
     required this.peLuni,
     required this.peInstante,
+    this.include = toateParteleRaport,
   });
+
+  Raport cuParti(Set<ParteRaport> parti) => Raport(
+    interval: interval,
+    intocmitLa: intocmitLa,
+    beneficiar: beneficiar,
+    dosareMonitorizate: dosareMonitorizate,
+    instante: instante,
+    termene: termene,
+    hotarari: hotarari,
+    caiAtac: caiAtac,
+    urmatoare: urmatoare,
+    peLuni: peLuni,
+    peInstante: peInstante,
+    include: parti,
+  );
 
   bool get anual => interval.perioada == PerioadaRaport.anual;
 
