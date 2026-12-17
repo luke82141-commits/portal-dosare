@@ -67,21 +67,26 @@ List<Bloc> blocuriRaport(Raport r) {
   void titlu(String t) => blocuri.add(TitluBloc('${_romane[n++]}. $t'));
   void gol(String t) => blocuri.add(ParagrafBloc(t));
 
-  titlu('Sinteză');
-  blocuri.add(ParagrafBloc(r.introducere, cuUrmatorul: true));
-  blocuri.add(
-    TabelBloc(
-      ['Indicator', 'Valoare'],
-      [
-        for (final (eticheta, valoare, sub) in r.indicatori)
-          [sub ? '$_indent$eticheta' : eticheta, valoare],
-      ],
-      [12.5, 4.5],
-      marimeText: 10,
-    ),
-  );
+  bool are(ParteRaport p) => r.include.contains(p);
 
-  if (r.anual) {
+  if (are(ParteRaport.sinteza)) {
+    titlu('Sinteză');
+    blocuri.add(ParagrafBloc(r.introducere, cuUrmatorul: true));
+    blocuri.add(
+      TabelBloc(
+        ['Indicator', 'Valoare'],
+        [
+          for (final (eticheta, valoare, sub) in r.indicatori)
+            [sub ? '$_indent$eticheta' : eticheta, valoare],
+        ],
+        [12.5, 4.5],
+        marimeText: 10,
+      ),
+    );
+  }
+
+  if (!are(ParteRaport.termene)) {
+  } else if (r.anual) {
     titlu('Repartizarea pe luni');
     blocuri.add(
       TabelBloc(
@@ -138,10 +143,12 @@ List<Bloc> blocuriRaport(Raport r) {
     }
   }
 
-  titlu('Hotărâri pronunțate');
-  if (r.hotarari.isEmpty) {
+  if (!are(ParteRaport.hotarari)) {
+  } else if (r.hotarari.isEmpty) {
+    titlu('Hotărâri pronunțate');
     gol('În perioada de referință nu au fost pronunțate hotărâri în dosarele monitorizate.');
   } else {
+    titlu('Hotărâri pronunțate');
     blocuri.add(
       const ParagrafBloc(
         'Termenul de exercitare a căii de atac se calculează potrivit legii, de regulă de la '
@@ -167,7 +174,7 @@ List<Bloc> blocuriRaport(Raport r) {
     );
   }
 
-  if (r.caiAtac.isNotEmpty) {
+  if (are(ParteRaport.caiAtac) && r.caiAtac.isNotEmpty) {
     titlu('Căi de atac declarate');
     blocuri.add(
       TabelBloc(
@@ -187,12 +194,15 @@ List<Bloc> blocuriRaport(Raport r) {
     );
   }
 
-  titlu(switch (r.interval.perioada) {
-    PerioadaRaport.saptamanal => 'Termene stabilite în săptămâna următoare',
-    PerioadaRaport.lunar => 'Termene stabilite în luna următoare',
-    PerioadaRaport.anual => 'Termene stabilite la începutul anului următor',
-  });
-  if (r.urmatoare.isEmpty) {
+  if (are(ParteRaport.urmatoare)) {
+    titlu(switch (r.interval.perioada) {
+      PerioadaRaport.saptamanal => 'Termene stabilite în săptămâna următoare',
+      PerioadaRaport.lunar => 'Termene stabilite în luna următoare',
+      PerioadaRaport.anual => 'Termene stabilite la începutul anului următor',
+    });
+  }
+  if (!are(ParteRaport.urmatoare)) {
+  } else if (r.urmatoare.isEmpty) {
     gol('Până la data întocmirii nu au fost publicate termene pentru această perioadă.');
   } else {
     blocuri.add(

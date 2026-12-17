@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../models/dosar_model.dart';
 import '../screens/backup_screen.dart';
 import '../widgets/comutator_tema.dart';
-import '../screens/calendar_screen.dart';
 import '../screens/excel_screen.dart';
 import '../screens/instante_screen.dart';
 import '../screens/legislatie_screen.dart';
@@ -22,6 +21,7 @@ import 'cautare_desktop.dart';
 import 'dosar_desktop.dart';
 import 'stil.dart';
 import 'calculator_desktop.dart';
+import 'calendar_desktop.dart';
 import 'statistici_desktop.dart';
 import 'urmarite_desktop.dart';
 import 'rapoarte_desktop.dart';
@@ -111,7 +111,7 @@ class _ShellDesktopState extends State<ShellDesktop> {
     Sectiune.acasa => const AcasaDesktop(),
     Sectiune.cautare => CautareDesktop(key: ValueKey(_versiuneCautare), initiala: _cautare),
     Sectiune.urmarite => const UrmariteDesktop(),
-    Sectiune.calendar => const _Centrat(CalendarScreen()),
+    Sectiune.calendar => const CalendarDesktop(),
     Sectiune.legislatie => const _Centrat(LegislatieScreen(), latime: 1100),
     Sectiune.notificari => const _Centrat(NotificariScreen()),
     Sectiune.instante => const _Centrat(InstanteScreen()),
