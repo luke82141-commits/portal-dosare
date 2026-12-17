@@ -19,4 +19,4 @@ window.PORTAL_RELEU_LEGISLATIE = 'https://portal-legislatie.noisy-haze-01d7.work
 // Cloud → Credentials → OAuth client „Web client” → Authorized redirect URIs.
 // Atunci fereastra Google trece prin site (tool/portal_web/instaleaza.sh
 // trimite /__/ la Firebase); e necesar pentru intrarea din aplicația mobilă.
-window.PORTAL_AUTH_PE_SITE = false;
+window.PORTAL_AUTH_PE_SITE = true;
