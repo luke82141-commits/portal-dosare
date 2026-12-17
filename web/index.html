@@ -20,49 +20,72 @@
   <link rel="manifest" href="manifest.json">
 
   <style>
+    @font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url(assets/assets/fonts/inter/Inter-400.ttf); }
+    @font-face { font-family: Inter; font-weight: 500; font-display: swap; src: url(assets/assets/fonts/inter/Inter-500.ttf); }
+    @font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url(assets/assets/fonts/inter/Inter-600.ttf); }
+    @font-face { font-family: Inter; font-weight: 700; font-display: swap; src: url(assets/assets/fonts/inter/Inter-700.ttf); }
+    :root { --navy: #1F3A93; --txt: #111827; --mut: #6B7280; --line: #E6E8EF; }
+    * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; }
     body {
-      font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: #F5F6FA; color: #121826;
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: #fff; color: var(--txt); -webkit-font-smoothing: antialiased;
     }
-    #cont {
-      min-height: 100%; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 24px;
-      box-sizing: border-box;
-      background: linear-gradient(180deg, #1F3A93 0 42%, #F5F6FA 42% 100%);
-    }
+    #cont { min-height: 100%; display: grid; grid-template-columns: 1.15fr 1fr; }
     #cont[hidden] { display: none; }
-    .card {
-      width: 100%; max-width: 400px; background: #fff; border-radius: 20px;
-      box-shadow: 0 8px 30px rgba(20, 40, 107, .18); padding: 32px 28px 28px;
-      box-sizing: border-box; text-align: center;
+    .stanga {
+      background: radial-gradient(1200px 600px at 0% 0%, #2A4BB0 0, #1F3A93 40%, #14286B 100%);
+      color: #fff; padding: 56px 64px; display: flex; flex-direction: column; overflow: hidden;
     }
-    .card img.logo { width: 72px; height: 72px; border-radius: 18px; }
-    .card h1 { font-size: 24px; margin: 16px 0 6px; color: #121826; }
-    .card p { margin: 0; color: #5A6273; font-size: 15px; line-height: 1.45; }
+    .marca { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; }
+    .marca img { width: 36px; height: 36px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+    .stanga h2 { font-size: 40px; line-height: 1.15; letter-spacing: -.02em; margin: 72px 0 18px; max-width: 560px; }
+    .stanga p { color: #C7D2FE; font-size: 16px; line-height: 1.6; max-width: 500px; margin: 0 0 30px; }
+    .functii { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; max-width: 560px; margin-bottom: 36px; }
+    .functii div { display: flex; gap: 10px; color: #E0E7FF; font-size: 14px; line-height: 1.45; }
+    .functii span { flex: none; width: 22px; height: 22px; border-radius: 6px; background: rgba(255,255,255,.12);
+      display: grid; place-items: center; font-size: 12px; }
+    .exemplu { width: 100%; max-width: 600px; background: #fff; border-radius: 14px; color: var(--txt);
+      box-shadow: 0 24px 50px rgba(0,0,0,.30); padding: 16px 18px; margin-bottom: auto; }
+    .exemplu .antet { display: flex; font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+    .exemplu .antet span { margin-left: auto; color: var(--mut); font-weight: 500; font-size: 12px; }
+    .exemplu .rand { display: grid; grid-template-columns: 90px 120px 1fr 90px; align-items: center;
+      padding: 9px 0; border-top: 1px solid #eee; font-size: 12.5px; }
+    .exemplu .nr { font-weight: 600; color: var(--navy); font-variant-numeric: tabular-nums; }
+    .exemplu .parti { color: var(--mut); }
+    .eticheta { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; text-align: center; }
+    .e-albastru { background: #EEF2FF; color: var(--navy); }
+    .e-verde { background: #ECFDF5; color: #0F8A5F; }
+    .stanga small { color: #A5B4FC; font-size: 12.5px; margin-top: 28px; }
+    .dreapta { display: flex; align-items: center; justify-content: center; padding: 32px; }
+    .caseta { width: 100%; max-width: 380px; }
+    .caseta h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.01em; }
+    .caseta > div > p, .caseta > p { color: var(--mut); margin: 0 0 28px; line-height: 1.5; font-size: 15px; }
     .google {
-      margin-top: 24px; width: 100%; display: flex; align-items: center;
-      justify-content: center; gap: 12px; padding: 12px 16px;
-      font: 500 15px/1.2 inherit; font-family: inherit;
-      color: #1F1F1F; background: #fff; border: 1px solid #DADCE0;
-      border-radius: 12px; cursor: pointer;
+      width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px;
+      padding: 13px; font: 500 15px Inter, system-ui, sans-serif; color: #1F1F1F;
+      background: #fff; border: 1px solid #DADCE0; border-radius: 10px; cursor: pointer;
     }
     .google:hover { background: #F7F8FA; }
     .google:disabled { opacity: .5; cursor: default; }
     .google svg { width: 20px; height: 20px; }
-    .eroare {
-      margin-top: 16px; padding: 10px 12px; border-radius: 10px;
-      background: #FDECEC; color: #9B1C1C; font-size: 14px;
-    }
-    .mic { margin-top: 20px; font-size: 12.5px; color: #5A6273; line-height: 1.5; }
-    .mic a { color: #1F3A93; }
-    .rotita {
-      width: 36px; height: 36px; margin: 8px auto 12px; border-radius: 50%;
-      border: 4px solid #E3E9FF; border-top-color: #1F3A93;
-      animation: roteste 0.9s linear infinite;
-    }
+    .sep { display: flex; align-items: center; gap: 12px; color: #9CA3AF; font-size: 12px; margin: 26px 0 18px; }
+    .sep::before, .sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    .motiv { display: flex; gap: 10px; color: var(--mut); font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
+    .eroare { margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: #FDECEC; color: #9B1C1C; font-size: 14px; }
+    .rotita { width: 36px; height: 36px; margin: 8px 0 14px; border-radius: 50%;
+      border: 4px solid #E3E9FF; border-top-color: var(--navy); animation: roteste .9s linear infinite; }
     @keyframes roteste { to { transform: rotate(360deg); } }
     noscript { display: block; padding: 24px; text-align: center; }
+    /* Pe telefon sau fereastră îngustă: doar caseta de intrare. */
+    @media (max-width: 900px) {
+      #cont { grid-template-columns: 1fr; }
+      .stanga { display: none; }
+      .dreapta { min-height: 100vh; }
+      .caseta .marca-mica { display: flex; }
+    }
+    .marca-mica { display: none; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; margin-bottom: 28px; }
+    .marca-mica img { width: 36px; height: 36px; border-radius: 9px; }
   </style>
 
   <!-- Datele publice ale proiectului Firebase (nu sunt secrete). -->
@@ -72,13 +95,35 @@
   <noscript>Portal Dosare are nevoie de JavaScript.</noscript>
 
   <div id="cont">
-    <div class="card">
-      <img class="logo" src="icons/logo.svg" alt="">
-      <h1>Portal Dosare</h1>
+    <section class="stanga" aria-hidden="true">
+      <div class="marca"><img src="icons/logo.svg" alt="">Portal Dosare</div>
+      <h2>Toate dosarele tale din instanțe, într-un singur loc.</h2>
+      <p>Urmărești dosarele de pe ambele portaluri ale instanțelor, primești termenele și soluțiile noi și cauți în legislația la zi. Pe orice calculator, cu contul tău Google.</p>
+      <div class="functii">
+        <div><span>⚖</span>Căutare pe portal.just.ro și ECRIS V</div>
+        <div><span>🔔</span>Alerte la termene și soluții noi</div>
+        <div><span>📅</span>Calendar cu termene și termene procedurale</div>
+        <div><span>📘</span>Legislație consolidată, la zi</div>
+        <div><span>📊</span>Rapoarte PDF/Word și situația în Excel</div>
+        <div><span>🔒</span>Datele tale, vizibile doar ție</div>
+      </div>
+      <div class="exemplu">
+        <div class="antet">Termene următoare<span>date de exemplu</span></div>
+        <div class="rand"><span><b>Azi</b> · 09:00</span><span class="nr">1234/299/2026</span><span class="parti">Popescu Ion c. Exemplu Construct SRL</span><span class="eticheta e-albastru">Fond</span></div>
+        <div class="rand"><span><b>Vin</b> · 11:30</span><span class="nr">5678/3/2025</span><span class="parti">Ionescu Maria c. Bancă Exemplu SA</span><span class="eticheta e-verde">Soluție</span></div>
+        <div class="rand"><span><b>Lun</b> · 10:00</span><span class="nr">4321/280/2026</span><span class="parti">Stan Gheorghe c. Comuna Exemplu</span><span class="eticheta e-albastru">Termen nou</span></div>
+      </div>
+      <small>Date preluate din surse publice oficiale. Nu suntem afiliați Ministerului Justiției.</small>
+    </section>
 
-      <div id="cont-login" hidden>
-        <p>Dosarele tale de pe portalurile instanțelor, termenele și legislația, la un loc.</p>
-        <button id="cont-google" class="google" type="button">
+    <section class="dreapta">
+      <div class="caseta">
+        <div class="marca-mica"><img src="icons/logo.svg" alt="">Portal Dosare</div>
+
+        <div id="cont-login" hidden>
+          <h1>Intră în cont</h1>
+          <p>Folosește contul Google. Dacă ești nou, contul se creează automat.</p>
+          <button id="cont-google" class="google" type="button">
           <svg viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
             <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -86,20 +131,20 @@
             <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
           </svg>
           Continuă cu Google
-        </button>
-        <div class="mic">
-          Datele tale (dosare urmărite, părți, setări) se salvează pe contul tău
-          și le vezi doar tu. Le regăsești pe orice calculator.
+          </button>
+          <div class="sep">de ce cont Google</div>
+          <div class="motiv"><span>🔒</span>Nu ținem parole. Google confirmă cine ești, iar noi primim doar numele și adresa de email.</div>
+          <div class="motiv"><span>🔄</span>Dosarele urmărite se salvează pe contul tău și le regăsești pe orice calculator.</div>
         </div>
-      </div>
 
-      <div id="cont-incarc">
-        <div class="rotita"></div>
-        <p>Se încarcă…</p>
-      </div>
+        <div id="cont-incarc">
+          <div class="rotita"></div>
+          <p>Se încarcă…</p>
+        </div>
 
-      <div id="cont-eroare" class="eroare" hidden></div>
-    </div>
+        <div id="cont-eroare" class="eroare" hidden></div>
+      </div>
+    </section>
   </div>
 
   <script src="flutter_bootstrap.js" defer></script>

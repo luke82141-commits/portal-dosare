@@ -84,6 +84,19 @@ flutter:
     - assets/fonts/LiberationSerif-Regular.ttf
     - assets/fonts/LiberationSerif-Bold.ttf
     - assets/fonts/LiberationSerif-Italic.ttf
+    - assets/logo.png
+
+  # Fontul versiunii pentru calculator (site). Inter, licență SIL OFL 1.1.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter/Inter-400.ttf
+        - asset: assets/fonts/inter/Inter-500.ttf
+          weight: 500
+        - asset: assets/fonts/inter/Inter-600.ttf
+          weight: 600
+        - asset: assets/fonts/inter/Inter-700.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

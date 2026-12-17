@@ -24,6 +24,8 @@ import 'monitorizate_screen.dart';
 import 'notificari_screen.dart';
 import 'rezumat_zilnic_screen.dart';
 import 'widgeturi_screen.dart';
+import '../desktop/shell_desktop.dart';
+import '../desktop/stil.dart';
 import '../widgets/meniu_utilitati.dart';
 
 /// Cadrul aplicației: Căutare, Urmărite, Calendar, Legislație și Notificări, cu bara de
@@ -281,6 +283,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    // Pe site, la un ecran lat: aspectul de site (meniu lateral, tabele).
+    if (kIsWeb && MediaQuery.sizeOf(context).width >= D.latimeMinima) {
+      return const ShellDesktop();
+    }
     return ListenableBuilder(
       listenable: BibliotecaService.instance,
       builder: (context, _) {

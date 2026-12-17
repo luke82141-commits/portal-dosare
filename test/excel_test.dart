@@ -115,14 +115,14 @@ void main() {
     expect(r['Instanța'], 'Tribunalul Prahova');
     expect(r['Stadiul procesual'], 'Apel');
     expect(r['Data înregistrării'], DateTime(2025, 3, 4));
-    expect(r['Clientul meu'], 'Alfa Construct SRL (Apelant Reclamant)');
+    expect(r['Partea mea'], 'Alfa Construct SRL (Apelant Reclamant)');
     expect(r['Soluția pe fond'], 'Respinge acțiunea. (Hotărâre 7104/2025 din 09.09.2025)');
     expect(
       r['Soluția în apel'],
       'Admite apelul. Schimbă în tot sentința. (Decizie 388/2026 din 10.03.2026)',
     );
     expect(r['Soluția în recurs'], '');
-    expect(r['Rezultat pentru client'], 'Favorabil');
+    expect(r['Rezultat pentru partea mea'], 'Favorabil');
     expect(r['Următorul termen'], DateTime(2026, 12, 9));
   });
 

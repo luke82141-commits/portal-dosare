@@ -90,7 +90,7 @@ class _ExcelScreenState extends State<ExcelScreen> {
                 titlu: 'Situația dosarelor',
                 text:
                     'Un rând pe dosar: instanța, secția, materia, obiectul, stadiul, părțile, '
-                    'clientul, soluțiile pe fond, în apel și în recurs, rezultatul pentru client '
+                    'partea ta, soluțiile pe fond, în apel și în recurs, rezultatul pentru partea ta '
                     'și următorul termen.',
               ),
               const _Foaie(
@@ -135,9 +135,9 @@ class _ExcelScreenState extends State<ExcelScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Clientul este marcat la $cuClient din ${numere.length} dosare. '
+                          'Partea ta este marcată la $cuClient din ${numere.length} dosare. '
                           'Ca rezultatul (favorabil, nefavorabil, parțial) să fie completat, '
-                          'deschide dosarul, apoi Părți, și atinge steaua de lângă client.',
+                          'deschide dosarul, apoi Părți, și atinge steaua de lângă partea ta.',
                           style: const TextStyle(fontSize: 13),
                         ),
                       ),
