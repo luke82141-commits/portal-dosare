@@ -938,6 +938,29 @@ void main() {
       expect(p.acte.map((a) => a.numar).toSet(), {'1323', '273'});
     });
 
+    test('legea 80 1995: eroarea 500 la titlu trece la căutarea după număr', () async {
+      final client = MockClient((r) async {
+        if (r.headers['SOAPAction']!.contains('GetToken'))
+          return http.Response(_raspunsToken, 200);
+        if (r.body.contains('<d:SearchTitlu>')) return http.Response('eroare', 500);
+        return http.Response.bytes(
+          _utf8(
+            _raspunsCautare([
+              _lege(
+                numar: '80',
+                id: '1',
+                titlu: 'LEGE nr. 80 din 11 iulie 1995 privind statutul cadrelor militare',
+              ),
+            ]),
+          ),
+          200,
+        );
+      });
+      final c = CerereLegislatie.dinText('legea 80 1995').cerere;
+      final p = await LegislatieService.cuClient(client).cauta(c);
+      expect(p.acte.map((a) => a.numar), ['80']);
+    });
+
     test('fără titluri cu toate cuvintele, încearcă fără câte unul', () async {
       final titluri = <String>[];
       final client = MockClient((r) async {
