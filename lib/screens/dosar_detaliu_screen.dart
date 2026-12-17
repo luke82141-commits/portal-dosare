@@ -16,6 +16,8 @@ import '../widgets/comutare_monitorizare.dart';
 import '../widgets/elemente.dart';
 import '../widgets/parcurs_dosar.dart';
 import '../widgets/partea_mea.dart';
+import '../desktop/dosar_desktop.dart';
+import '../desktop/shell_desktop.dart' show NavigareDesktop;
 import 'dosare_filtrate_screen.dart';
 import 'instante_screen.dart';
 import 'legislatie_screen.dart';
@@ -23,16 +25,29 @@ import 'legislatie_screen.dart';
 /// Toate datele unui dosar (Figma: „03 · Detaliu dosar”): antet albastru cu
 /// numărul și comutatorul de monitorizare, informațiile generale, apoi
 /// părțile și ședințele în secțiuni care se deschid.
-class DosarDetaliuScreen extends StatefulWidget {
+class DosarDetaliuScreen extends StatelessWidget {
   final Dosar dosar;
 
   const DosarDetaliuScreen({super.key, required this.dosar});
 
+  /// Pe site (ecran lat) se deschide pagina de calculator a dosarului, oricare
+  /// ar fi ecranul de unde vii (calendar, notificări, rezumat).
   @override
-  State<DosarDetaliuScreen> createState() => _DosarDetaliuScreenState();
+  Widget build(BuildContext context) => NavigareDesktop.maybeOf(context) != null
+      ? DosarDesktop(dosar: dosar)
+      : _DosarDetaliuMobil(dosar: dosar);
 }
 
-class _DosarDetaliuScreenState extends State<DosarDetaliuScreen> {
+class _DosarDetaliuMobil extends StatefulWidget {
+  final Dosar dosar;
+
+  const _DosarDetaliuMobil({required this.dosar});
+
+  @override
+  State<_DosarDetaliuMobil> createState() => _DosarDetaliuScreenState();
+}
+
+class _DosarDetaliuScreenState extends State<_DosarDetaliuMobil> {
   @override
   void initState() {
     super.initState();
