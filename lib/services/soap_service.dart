@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
 
@@ -8,6 +7,7 @@ import 'package:xml/xml.dart';
 
 import '../models/dosar_model.dart';
 import 'portal_nou_service.dart';
+import '../utils/fundal.dart';
 
 /// Rezultatul unei căutări. [limitaAtinsa] este true când serviciul a întors
 /// numărul maxim de dosare (1000) și probabil există mai multe rezultate.
@@ -260,7 +260,7 @@ class SoapService {
     // Răspunsurile pot avea mai mulți MB; parsarea se face în alt isolate
     // ca să nu blocheze interfața.
     final body = utf8.decode(response.bodyBytes);
-    final dosare = await Isolate.run(() => parseazaRaspunsDosare(body));
+    final dosare = await inFundal(() => parseazaRaspunsDosare(body));
     return RezultatCautare(dosare, dosare.length >= limitaServiciu);
   }
 

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -9,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xml/xml.dart';
 
 import '../data/acte_cunoscute.dart';
+import '../utils/fundal.dart';
 
 /// Un act normativ din Portalul Legislativ al Ministerului Justiției
 /// (legislatie.just.ro).
@@ -858,7 +858,7 @@ class LegislatieService {
 // Funcție de nivel superior: închiderea trimisă altui isolate nu trebuie să
 // prindă serviciul (are Future-uri, care nu se pot trimite).
 Future<List<ActNormativ>> _parseazaInAltIsolate(String body) =>
-    Isolate.run(() => parseazaRaspunsCautare(body));
+    inFundal(() => parseazaRaspunsCautare(body));
 
 String _escape(String s) => s
     .replaceAll('&', '&amp;')

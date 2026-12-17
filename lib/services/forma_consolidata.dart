@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
 
@@ -7,6 +6,7 @@ import 'retea.dart';
 
 import 'act_structura.dart';
 import 'legislatie_service.dart';
+import '../utils/fundal.dart';
 
 /// Forma consolidată (la zi) a unui act și „acțiunile suferite” de el, de pe
 /// legislatie.just.ro. Serviciul SOAP dă doar forma inițială, fără
@@ -886,7 +886,7 @@ class FormaConsolidataService {
       throw Exception('Portalul legislativ a răspuns cu ${r.statusCode}.');
     }
     final html = utf8.decode(r.bodyBytes, allowMalformed: true);
-    final f = await Isolate.run(() => formaDinHtml(html));
+    final f = await inFundal(() => formaDinHtml(html));
     _forme[id] = f;
     return f;
   }
