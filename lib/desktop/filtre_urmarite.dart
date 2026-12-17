@@ -1,0 +1,475 @@
+import 'package:flutter/material.dart';
+
+import '../models/dosar_model.dart';
+import '../services/client_service.dart';
+import '../services/excel_service.dart' show ultimaHotarare;
+import 'stil.dart';
+
+/// Un criteriu de filtrare din bara de la Dosare urmărite (macheta 9): o
+/// listă de valori cu bife, fiecare cu numărul de dosare.
+class Criteriu {
+  final String titlu;
+
+  /// Cum apare în etichetele active („Instanța: …”).
+  final String scurt;
+  final String cauta;
+
+  /// Valorile (cheile) unui dosar pentru acest criteriu.
+  final List<String> Function(DosarSalvat s) chei;
+  final String Function(String cheie) eticheta;
+
+  /// Ordinea valorilor în listă (implicit: după numărul de dosare).
+  final int Function(String a, String b)? ordine;
+
+  const Criteriu({
+    required this.titlu,
+    required this.scurt,
+    required this.cauta,
+    required this.chei,
+    this.eticheta = _identic,
+    this.ordine,
+  });
+
+  static String _identic(String s) => s;
+}
+
+/// Anul din numărul dosarului (ex. 1234/299/2026), altfel din data
+/// înregistrării.
+int? anulDosarului(Dosar d) {
+  final m = RegExp(r'/(\d{4})(?:\D|$)').allMatches(d.numar).lastOrNull;
+  return m == null ? d.data?.year : int.parse(m.group(1)!);
+}
+
+const _pozInitiator = 'poz:initiator';
+const _pozAparare = 'poz:aparare';
+const _rezFavorabil = 'rez:Favorabil';
+const _rezNefavorabil = 'rez:Nefavorabil';
+const _rezPartial = 'rez:Parțial';
+const _nemarcata = 'nemarcata';
+
+/// Cheile „Partea mea” ale unui dosar: poziția părții marcate și rezultatul
+/// ultimei hotărâri pentru ea.
+List<String> cheiParteaMea(Dosar d, ClientService clienti) {
+  final p = clienti.parteaClientului(d);
+  if (p == null) return const [_nemarcata];
+  final poz = pozitie(p.calitate);
+  final h = ultimaHotarare(d);
+  final rez = h == null ? '' : rezultatPentruClient(p, h);
+  return [
+    if (poz == Pozitie.initiator) _pozInitiator,
+    if (poz == Pozitie.aparare) _pozAparare,
+    if (rez.isNotEmpty) 'rez:$rez',
+  ];
+}
+
+String etichetaParteaMea(String c) => switch (c) {
+  _pozInitiator => 'Inițiator (reclamant, apelant, recurent…)',
+  _pozAparare => 'În apărare (pârât, intimat…)',
+  _rezFavorabil => 'Rezultat favorabil',
+  _rezNefavorabil => 'Rezultat nefavorabil',
+  _rezPartial => 'Rezultat parțial',
+  _nemarcata => 'Partea mea nemarcată',
+  _ => c,
+};
+
+const _ordineParteaMea = [
+  _pozInitiator,
+  _pozAparare,
+  _rezFavorabil,
+  _rezNefavorabil,
+  _rezPartial,
+  _nemarcata,
+];
+
+/// Peste atâția ani distincți, cei vechi se strâng într-o singură bifă.
+const _aniSeparat = 5;
+
+/// Criteriile barei, în ordinea din machetă. [aniDosare] = anii tuturor
+/// dosarelor, ca să știm de unde începe „… și mai vechi”.
+List<Criteriu> criterii(Iterable<int> aniDosare, ClientService clienti) {
+  final ani = aniDosare.toSet().toList()..sort((a, b) => b.compareTo(a));
+  final prag = ani.length > _aniSeparat + 1 ? ani[_aniSeparat - 1] : null;
+  String cheieAn(int an) => prag != null && an < prag ? 'vechi' : '$an';
+  return [
+    Criteriu(
+      titlu: 'Instanța',
+      scurt: 'Instanța',
+      cauta: 'Caută instanța…',
+      chei: (s) => [if (s.dosar.instanta.trim().isNotEmpty) s.dosar.instanta],
+    ),
+    Criteriu(
+      titlu: 'Stadiu',
+      scurt: 'Stadiu',
+      cauta: 'Caută stadiul…',
+      chei: (s) => [if (s.dosar.stadiuProcesual.trim().isNotEmpty) s.dosar.stadiuProcesual],
+    ),
+    Criteriu(
+      titlu: 'Materie',
+      scurt: 'Materie',
+      cauta: 'Caută materia…',
+      chei: (s) => [if (s.dosar.categorie.trim().isNotEmpty) s.dosar.categorie],
+    ),
+    Criteriu(
+      titlu: 'Secție',
+      scurt: 'Secție',
+      cauta: 'Caută secția…',
+      chei: (s) => [if (s.dosar.sectie.trim().isNotEmpty) s.dosar.sectie],
+    ),
+    Criteriu(
+      titlu: 'Partea mea',
+      scurt: 'Partea mea',
+      cauta: 'Caută…',
+      chei: (s) => cheiParteaMea(s.dosar, clienti),
+      eticheta: etichetaParteaMea,
+      ordine: (a, b) => _ordineParteaMea.indexOf(a).compareTo(_ordineParteaMea.indexOf(b)),
+    ),
+    Criteriu(
+      titlu: 'Data dosarului',
+      scurt: 'Anul',
+      cauta: 'Caută anul…',
+      chei: (s) => [if (anulDosarului(s.dosar) case final a?) cheieAn(a)],
+      eticheta: (c) => c == 'vechi' ? '${prag! - 1} și mai vechi' : c,
+      ordine: (a, b) => a == 'vechi'
+          ? 1
+          : b == 'vechi'
+          ? -1
+          : b.compareTo(a),
+    ),
+  ];
+}
+
+/// Ce e bifat în bară.
+class FiltreUrmarite {
+  final Map<String, Set<String>> alese = {};
+
+  /// „Altă perioadă…” la Data dosarului (data înregistrării).
+  DateTimeRange? perioada;
+
+  Set<String> din(Criteriu c) => alese.putIfAbsent(c.titlu, () => {});
+
+  bool get gol => perioada == null && alese.values.every((s) => s.isEmpty);
+
+  void sterge() {
+    alese.clear();
+    perioada = null;
+  }
+
+  bool potriveste(DosarSalvat s, List<Criteriu> criterii) {
+    for (final c in criterii) {
+      final a = alese[c.titlu];
+      if (a == null || a.isEmpty) continue;
+      if (!c.chei(s).any(a.contains)) return false;
+    }
+    final p = perioada;
+    if (p != null) {
+      final d = s.dosar.data;
+      if (d == null) return false;
+      final zi = DateTime(d.year, d.month, d.day);
+      if (zi.isBefore(p.start) || zi.isAfter(p.end)) return false;
+    }
+    return true;
+  }
+}
+
+/// Butonul unui criteriu (ex. „Instanța 2 ▾”); deschide lista cu bife.
+class ButonCriteriu extends StatelessWidget {
+  final Criteriu criteriu;
+  final FiltreUrmarite filtre;
+  final List<DosarSalvat> dosare;
+  final VoidCallback laSchimbare;
+
+  /// Doar la Data dosarului: „Altă perioadă…”.
+  final bool cuPerioada;
+
+  const ButonCriteriu({
+    super.key,
+    required this.criteriu,
+    required this.filtre,
+    required this.dosare,
+    required this.laSchimbare,
+    this.cuPerioada = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final n = filtre.din(criteriu).length + (cuPerioada && filtre.perioada != null ? 1 : 0);
+    final activ = n > 0;
+    return PopupMenuButton<void>(
+      tooltip: criteriu.titlu,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 6),
+      color: D.panou,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: D.linie),
+      ),
+      constraints: const BoxConstraints(minWidth: 320, maxWidth: 380),
+      itemBuilder: (_) => [
+        _ListaBife(
+          criteriu: criteriu,
+          filtre: filtre,
+          dosare: dosare,
+          laSchimbare: laSchimbare,
+          cuPerioada: cuPerioada,
+        ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: activ ? D.soft : D.panou,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: activ ? D.navy : D.linie),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              criteriu.titlu,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: activ ? D.navy : D.textMediu,
+              ),
+            ),
+            if (activ) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(color: D.buton, borderRadius: BorderRadius.circular(10)),
+                child: Text(
+                  '$n',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(width: 4),
+            Icon(Icons.arrow_drop_down, size: 20, color: activ ? D.navy : D.textSecundar),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ListaBife extends PopupMenuEntry<void> {
+  final Criteriu criteriu;
+  final FiltreUrmarite filtre;
+  final List<DosarSalvat> dosare;
+  final VoidCallback laSchimbare;
+  final bool cuPerioada;
+
+  const _ListaBife({
+    required this.criteriu,
+    required this.filtre,
+    required this.dosare,
+    required this.laSchimbare,
+    required this.cuPerioada,
+  });
+
+  @override
+  double get height => 300;
+
+  @override
+  bool represents(void value) => false;
+
+  @override
+  State<_ListaBife> createState() => _ListaBifeState();
+}
+
+class _ListaBifeState extends State<_ListaBife> {
+  String _cauta = '';
+
+  static String _simplu(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp('[ăâ]'), 'a')
+      .replaceAll('î', 'i')
+      .replaceAll(RegExp('[șş]'), 's')
+      .replaceAll(RegExp('[țţ]'), 't');
+
+  void _schimba(VoidCallback f) {
+    setState(f);
+    widget.laSchimbare();
+  }
+
+  Future<void> _alegePerioada() async {
+    final p = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(1990),
+      lastDate: DateTime(DateTime.now().year + 1, 12, 31),
+      initialDateRange: widget.filtre.perioada,
+      helpText: 'Data dosarului',
+    );
+    if (p != null) _schimba(() => widget.filtre.perioada = p);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.criteriu;
+    final alese = widget.filtre.din(c);
+    final numar = <String, int>{};
+    for (final s in widget.dosare) {
+      for (final k in c.chei(s).toSet()) {
+        numar[k] = (numar[k] ?? 0) + 1;
+      }
+    }
+    for (final k in alese) {
+      numar.putIfAbsent(k, () => 0);
+    }
+    final chei = numar.keys.toList()..sort(c.ordine ?? (a, b) => numar[b]!.compareTo(numar[a]!));
+    final t = _simplu(_cauta.trim());
+    final vizibile = [
+      for (final k in chei)
+        if (t.isEmpty || _simplu(c.eticheta(k)).contains(t)) k,
+    ];
+    final cuCautare = chei.length > 7;
+    final p = widget.filtre.perioada;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (cuCautare)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: TextField(
+                autofocus: true,
+                onChanged: (v) => setState(() => _cauta = v),
+                style: const TextStyle(fontSize: 13.5),
+                decoration: InputDecoration(
+                  hintText: c.cauta,
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.search, size: 18),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+              ),
+            ),
+          if (widget.cuPerioada)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+              child: Text(
+                'ANUL DOSARULUI',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: .5,
+                  color: D.textSecundar,
+                ),
+              ),
+            ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 320),
+            child: vizibile.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text('Nimic de ales.', style: TextStyle(color: D.textSecundar)),
+                  )
+                : ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final k in vizibile)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () =>
+                              _schimba(() => alese.contains(k) ? alese.remove(k) : alese.add(k)),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                            child: Row(
+                              children: [
+                                Checkbox(
+                                  value: alese.contains(k),
+                                  visualDensity: VisualDensity.compact,
+                                  onChanged: (_) => _schimba(
+                                    () => alese.contains(k) ? alese.remove(k) : alese.add(k),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    c.eticheta(k),
+                                    style: TextStyle(fontSize: 14, color: D.text),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text('${numar[k]}', style: TextStyle(fontSize: 13, color: D.gri)),
+                                const SizedBox(width: 6),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          if (widget.cuPerioada) ...[
+            Divider(height: 12, color: D.linieFina),
+            InkWell(
+              onTap: _alegePerioada,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.date_range, size: 18, color: D.navy),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        p == null
+                            ? 'Altă perioadă… (de la – până la)'
+                            : 'Perioada: ${textPerioada(p)}',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: D.navy,
+                        ),
+                      ),
+                    ),
+                    if (p != null)
+                      IconButton(
+                        tooltip: 'Scoate perioada',
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(Icons.close, size: 16, color: D.textSecundar),
+                        onPressed: () => _schimba(() => widget.filtre.perioada = null),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          Divider(height: 12, color: D.linieFina),
+          Row(
+            children: [
+              TextButton(
+                onPressed: alese.isEmpty && !(widget.cuPerioada && p != null)
+                    ? null
+                    : () => _schimba(() {
+                        alese.clear();
+                        if (widget.cuPerioada) widget.filtre.perioada = null;
+                      }),
+                child: const Text('Debifează tot'),
+              ),
+              const Spacer(),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: D.buton,
+                  minimumSize: const Size(0, 36),
+                ),
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Aplică'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String textPerioada(DateTimeRange p) {
+  String z(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+  return p.start == p.end ? z(p.start) : '${z(p.start)} – ${z(p.end)}';
+}
