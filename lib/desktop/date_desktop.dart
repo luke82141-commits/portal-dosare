@@ -77,7 +77,10 @@ List<SchimbareRecenta> schimbariRecente(List<DosarSalvat> dosare) {
 
 /// „Popescu Ion” și „c. Exemplu SRL” (primele două părți).
 (String, String) partiDouaRanduri(Dosar d) {
-  final p = [for (final x in d.parti) if (x.nume.trim().isNotEmpty) x.nume.trim()];
+  final p = [
+    for (final x in d.parti)
+      if (x.nume.trim().isNotEmpty) x.nume.trim(),
+  ];
   if (p.isEmpty) return ('—', '');
   final rest = p.length > 2 ? ' +${p.length - 2}' : '';
   return (p.first, p.length > 1 ? 'c. ${p[1]}$rest' : '');

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:pdf/widgets.dart' as pw;
 
 import '../models/dosar_model.dart';
 import '../screens/statistici_screen.dart';
@@ -9,7 +11,9 @@ import '../services/client_service.dart';
 import '../services/excel_service.dart' show ultimaHotarare;
 import '../services/pro_service.dart';
 import '../services/raport_service.dart' show TipSolutie;
+import '../services/statistici_pdf.dart';
 import '../services/statistici_service.dart';
+import '../web/descarca.dart';
 import 'filtre_urmarite.dart';
 import 'stil.dart';
 
@@ -77,6 +81,38 @@ class _StatisticiDesktopState extends State<StatisticiDesktop> {
   int _an = DateTime.now().year;
   final _filtre = FiltreUrmarite();
   bool _tabel = false;
+  bool _exportaPdf = false;
+
+  Future<void> _pdf({
+    required Statistici st,
+    required int dinAn,
+    required Map<String, int> rezultate,
+    required Map<String, int> peInstante,
+    required String filtre,
+  }) async {
+    setState(() => _exportaPdf = true);
+    try {
+      Future<pw.Font> font(String g) async =>
+          pw.Font.ttf(await rootBundle.load('assets/fonts/inter/Inter-$g.ttf'));
+      final octeti = await statisticiPdf(
+        st: st,
+        dinAn: dinAn,
+        rezultate: rezultate,
+        peInstante: peInstante,
+        filtre: filtre,
+        normal: await font('400'),
+        bold: await font('700'),
+      );
+      descarcaFisier('statistici-${st.an}.pdf', octeti, 'application/pdf');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text('Nu am putut face PDF-ul: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _exportaPdf = false);
+    }
+  }
 
   @override
   void initState() {
@@ -141,6 +177,22 @@ class _StatisticiDesktopState extends State<StatisticiDesktop> {
                 'Statistici',
                 sub: 'Dosarele urmărite, după filtrele alese. Comparat cu anul dinainte.',
                 actiuni: [
+                  Buton(
+                    _exportaPdf ? 'Se pregătește…' : 'Export PDF',
+                    icon: Icons.picture_as_pdf_outlined,
+                    onPressed: _exportaPdf
+                        ? null
+                        : () => _pdf(
+                            st: st,
+                            dinAn: dinAn.length,
+                            rezultate: rezultate,
+                            peInstante: peInstante,
+                            filtre: [
+                              for (final c in alese)
+                                for (final k in _filtre.din(c)) '${c.scurt}: ${c.eticheta(k)}',
+                            ].join(', '),
+                          ),
+                  ),
                   Buton(
                     _tabel ? 'Vezi ca grafic' : 'Vezi ca tabel',
                     icon: _tabel ? Icons.bar_chart : Icons.table_chart_outlined,
@@ -310,10 +362,6 @@ class _Cifre extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final anTrecut = st.an - 1;
-    final dif = st.totalDosare - st.totalDosareAnTrecut;
-    final fav = rezultate['Favorabil'] ?? 0;
-    final incheiate = fav + (rezultate['Parțial'] ?? 0) + (rezultate['Nefavorabil'] ?? 0);
     Widget tila(String titlu, String valoare, String sub, {bool? crestere}) => Expanded(
       child: Panou(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
@@ -352,54 +400,19 @@ class _Cifre extends StatelessWidget {
         ),
       ),
     );
-    final varTermene = variatie(st.totalTermene, st.totalTermeneAnTrecut, anTrecut);
     return Row(
       children: [
-        tila(
-          'Dosare înregistrate în ${st.an}',
-          '${st.totalDosare}',
-          st.totalDosareAnTrecut == 0 && dif == 0
-              ? '$dinAn dosare cu activitate în ${st.an}'
-              : '${dif.abs()} ${dif >= 0 ? 'mai multe' : 'mai puține'} decât în $anTrecut',
-          crestere: st.totalDosareAnTrecut == 0 && dif == 0 ? null : dif >= 0,
-        ),
-        const SizedBox(width: 16),
-        tila(
-          'Termene',
-          '${st.totalTermene}',
-          varTermene,
-          crestere: varTermene.isEmpty || varTermene.startsWith('la fel')
-              ? null
-              : st.totalTermene >= st.totalTermeneAnTrecut,
-        ),
-        const SizedBox(width: 16),
-        tila(
-          'Amânări',
-          '${st.amanari}',
-          st.totalTermene == 0
-              ? ''
-              : '${(st.amanari * 100 / st.totalTermene).round()}% din termene',
-        ),
-        const SizedBox(width: 16),
-        tila(
-          'Rezultat favorabil părții mele',
-          incheiate == 0 ? '—' : '${(fav * 100 / incheiate).round()}%',
-          incheiate == 0
-              ? 'Marchează „partea mea” în dosare'
-              : '$fav din $incheiate dosare cu hotărâre',
-        ),
+        for (final (i, (titlu, valoare, sub, crestere)) in cifreStatistici(
+          st,
+          dinAn,
+          rezultate,
+        ).indexed) ...[
+          if (i > 0) const SizedBox(width: 16),
+          tila(titlu, valoare, sub, crestere: crestere),
+        ],
       ],
     );
   }
-}
-
-double _maxRotund(int m) {
-  if (m <= 4) return 4;
-  final pas = math.pow(10, (math.log(m) / math.ln10).floor()).toDouble();
-  for (final k in [1, 2, 2.5, 5, 10]) {
-    if (k * pas >= m) return k * pas;
-  }
-  return m.toDouble();
 }
 
 class _TermenePeLuna extends StatefulWidget {
@@ -472,7 +485,7 @@ class _TermenePeLunaState extends State<_TermenePeLuna> {
   }
 
   Widget _grafic(Statistici st) {
-    final maxim = _maxRotund([...st.termene, ...st.termeneAnTrecut].fold(0, math.max));
+    final maxim = maxRotund([...st.termene, ...st.termeneAnTrecut].fold(0, math.max));
     const inaltime = 240.0;
     final l = _luna;
     String? text;
@@ -720,15 +733,7 @@ class _SolutiiPeFaze extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final faze = st.solutiiPeFaze.entries.toList()
-      ..sort((a, b) {
-        int r(String f) {
-          final i = ['Fond', 'Apel', 'Recurs'].indexOf(f);
-          return i < 0 ? 9 : i;
-        }
-
-        return r(a.key).compareTo(r(b.key));
-      });
+    final faze = fazeOrdonate(st);
     return _Card(
       titlu: 'Soluții pe faze procesuale',
       sub: 'Hotărârile pronunțate în ${st.an}',
@@ -796,13 +801,7 @@ class _PeInstante extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lista = numar.entries.toList()
-      ..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
-    // „Alte 1 instanță” n-are sens: atunci o arătăm și pe ea.
-    final cate = lista.length == 6 ? 6 : 5;
-    final primele = lista.take(cate).toList();
-    final restul = lista.skip(cate).toList();
-    final alte = restul.fold(0, (a, e) => a + e.value);
+    final (primele, nRestul, alte) = instanteDeAratat(numar);
     final maxim = [for (final e in primele) e.value, alte].fold(1, math.max);
     Widget rand(String nume, int n, Color c) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -845,18 +844,14 @@ class _PeInstante extends StatelessWidget {
       sub: 'Dosarele cu activitate în anul ales',
       child: Column(
         children: [
-          if (lista.isEmpty)
+          if (primele.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text('Niciun dosar.', style: TextStyle(color: D.textSecundar)),
             ),
           for (final e in primele) rand(e.key, e.value, _albastru),
-          if (restul.isNotEmpty)
-            rand(
-              'Alte ${restul.length} ${restul.length == 1 ? 'instanță' : 'instanțe'}',
-              alte,
-              D.gri,
-            ),
+          if (nRestul > 0)
+            rand('Alte $nRestul ${nRestul == 1 ? 'instanță' : 'instanțe'}', alte, D.gri),
         ],
       ),
     );
