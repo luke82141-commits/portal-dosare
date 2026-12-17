@@ -223,7 +223,7 @@ class ParteRand extends StatelessWidget {
                   Text(
                     [
                       if (parte.calitate.isNotEmpty) parte.calitate,
-                      if (esteClient) 'Clientul meu',
+                      if (esteClient) 'Partea mea',
                     ].join(' · '),
                     style: TextStyle(
                       fontSize: 12,
@@ -236,7 +236,7 @@ class ParteRand extends StatelessWidget {
           ),
           if (onClient != null)
             IconButton(
-              tooltip: esteClient ? 'Nu mai e clientul meu' : 'Marchează drept clientul meu',
+              tooltip: esteClient ? 'Nu mai e partea mea' : 'Marchează drept partea mea',
               icon: Icon(
                 esteClient ? Icons.star : Icons.star_border,
                 color: esteClient ? AppColors.accent : AppColors.onSurfaceVariant,

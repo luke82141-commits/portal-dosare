@@ -91,7 +91,7 @@ class _CautareScreenState extends State<CautareScreen> {
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: AppColors.card,
-      builder: (_) => _FoaieInstante(alese: _institutii),
+      builder: (_) => FoaieInstante(alese: _institutii),
     );
     if (alese != null) setState(() => _institutii = alese);
   }
@@ -504,15 +504,15 @@ class _PrimiiPasi extends StatelessWidget {
 /// Lista instanțelor, cu căutare după nume sau județ. Întoarce codul SOAP.
 /// Alegerea instanțelor: oricâte, bifate pe rând sau tot județul deodată
 /// (ex. „prahova” → „Bifează toate”).
-class _FoaieInstante extends StatefulWidget {
+class FoaieInstante extends StatefulWidget {
   final List<String> alese;
-  const _FoaieInstante({required this.alese});
+  const FoaieInstante({super.key, required this.alese});
 
   @override
-  State<_FoaieInstante> createState() => _FoaieInstanteState();
+  State<FoaieInstante> createState() => _FoaieInstanteState();
 }
 
-class _FoaieInstanteState extends State<_FoaieInstante> {
+class _FoaieInstanteState extends State<FoaieInstante> {
   String _text = '';
   late final List<String> _alese = [...widget.alese];
 

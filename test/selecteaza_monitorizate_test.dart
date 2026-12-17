@@ -53,7 +53,7 @@ void main() {
       });
     });
 
-    test('Filtrul găsește dosarele de la o instanță fără clientul meu', () async {
+    test('Filtrul găsește dosarele de la o instanță fără partea mea', () async {
       final b = BibliotecaService.instance;
       await b.adaugaToate([
         _dosar('1/105/2026', 'TribunalulPRAHOVA'),

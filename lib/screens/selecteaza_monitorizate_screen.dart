@@ -182,7 +182,7 @@ class _SelecteazaMonitorizateScreenState extends State<SelecteazaMonitorizateScr
                     ),
                     const SizedBox(width: 8),
                     FilterChip(
-                      label: const Text('Fără „clientul meu”'),
+                      label: const Text('Fără „partea mea”'),
                       selected: _faraClient,
                       onSelected: (v) => setState(() => _faraClient = v),
                     ),
@@ -223,7 +223,7 @@ class _SelecteazaMonitorizateScreenState extends State<SelecteazaMonitorizateScr
                               [
                                 s.dosar.instanta,
                                 if (s.dosar.obiect.isNotEmpty) s.dosar.obiect,
-                                if (client != null) 'Clientul meu',
+                                if (client != null) 'Partea mea',
                               ].join(' · '),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
