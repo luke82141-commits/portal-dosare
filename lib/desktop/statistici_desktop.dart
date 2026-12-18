@@ -236,7 +236,8 @@ class _StatisticiDesktopState extends State<StatisticiDesktop> {
                       ),
                     if (!_filtre.gol)
                       Text(
-                        '${filtrate.length} din ${toate.length} dosare',
+                        '${{for (final s in filtrate) s.dosar.numar}.length} din '
+                        '${{for (final s in toate) s.dosar.numar}.length} dosare',
                         style: TextStyle(fontSize: 13.5, color: D.textSecundar),
                       ),
                   ],

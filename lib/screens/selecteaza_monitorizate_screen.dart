@@ -192,7 +192,10 @@ class _SelecteazaMonitorizateScreenState extends State<SelecteazaMonitorizateScr
               if (toate.length > plafonDosare)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: AvertizarePlafon(dosare: toate.length),
+                  child: AvertizarePlafon(
+                    dosare: toate.length,
+                    numere: {for (final s in toate) s.dosar.numar}.length,
+                  ),
                 ),
               Expanded(
                 child: afisate.isEmpty

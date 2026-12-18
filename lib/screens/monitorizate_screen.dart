@@ -97,7 +97,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Verificarea e deja în curs: ${p.gata} din ${p.total} dosare.',
+            'Verificarea e deja în curs: ${p.gata} din ${p.total} etape (fond și căi de atac).',
           ),
         ),
       );
@@ -227,7 +227,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                     const SizedBox(height: 4),
                     Text(
                       progres != null && progres.total > 0
-                          ? 'Se verifică pe portal: ${progres.gata} din ${progres.total} dosare…'
+                          ? 'Se verifică pe portal: ${progres.gata} din ${progres.total} etape…'
                           : descriereProgramVerificare(dosare.length) +
                                 '${verificari.isEmpty ? '' : ' · ultima: ${formateazaDataOra(verificari.last)}'}',
                       style: TextStyle(

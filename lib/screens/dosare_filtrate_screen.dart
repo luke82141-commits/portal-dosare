@@ -217,8 +217,9 @@ class _DosareFiltrateScreenState extends State<DosareFiltrateScreen> {
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (_, i) {
               if (i == 0) {
+                final n = {for (final s in dosare) s.dosar.numar}.length;
                 return Text(
-                  dosare.length == 1 ? 'Un dosar' : '${dosare.length} dosare',
+                  n == 1 ? 'Un dosar' : '$n dosare',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,

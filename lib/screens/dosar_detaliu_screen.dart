@@ -416,7 +416,8 @@ void _arataDosarele(BuildContext context, Dosar curent) {
     isScrollControlled: true,
     backgroundColor: AppColors.card,
     builder: (ctx) {
-      final dosare = BibliotecaService.instance.dosare;
+      final dosare = BibliotecaService.instance.urmarite;
+      final numere = {for (final s in dosare) s.dosar.numar}.length;
       return ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.7),
         child: Column(
@@ -426,9 +427,9 @@ void _arataDosarele(BuildContext context, Dosar curent) {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                dosare.length == 1
+                numere == 1
                     ? 'Un dosar monitorizat'
-                    : '${dosare.length} dosare monitorizate',
+                    : '$numere dosare monitorizate',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
             ),
