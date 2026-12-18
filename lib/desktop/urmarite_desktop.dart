@@ -133,7 +133,12 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
     ),
   );
 
-  Widget _baraFiltre(List<DosarSalvat> toate, Map<_Filtru, int> numar, int afisate) {
+  Widget _baraFiltre(
+    List<DosarSalvat> toate,
+    Map<_Filtru, int> numar,
+    int afisate,
+    int total,
+  ) {
     final active = <(String, VoidCallback)>[
       for (final c in _criterii)
         for (final k in _filtre.din(c))
@@ -301,7 +306,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8, left: 12),
                   child: Text(
-                    'Afișez $afisate din ${toate.length} dosare',
+                    'Afișez $afisate din $total dosare',
                     style: TextStyle(fontSize: 13.5, color: D.textSecundar),
                   ),
                 ),
@@ -337,7 +342,11 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
             f: () {
               final vechi = _filtru;
               _filtru = f;
-              final n = toate.where((s) => _trece(s, acum)).length;
+              // Numărat pe număr de dosar: fondul și apelul sunt un singur dosar.
+              final n = {
+                for (final s in toate)
+                  if (_trece(s, acum)) s.dosar.numar,
+              }.length;
               _filtru = vechi;
               return n;
             }(),
@@ -415,7 +424,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                   ),
                 ],
               ),
-              _baraFiltre(toate, numar, dosare.length),
+              _baraFiltre(toate, numar, dosare.length, peNumar.length),
               const SizedBox(height: 14),
               if (dosare.length > 25) ...[
                 BaraPagini(
