@@ -20,7 +20,7 @@ const zileComunicare = 15;
 const zileCaleAtacImplicit = 30;
 
 enum TipPropunere {
-  /// Poate fi clasat: hotărâre definitivă sau termen de atac expirat (estimat).
+  /// Poate fi clasat: hotărâre definitivă sau a expirat termenul pentru calea de atac (estimat).
   deClasat,
 
   /// Are hotărâre, dar e încă (estimat) în termenul de cale de atac.
@@ -37,7 +37,7 @@ class PropunereClasare {
   final List<DosarSalvat> etape;
   final TipPropunere tip;
 
-  /// Textul pastilei: „Definitivă”, „Termen de apel expirat”, „Până la ~22.01.2027”.
+  /// Textul pastilei: „Definitivă”, „Termenul de apel a expirat”, „Până la ~22.01.2027”.
   final String titlu;
 
   /// Rândul mic de sub pastilă: „scris în soluție”, „estimat 15.10.2026 · fără apel”.
@@ -151,11 +151,11 @@ PropunereClasare propunereClasare(List<DosarSalvat> etape, DateTime acum) {
       ? pronuntata
       : pronuntata.add(const Duration(days: zileRedactare + zileComunicare));
   final la = DateTime(start.year, start.month, start.day + zile);
-  final numeCale = cale == 'cale de atac' ? 'atac' : cale;
+  final titluCale = cale == 'cale de atac' ? 'pentru calea de atac' : 'de $cale';
   if (azi.isAfter(la)) {
     return deClasat(
-      'Termen de $numeCale expirat',
-      'estimat ${_zi(la)} · fără $cale',
+      'Termenul $titluCale a expirat',
+      'estimat ${_zi(la)} · nicio cale de atac declarată',
       la,
     );
   }
@@ -164,7 +164,7 @@ PropunereClasare propunereClasare(List<DosarSalvat> etape, DateTime acum) {
     etape: etape,
     tip: TipPropunere.asteapta,
     titlu: 'Până la ~${_zi(la)}',
-    detaliu: 'pronunțată ${_zi(pronuntata)} · $cale $zile zile',
+    detaliu: 'pronunțată ${_zi(pronuntata)} · $cale în $zile de zile',
     hotarare: h,
     definitivaLa: la,
   );

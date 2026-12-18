@@ -327,7 +327,7 @@ class _ClasareScreenState extends State<ClasareScreen> {
                   child: Text(
                     switch (_fila) {
                       _Fila.propuse => 'Nicio propunere de clasare.',
-                      _Fila.asteapta => 'Niciun dosar în termen de atac.',
+                      _Fila.asteapta => 'Niciun dosar în termenul căii de atac.',
                       _Fila.clasate => 'Niciun dosar clasat.',
                     },
                     textAlign: TextAlign.center,
