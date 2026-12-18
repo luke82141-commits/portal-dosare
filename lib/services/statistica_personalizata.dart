@@ -239,18 +239,18 @@ const _luni = [
 /// Toate numele de părți din dosare, cu numărul de dosare în care apar, cele
 /// mai frecvente întâi (pentru alegerea „O parte anume”).
 List<(String, int)> partiDinDosare(Iterable<DosarSalvat> dosare) {
+  // Numărate după numărul dosarului: fondul și apelul sunt un singur dosar.
   final nume = <String, String>{};
-  final numar = <String, int>{};
+  final numere = <String, Set<String>>{};
   for (final s in dosare) {
-    final vazute = <String>{};
     for (final p in s.dosar.parti) {
       final k = ClientService.numeParte(p.nume);
-      if (k.isEmpty || !vazute.add(k)) continue;
+      if (k.isEmpty) continue;
       nume.putIfAbsent(k, () => p.nume.trim().replaceAll(RegExp(r'\s+'), ' '));
-      numar[k] = (numar[k] ?? 0) + 1;
+      (numere[k] ??= {}).add(s.dosar.numar);
     }
   }
-  final l = [for (final e in numar.entries) (nume[e.key]!, e.value)]
+  final l = [for (final e in numere.entries) (nume[e.key]!, e.value.length)]
     ..sort((a, b) => b.$2 != a.$2 ? b.$2.compareTo(a.$2) : a.$1.compareTo(b.$1));
   return l;
 }
@@ -307,7 +307,17 @@ RezultatStatistica calculeazaStatistica(
 
   bool inAn(DateTime? d) => c.ani.isEmpty || c.ani.contains(d?.year);
 
-  for (final s in dosare) {
+  // Un dosar = un număr. Fondul și căile de atac (același număr) sunt etape
+  // ale aceluiași dosar: îl numărăm o dată, după etapa cea mai avansată
+  // (instanța și soluția ei). Doar termenele se numără din toate etapele.
+  final etape = etapePeNumar(dosare);
+  final deNumarat = masura == Masura.termene
+      ? dosare
+      : [for (final g in etape.values) g.last];
+  // Înregistrarea dosarului = a primei etape (fondul).
+  DateTime? inregistrat(Dosar d) => etape[d.numar]?.first.dosar.data ?? d.data;
+
+  for (final s in deNumarat) {
     final d = s.dosar;
     final p = parteaDin(d);
     if (c.cuParte && p == null) continue;
@@ -359,7 +369,7 @@ RezultatStatistica calculeazaStatistica(
           numara(s, p, z, cat);
         }
       case Masura.durata:
-        final inreg = d.data;
+        final inreg = inregistrat(d);
         if (h == null || inreg == null || dataH == null || !inAn(dataH)) continue;
         final zile = dataH.difference(inreg).inDays;
         if (zile < 0) continue;
@@ -377,8 +387,9 @@ RezultatStatistica calculeazaStatistica(
           zile: zile,
         );
       case Masura.dosare:
-        if (!inAn(d.data)) continue;
-        numara(s, p, d.data, catDosare);
+        final inreg = inregistrat(d);
+        if (!inAn(inreg)) continue;
+        numara(s, p, inreg, catDosare);
     }
   }
 
@@ -414,6 +425,31 @@ RezultatStatistica calculeazaStatistica(
     total: total,
     calitati: calitati,
   );
+}
+
+/// Etapele fiecărui dosar (după număr), de la fond la ultima cale de atac:
+/// judecătorie → tribunal → curte de apel → ÎCCJ, apoi după data înregistrării.
+Map<String, List<DosarSalvat>> etapePeNumar(Iterable<DosarSalvat> dosare) {
+  int nivel(Dosar d) {
+    final i = '${d.institutie} ${d.instanta}'.toLowerCase();
+    if (i.startsWith('judecatoria') || i.startsWith('judecătoria')) return 0;
+    if (i.startsWith('tribunal')) return 1;
+    if (i.contains('curte')) return 2;
+    return 3;
+  }
+
+  final m = <String, List<DosarSalvat>>{};
+  for (final s in dosare) {
+    (m[s.dosar.numar] ??= []).add(s);
+  }
+  for (final g in m.values) {
+    g.sort((a, b) {
+      final n = nivel(a.dosar).compareTo(nivel(b.dosar));
+      if (n != 0) return n;
+      return (a.dosar.data ?? DateTime(0)).compareTo(b.dosar.data ?? DateTime(0));
+    });
+  }
+  return m;
 }
 
 /// „mar. 2026” → 202603, „2025” → 202500, ca să ordonăm cronologic.

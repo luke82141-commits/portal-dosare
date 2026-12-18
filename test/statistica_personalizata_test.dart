@@ -199,4 +199,34 @@ void main() {
       startsWith('Exemplu Construct SRL +1'),
     );
   });
+
+  test('Fondul și apelul cu același număr se numără ca un singur dosar', () async {
+    SharedPreferences.setMockInitialValues({});
+    await ClientService.instance.incarca();
+    const p = [Parte(nume: _ex, calitate: 'Reclamant')];
+    final fond = _s('1234/299/2026', 'JudecatoriaSECTORUL2BUCURESTI', p, [
+      _t(DateTime(2026, 3, 1), 'Admite'),
+    ], data: DateTime(2026, 1, 5));
+    final apel = _s('1234/299/2026', 'TribunalulBUCURESTI', p, [
+      _t(DateTime(2026, 6, 1), 'Menţinut'),
+    ], data: DateTime(2026, 4, 1));
+    final altul = _s('55/299/2026', 'JudecatoriaSECTORUL2BUCURESTI', p, []);
+    final r = calculeazaStatistica(
+      const Configurare(perspectiva: Perspectiva.toate, masura: Masura.dosare, impartire: Impartire.nimic),
+      [apel, fond, altul],
+      clienti: ClientService.instance,
+      acum: DateTime(2026, 7, 1),
+    );
+    expect(r.total.total, 2);
+    expect(partiDinDosare([fond, apel, altul]).single.$2, 2);
+    final s = calculeazaStatistica(
+      const Configurare(perspectiva: Perspectiva.toate, masura: Masura.solutii, impartire: Impartire.instanta),
+      [fond, apel],
+      clienti: ClientService.instance,
+      acum: DateTime(2026, 7, 1),
+    );
+    // Contează etapa cea mai avansată: apelul de la tribunal.
+    expect(s.total.total, 1);
+    expect(s.randuri.single.eticheta, apel.dosar.instanta);
+  });
 }

@@ -110,9 +110,22 @@ Statistici calculeazaStatistici(List<DosarSalvat> salvate, int an, {Iterable<int
   final peFaze = <String, Map<TipSolutie, int>>{};
   final peInstante = <String, int>{};
 
+  // Un dosar = un număr: îl numărăm o dată, la înregistrarea primei etape
+  // (fondul); apelul și recursul sunt etape, nu dosare noi.
+  final primaInregistrare = <String, DateTime?>{};
   for (final d in dosare) {
-    if (alesiSet.contains(d.data?.year)) inregistrate[d.data!.month - 1]++;
-    if (trecuti.contains(d.data?.year)) inregistrateTrecut[d.data!.month - 1]++;
+    final p = primaInregistrare[d.numar];
+    if (!primaInregistrare.containsKey(d.numar) ||
+        (d.data != null && (p == null || d.data!.isBefore(p)))) {
+      primaInregistrare[d.numar] = d.data;
+    }
+  }
+  for (final z in primaInregistrare.values) {
+    if (alesiSet.contains(z?.year)) inregistrate[z!.month - 1]++;
+    if (trecuti.contains(z?.year)) inregistrateTrecut[z!.month - 1]++;
+  }
+
+  for (final d in dosare) {
 
     for (final s in d.sedinte) {
       final zi = s.data;

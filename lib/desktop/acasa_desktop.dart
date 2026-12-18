@@ -94,7 +94,8 @@ class _AcasaDesktopState extends State<AcasaDesktop> {
                 children: [
                   _Cifra(
                     'Dosare urmărite',
-                    '${dosare.length}',
+                    // Un dosar = un număr (fondul și căile de atac sunt etape).
+                    '${{for (final s in dosare) s.dosar.numar}.length}',
                     instante == 0
                         ? 'niciun dosar încă'
                         : 'pe $instante ${instante == 1 ? 'instanță' : 'instanțe'}',

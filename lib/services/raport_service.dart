@@ -460,7 +460,8 @@ Raport construiesteRaport(
     interval: interval,
     intocmitLa: acum ?? DateTime.now(),
     beneficiar: beneficiar.trim(),
-    dosareMonitorizate: dosare.length,
+    // Un dosar = un număr (fondul și căile de atac sunt etape).
+    dosareMonitorizate: {for (final d in dosare) d.numar}.length,
     instante: {for (final d in dosare) d.institutie}.length,
     termene: termene,
     hotarari: hotarari,
