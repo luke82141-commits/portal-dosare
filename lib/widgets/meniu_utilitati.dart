@@ -93,7 +93,9 @@ class _MeniuUtilitati extends StatelessWidget {
             if (!kIsWeb) const _ContGoogleTelefon(),
             ListTile(
               leading: Icon(
-                temaNoapte ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                temaNoapte
+                    ? Icons.dark_mode_outlined
+                    : Icons.light_mode_outlined,
                 color: AppColors.primary,
               ),
               title: const Text('Temă de zi / de noapte'),
@@ -203,7 +205,8 @@ class _MeniuUtilitati extends StatelessWidget {
               _Unealta(
                 icon: Icons.widgets_outlined,
                 titlu: 'Widgeturi pe ecran',
-                text: 'Termenele și actualizările direct pe ecranul telefonului',
+                text:
+                    'Termenele și actualizările direct pe ecranul telefonului',
                 onTap: () => _deschide(context, const WidgeturiScreen()),
               ),
             _Unealta(
@@ -222,7 +225,7 @@ class _MeniuUtilitati extends StatelessWidget {
             _Unealta(
               icon: Icons.table_view_outlined,
               titlu: 'Situația în Excel',
-              text: 'Dosarele și termenele, cu soluțiile pe faze și rezultatul pentru client',
+              text: 'Dosarele și termenele, cu soluțiile pe faze și rezultatul pentru partea mea',
               onTap: () => _deschide(context, const ExcelScreen()),
             ),
           ],
@@ -271,7 +274,10 @@ class _ContGoogleTelefon extends StatelessWidget {
           return Card(
             margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: ListTile(
-              leading: Icon(Icons.account_circle_outlined, color: AppColors.primary),
+              leading: Icon(
+                Icons.account_circle_outlined,
+                color: AppColors.primary,
+              ),
               title: const Text('Cont Google'),
               subtitle: const Text('Aceleași dosare pe telefon și pe site'),
               trailing: FilledButton(
@@ -281,12 +287,20 @@ class _ContGoogleTelefon extends StatelessWidget {
                   try {
                     await cont.conecteaza();
                     messenger.showSnackBar(
-                      const SnackBar(content: Text('Cont conectat. Dosarele sunt acum și pe site.')),
+                      const SnackBar(
+                        content: Text(
+                          'Cont conectat. Dosarele sunt acum și pe site.',
+                        ),
+                      ),
                     );
                   } catch (e) {
                     if ('$e'.contains('CANCELED')) return;
                     messenger.showSnackBar(
-                      const SnackBar(content: Text('Nu am putut intra în cont. Încearcă din nou.')),
+                      const SnackBar(
+                        content: Text(
+                          'Nu am putut intra în cont. Încearcă din nou.',
+                        ),
+                      ),
                     );
                   }
                 },
@@ -298,15 +312,19 @@ class _ContGoogleTelefon extends StatelessWidget {
         final stare = cont.seSincronizeaza
             ? 'Se sincronizează…'
             : cont.ultimaEroare != null
-                ? 'Sincronizarea nu a mers. Verifică internetul.'
-                : cont.ultimaSincronizare == null
-                    ? 'Aceleași dosare pe telefon și pe site'
-                    : 'Sincronizat la ${TimeOfDay.fromDateTime(cont.ultimaSincronizare!).format(context)}';
+            ? 'Sincronizarea nu a mers. Verifică internetul.'
+            : cont.ultimaSincronizare == null
+            ? 'Aceleași dosare pe telefon și pe site'
+            : 'Sincronizat la ${TimeOfDay.fromDateTime(cont.ultimaSincronizare!).format(context)}';
         return Card(
           margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           child: ListTile(
             leading: const Icon(Icons.account_circle_outlined),
-            title: Text((cont.nume ?? '').isEmpty ? cont.email ?? 'Cont Google' : cont.nume!),
+            title: Text(
+              (cont.nume ?? '').isEmpty
+                  ? cont.email ?? 'Cont Google'
+                  : cont.nume!,
+            ),
             subtitle: Text('${cont.email ?? ''}\n$stare'),
             isThreeLine: true,
             trailing: Row(

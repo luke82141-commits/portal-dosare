@@ -16,7 +16,11 @@ const cheieBeneficiarRaport = 'raport_beneficiar';
 
 /// Face raportul în PDF sau Word ([extensie] „pdf” / „docx”): pe site se
 /// descarcă, pe telefon se partajează. Ține minte beneficiarul.
-Future<void> exportaRaport(BuildContext context, Raport raport, String extensie) async {
+Future<void> exportaRaport(
+  BuildContext context,
+  Raport raport,
+  String extensie,
+) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
     (await SharedPreferences.getInstance()).setString(
@@ -26,11 +30,16 @@ Future<void> exportaRaport(BuildContext context, Raport raport, String extensie)
     final Uint8List date;
     final String tip;
     if (extensie == 'pdf') {
-      Future<pw.Font> font(String nume) async =>
-          pw.Font.ttf(await rootBundle.load('assets/fonts/LiberationSerif-$nume.ttf'));
+      Future<pw.Font> font(String nume) async => pw.Font.ttf(
+        await rootBundle.load('assets/fonts/LiberationSerif-$nume.ttf'),
+      );
       date = await raportPdf(
         raport,
-        FonturiRaport(await font('Regular'), await font('Bold'), await font('Italic')),
+        FonturiRaport(
+          await font('Regular'),
+          await font('Bold'),
+          await font('Italic'),
+        ),
       );
       tip = 'application/pdf';
     } else {
@@ -39,7 +48,9 @@ Future<void> exportaRaport(BuildContext context, Raport raport, String extensie)
     }
     await salveazaSauTrimite(numeFisierRaport(raport, extensie), date, tip);
   } catch (e) {
-    messenger?.showSnackBar(SnackBar(content: Text('Raportul nu a putut fi creat: $e')));
+    messenger?.showSnackBar(
+      SnackBar(content: Text('Raportul nu a putut fi creat: $e')),
+    );
   }
 }
 
@@ -56,13 +67,27 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
   var _interval = IntervalRaport.pentru(PerioadaRaport.lunar, DateTime.now());
   final _beneficiar = TextEditingController();
   bool _lucreaza = false;
+  Set<ParteRaport> _parti = {...toateParteleRaport};
+
+  /// Aceleași bife ca pe site.
+  static const _cheieParti = 'raport_parti_v1';
 
   @override
   void initState() {
     super.initState();
     ProService.instance.incarca();
     SharedPreferences.getInstance().then((p) {
-      if (mounted) _beneficiar.text = p.getString(cheieBeneficiarRaport) ?? '';
+      if (!mounted) return;
+      _beneficiar.text = p.getString(cheieBeneficiarRaport) ?? '';
+      final salvate = p.getStringList(_cheieParti);
+      if (salvate != null) {
+        setState(
+          () => _parti = {
+            for (final x in ParteRaport.values)
+              if (salvate.contains(x.name)) x,
+          },
+        );
+      }
     });
   }
 
@@ -81,7 +106,7 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
   Future<void> _exporta(String extensie) async {
     setState(() => _lucreaza = true);
     try {
-      await exportaRaport(context, _raport, extensie);
+      await exportaRaport(context, _raport.cuParti(_parti), extensie);
     } finally {
       if (mounted) setState(() => _lucreaza = false);
     }
@@ -92,7 +117,10 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Rapoarte')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([ProService.instance, BibliotecaService.instance]),
+        listenable: Listenable.merge([
+          ProService.instance,
+          BibliotecaService.instance,
+        ]),
         builder: (context, _) {
           if (!ProService.instance.activ) return const _Blocat();
           final raport = _raport;
@@ -101,14 +129,27 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
             children: [
               SegmentedButton<PerioadaRaport>(
                 segments: const [
-                  ButtonSegment(value: PerioadaRaport.saptamanal, label: Text('Săptămânal')),
-                  ButtonSegment(value: PerioadaRaport.lunar, label: Text('Lunar')),
-                  ButtonSegment(value: PerioadaRaport.anual, label: Text('Anual')),
+                  ButtonSegment(
+                    value: PerioadaRaport.saptamanal,
+                    label: Text('Săptămânal'),
+                  ),
+                  ButtonSegment(
+                    value: PerioadaRaport.lunar,
+                    label: Text('Lunar'),
+                  ),
+                  ButtonSegment(
+                    value: PerioadaRaport.anual,
+                    label: Text('Anual'),
+                  ),
                 ],
                 selected: {_interval.perioada},
                 showSelectedIcon: false,
-                onSelectionChanged: (s) =>
-                    setState(() => _interval = IntervalRaport.pentru(s.first, _interval.inceput)),
+                onSelectionChanged: (s) => setState(
+                  () => _interval = IntervalRaport.pentru(
+                    s.first,
+                    _interval.inceput,
+                  ),
+                ),
               ),
               const SizedBox(height: 8),
               Row(
@@ -116,7 +157,8 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
                   IconButton(
                     tooltip: 'Perioada anterioară',
                     icon: const Icon(Icons.chevron_left),
-                    onPressed: () => setState(() => _interval = _interval.precedent),
+                    onPressed: () =>
+                        setState(() => _interval = _interval.precedent),
                   ),
                   Expanded(
                     child: Text(
@@ -128,7 +170,8 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
                   IconButton(
                     tooltip: 'Perioada următoare',
                     icon: const Icon(Icons.chevron_right),
-                    onPressed: () => setState(() => _interval = _interval.urmator),
+                    onPressed: () =>
+                        setState(() => _interval = _interval.urmator),
                   ),
                 ],
               ),
@@ -142,20 +185,88 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
                         ListTile(
                           dense: true,
                           visualDensity: VisualDensity.compact,
-                          contentPadding: EdgeInsets.only(left: sub ? 32 : 16, right: 16),
+                          contentPadding: EdgeInsets.only(
+                            left: sub ? 32 : 16,
+                            right: 16,
+                          ),
                           title: Text(
                             eticheta,
-                            style: sub ? TextStyle(color: AppColors.onSurfaceVariant) : null,
+                            style: sub
+                                ? TextStyle(color: AppColors.onSurfaceVariant)
+                                : null,
                           ),
                           trailing: Text(
                             valoare,
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                            ),
                           ),
                         ),
                     ],
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                child: Text(
+                  'CE INCLUDE',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .4,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              Card(
+                child: Column(
+                  children: [
+                    for (final p in ParteRaport.values)
+                      CheckboxListTile(
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: _parti.contains(p),
+                        title: Text(
+                          p.nume,
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                        secondary: switch (p) {
+                          ParteRaport.sinteza => null,
+                          ParteRaport.termene => _numar(raport.termene.length),
+                          ParteRaport.hotarari => _numar(
+                            raport.hotarari.length,
+                          ),
+                          ParteRaport.caiAtac => _numar(raport.caiAtac.length),
+                          ParteRaport.urmatoare => _numar(
+                            raport.urmatoare.length,
+                          ),
+                        },
+                        onChanged: (_) {
+                          setState(
+                            () => _parti.contains(p)
+                                ? _parti.remove(p)
+                                : _parti.add(p),
+                          );
+                          SharedPreferences.getInstance().then(
+                            (pr) => pr.setStringList(_cheieParti, [
+                              for (final x in _parti) x.name,
+                            ]),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              if (_parti.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                  child: Text(
+                    'Bifează cel puțin un capitol.',
+                    style: TextStyle(fontSize: 13, color: AppColors.error),
+                  ),
+                ),
               const SizedBox(height: 16),
               TextField(
                 controller: _beneficiar,
@@ -171,7 +282,9 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
                 children: [
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: _lucreaza ? null : () => _exporta('pdf'),
+                      onPressed: _lucreaza || _parti.isEmpty
+                          ? null
+                          : () => _exporta('pdf'),
                       icon: const Icon(Icons.picture_as_pdf_outlined),
                       label: const Text('PDF'),
                     ),
@@ -179,7 +292,9 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: _lucreaza ? null : () => _exporta('docx'),
+                      onPressed: _lucreaza || _parti.isEmpty
+                          ? null
+                          : () => _exporta('docx'),
                       icon: const Icon(Icons.description_outlined),
                       label: const Text('Word'),
                     ),
@@ -195,7 +310,10 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
               Text(
                 'Raportul se întocmește din dosarele urmărite, cu datele publicate pe portal la '
                 'ultima verificare.',
-                style: TextStyle(color: AppColors.onSurfaceVariant, fontSize: 13),
+                style: TextStyle(
+                  color: AppColors.onSurfaceVariant,
+                  fontSize: 13,
+                ),
               ),
             ],
           );
@@ -204,6 +322,15 @@ class _RapoarteScreenState extends State<RapoarteScreen> {
     );
   }
 }
+
+Widget _numar(int n) => Text(
+  '$n',
+  style: TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: AppColors.onSurfaceVariant,
+  ),
+);
 
 class _Blocat extends StatelessWidget {
   const _Blocat();
@@ -216,7 +343,11 @@ class _Blocat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.workspace_premium_outlined, size: 48, color: AppColors.accent),
+            Icon(
+              Icons.workspace_premium_outlined,
+              size: 48,
+              color: AppColors.accent,
+            ),
             const SizedBox(height: 12),
             const Text(
               'Disponibil în Portal Dosare Pro',
