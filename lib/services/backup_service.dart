@@ -119,7 +119,7 @@ class BackupService {
     await CautariRecenteService.instance.incarca();
     await SetariNotificariService.instance.incarca();
     return RezultatRestaurare(
-      BibliotecaService.instance.dosare.length,
+      {for (final s in BibliotecaService.instance.dosare) s.dosar.numar}.length,
       PartiUrmariteService.instance.parti.length,
     );
   }
