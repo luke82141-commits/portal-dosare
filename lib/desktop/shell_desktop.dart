@@ -57,6 +57,7 @@ const _principale = [
   Sectiune.notificari,
 ];
 const _unelte = [Sectiune.instante, Sectiune.parti, Sectiune.calculator, Sectiune.iccj];
+// Fostele funcții „Pro”: acum toate disponibile, tot sub „Unelte”.
 const _pro = [
   Sectiune.legislatie,
   Sectiune.rezumat,
@@ -254,7 +255,7 @@ class _MeniuLateral extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget sectiune(String text, {bool pro = false}) => Padding(
+    Widget sectiune(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(12, 18, 12, 6),
       child: Text(
         text,
@@ -262,7 +263,7 @@ class _MeniuLateral extends StatelessWidget {
           fontSize: 11,
           letterSpacing: 0.9,
           fontWeight: FontWeight.w600,
-          color: pro ? D.auriu : D.gri,
+          color: D.gri,
         ),
       ),
     );
@@ -312,7 +313,6 @@ class _MeniuLateral extends StatelessWidget {
                     ..._principale.map(element),
                     sectiune('UNELTE'),
                     ..._unelte.map(element),
-                    sectiune('PRO', pro: true),
                     ..._pro.map(element),
                   ],
                 );
