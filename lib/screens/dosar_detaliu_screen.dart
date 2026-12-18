@@ -103,14 +103,22 @@ class _DosarDetaliuScreenState extends State<_DosarDetaliuMobil> {
             final salvat = _salvat();
             // Datele din bibliotecă sunt actualizate de verificarea periodică.
             final dosar = salvat?.dosar ?? widget.dosar;
-            final sedinte = dosar.sedinteSortate;
+            // Ședințele scoase de pe portal stau printre celelalte, tăiate.
+            final sedinte = <(Sedinta, SedintaStearsa?)>[
+              for (final s in dosar.sedinteSortate) (s, null),
+              for (final x in salvat?.sedinteSterse ?? const <SedintaStearsa>[]) (x.sedinta, x),
+            ]..sort((a, b) {
+              final da = a.$1.data, db = b.$1.data;
+              if (da == null || db == null) return da == null ? (db == null ? 0 : 1) : -1;
+              return db.compareTo(da);
+            });
 
             final lista = ListView(
               // Ca trasul în jos să meargă și când pagina e scurtă.
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               children: [
-                _Antet(dosar: dosar, monitorizat: salvat != null),
+                _Antet(dosar: dosar, monitorizat: salvat != null, scos: salvat?.scosDePePortal),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
                   child: Column(
@@ -156,7 +164,10 @@ class _DosarDetaliuScreenState extends State<_DosarDetaliuMobil> {
                         numar: sedinte.length,
                         copii: sedinte.isEmpty
                             ? [const _Gol('Nu există încă ședințe publicate.')]
-                            : [for (final s in sedinte) SedintaRand(sedinta: s, dosar: dosar)],
+                            : [
+                                for (final (s, x) in sedinte)
+                                  SedintaRand(sedinta: s, dosar: dosar, stearsa: x),
+                              ],
                       ),
                       if (dosar.caiAtac.isNotEmpty) ...[
                         const SizedBox(height: 16),
@@ -204,7 +215,10 @@ class _Antet extends StatelessWidget {
   final Dosar dosar;
   final bool monitorizat;
 
-  const _Antet({required this.dosar, required this.monitorizat});
+  /// De când nu mai apare pe portal (null = apare).
+  final DateTime? scos;
+
+  const _Antet({required this.dosar, required this.monitorizat, this.scos});
 
   @override
   Widget build(BuildContext context) {
@@ -325,6 +339,18 @@ class _Antet extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
+                      if (scos != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: ShapeDecoration(
+                            color: Colors.black.withValues(alpha: 0.25),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(
+                            'Scos de pe portal · ${formateazaData(scos)}',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: alb),
+                          ),
+                        ),
                       for (final (text, tip) in chips)
                         Material(
                           color: alb.withValues(alpha: 0.16),

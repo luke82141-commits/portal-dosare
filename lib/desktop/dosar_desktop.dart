@@ -225,7 +225,7 @@ class _DosarDesktopState extends State<DosarDesktop> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _antet(context, dosar, etape, urmarit),
+              _antet(context, dosar, etape, urmarit, salvatePeEtape),
               if (etape.length > 1) ...[
                 const SizedBox(height: 20),
                 _Etape(
@@ -261,7 +261,7 @@ class _DosarDesktopState extends State<DosarDesktop> {
                     ),
                   ),
                   const SizedBox(width: 18),
-                  Expanded(child: _dreapta(etape, acum)),
+                  Expanded(child: _dreapta(etape, acum, salvatePeEtape)),
                 ],
               ),
             ],
@@ -271,7 +271,23 @@ class _DosarDesktopState extends State<DosarDesktop> {
     );
   }
 
-  Widget _antet(BuildContext context, Dosar dosar, List<Dosar> etape, bool urmarit) {
+  /// „Scos de pe portal · 18.12.2026” (sau „Fond scos…” dacă doar o etapă).
+  static String? _scos(List<DosarSalvat> salvate) {
+    final scoase = [for (final s in salvate) if (s.scosDePePortal != null) s];
+    if (scoase.isEmpty) return null;
+    final cand = dataScurta(scoase.map((s) => s.scosDePePortal!).reduce((a, b) => a.isBefore(b) ? a : b));
+    if (scoase.length == salvate.length) return 'Scos de pe portal · $cand';
+    return '${scoase.map((s) => numeEtapa(s.dosar)).join(', ')} scos de pe portal · $cand';
+  }
+
+  Widget _antet(
+    BuildContext context,
+    Dosar dosar,
+    List<Dosar> etape,
+    bool urmarit,
+    List<DosarSalvat> salvate,
+  ) {
+    final scos = _scos(salvate);
     final parti = dosar.parti;
     final sub = [
       if (dosar.obiect.isNotEmpty) '${dosar.obiect[0].toUpperCase()}${dosar.obiect.substring(1)}',
@@ -309,6 +325,7 @@ class _DosarDesktopState extends State<DosarDesktop> {
                       SelectableText(dosar.numar, style: stilTitlu.copyWith(fontSize: 28)),
                       _Tag(numeEtapa(etape.last), _culoriEtapa(etape.last), mare: true),
                       if (urmarit) const Eticheta('✓ Urmărit', tip: TipEticheta.verde),
+                      if (scos != null) Eticheta(scos, tip: TipEticheta.gri),
                     ],
                   ),
                   if (sub.isNotEmpty) ...[
@@ -347,11 +364,14 @@ class _DosarDesktopState extends State<DosarDesktop> {
     );
   }
 
-  Widget _dreapta(List<Dosar> etape, DateTime acum) {
+  Widget _dreapta(List<Dosar> etape, DateTime acum, List<DosarSalvat> salvate) {
+    final sterse = {for (final s in salvate) s.dosar.cheie: s.sedinteSterse};
     final sedinte =
-        <(Sedinta, Dosar)>[
-          for (final d in etape)
-            for (final s in d.sedinte) (s, d),
+        <(Sedinta, Dosar, SedintaStearsa?)>[
+          for (final d in etape) ...[
+            for (final s in d.sedinte) (s, d, null),
+            for (final x in sterse[d.cheie] ?? const <SedintaStearsa>[]) (x.sedinta, d, x),
+          ],
         ]..sort((a, b) {
           final da = a.$1.data, db = b.$1.data;
           if (da == null || db == null) return da == null ? (db == null ? 0 : 1) : -1;
@@ -1196,7 +1216,7 @@ class _Schimbari extends StatelessWidget {
 
 /// Ședințele tuturor etapelor, cele mai noi primele.
 class _Sedinte extends StatefulWidget {
-  final List<(Sedinta, Dosar)> sedinte;
+  final List<(Sedinta, Dosar, SedintaStearsa?)> sedinte;
   final bool maiMulteEtape;
   final DateTime acum;
   const _Sedinte({required this.sedinte, required this.maiMulteEtape, required this.acum});
@@ -1222,19 +1242,20 @@ class _SedinteState extends State<_Sedinte> {
     Sedinta? urmator;
     bool viitoare(Sedinta s) =>
         s.data != null && !s.data!.isBefore(azi) && s.solutie.isEmpty && s.solutieSumar.isEmpty;
-    for (final (s, _) in widget.sedinte) {
-      if (viitoare(s)) urmator = s;
+    for (final (s, _, st) in widget.sedinte) {
+      if (st == null && viitoare(s)) urmator = s;
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, (s, d)) in widget.sedinte.indexed)
-          _rand(i, s, d, identical(s, urmator), viitoare(s)),
+        for (final (i, (s, d, st)) in widget.sedinte.indexed)
+          _rand(i, s, d, identical(s, urmator), st == null && viitoare(s), st),
       ],
     );
   }
 
-  Widget _rand(int i, Sedinta s, Dosar d, bool urmator, bool viitoare) {
+  Widget _rand(int i, Sedinta s, Dosar d, bool urmator, bool viitoare, [SedintaStearsa? st]) {
+    final taiat = st == null ? null : TextDecoration.lineThrough;
     final z = s.data;
     final lung = s.solutieSumar.length > 600;
     final deschis = _deschise.contains(i);
@@ -1294,10 +1315,17 @@ class _SedinteState extends State<_Sedinte> {
                               text:
                                   [if (z != null) _zileLungi[z.weekday - 1]].join() +
                                   (s.ora.isEmpty ? '' : ', ${s.ora}'),
-                              style: TextStyle(fontWeight: FontWeight.w600, color: D.text),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: st == null ? D.text : D.gri,
+                                decoration: taiat,
+                              ),
                             ),
                             if (meta.isNotEmpty)
-                              TextSpan(text: ' · $meta', style: stilMic.copyWith(fontSize: 13)),
+                              TextSpan(
+                                text: ' · $meta',
+                                style: stilMic.copyWith(fontSize: 13, decoration: taiat),
+                              ),
                           ],
                         ),
                         style: const TextStyle(fontSize: 13),
@@ -1306,7 +1334,12 @@ class _SedinteState extends State<_Sedinte> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    if (viitoare)
+                    if (st != null)
+                      Eticheta(
+                        st.doarSolutia ? 'Soluție scoasă de pe portal' : 'Șters de pe portal',
+                        tip: TipEticheta.gri,
+                      )
+                    else if (viitoare)
                       Eticheta(urmator ? 'Termen viitor' : 'Termen')
                     else if (s.solutie.isNotEmpty || s.solutieSumar.isNotEmpty)
                       Eticheta(etichetaSolutie(s), tip: _tipSolutie(s)),
@@ -1316,7 +1349,12 @@ class _SedinteState extends State<_Sedinte> {
                   const SizedBox(height: 7),
                   SelectableText(
                     lung && !deschis ? scurteazaLaFraza(s.solutieSumar, 520) : s.solutieSumar,
-                    style: TextStyle(color: D.textMediu, height: 1.5, fontSize: 13.5),
+                    style: TextStyle(
+                      color: st == null ? D.textMediu : D.gri,
+                      height: 1.5,
+                      fontSize: 13.5,
+                      decoration: taiat,
+                    ),
                   ),
                   if (lung)
                     InkWell(
@@ -1334,7 +1372,13 @@ class _SedinteState extends State<_Sedinte> {
                       ),
                     ),
                 ],
-                if (s.document.isNotEmpty) ...[
+                if (st != null) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    'Apărea pe portal până la ${dataScurta(st.stearsaLa)}',
+                    style: stilMic.copyWith(fontSize: 12),
+                  ),
+                ] else if (s.document.isNotEmpty) ...[
                   const SizedBox(height: 5),
                   Text(
                     [

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'clasare_service.dart';
+import 'istoric_portal.dart';
 
 import '../models/dosar_model.dart';
 import 'comparator_dosar.dart';
@@ -154,6 +155,7 @@ class BibliotecaService extends ChangeNotifier {
     List<Dosar> proaspete, {
     required Set<String> numereVerificate,
     DateTime? acum,
+    Set<String> incomplete = const {},
   }) async {
     await incarca();
     final moment = acum ?? DateTime.now();
@@ -172,6 +174,27 @@ class BibliotecaService extends ChangeNotifier {
       // următoare.
       if (gasit == null || gasit.faraDetalii) {
         _dosare[i] = salvat.copyWith(ultimaVerificare: moment);
+        // Portalul a răspuns complet, dar fără acest dosar: după câteva
+        // verificări la rând îl marcăm „scos de pe portal”. Datele rămân.
+        if (gasit == null && !incomplete.contains(salvat.dosar.numar)) {
+          final lipsa = salvat.lipsaLaRand + 1;
+          _dosare[i] = _dosare[i].copyWith(lipsaLaRand: lipsa);
+          if (lipsa >= pragScosDePePortal && salvat.scosDePePortal == null) {
+            // Dosarele soluționate dispar firesc de pe portal: doar le
+            // notăm. Un dosar în curs care dispare merită o notificare.
+            final inCurs = dosarInCurs(salvat.dosar, moment);
+            const text = 'Dosarul nu mai apare pe portal';
+            _dosare[i] = _dosare[i].copyWith(
+              scosDePePortal: moment,
+              modificari: [
+                Modificare(detectataLa: moment, text: text),
+                ...salvat.modificari,
+              ].take(_maxModificari).toList(),
+              necitite: salvat.necitite + (inCurs ? 1 : 0),
+            );
+            if (inCurs) rezultate.add(RezultatVerificare(salvat.dosar, const [text]));
+          }
+        }
         continue;
       }
       // Cheia rămâne cea salvată: de ea țin culoarea, notificările etc.
@@ -198,6 +221,13 @@ class BibliotecaService extends ChangeNotifier {
       _dosare[i] = salvat.copyWith(
         dosar: nou,
         ultimaVerificare: moment,
+        lipsaLaRand: 0,
+        scosDePePortal: null,
+        // La mutarea pe noul portal datele se scriu altfel: nu socotim
+        // ședințele vechi ca șterse.
+        sedinteSterse: salvat.dosar.sursa != nou.sursa
+            ? salvat.sedinteSterse
+            : actualizeazaSterse(salvat.sedinteSterse, salvat.dosar.sedinte, nou.sedinte, moment),
         modificari: [
           for (final s in schimbari) Modificare(detectataLa: moment, text: s),
           ...salvat.modificari,

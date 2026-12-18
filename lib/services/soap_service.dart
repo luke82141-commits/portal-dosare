@@ -15,7 +15,10 @@ class RezultatCautare {
   final List<Dosar> dosare;
   final bool limitaAtinsa;
 
-  const RezultatCautare(this.dosare, this.limitaAtinsa);
+  /// Unul dintre portaluri n-a răspuns: lipsa unui dosar nu spune nimic.
+  final bool incomplet;
+
+  const RezultatCautare(this.dosare, this.limitaAtinsa, {this.incomplet = false});
 }
 
 class SoapException implements Exception {
@@ -193,8 +196,14 @@ class SoapService {
     if (rVechi == null && (rNou == null || rNou.dosare.isEmpty)) {
       throw eVechi ?? eNou!;
     }
-    if (rNou == null) return rVechi!;
-    if (rVechi == null) return RezultatCautare(rNou.dosare, rNou.limitaAtinsa);
+    if (rNou == null) {
+      return eNou == null
+          ? rVechi!
+          : RezultatCautare(rVechi!.dosare, rVechi.limitaAtinsa, incomplet: true);
+    }
+    if (rVechi == null) {
+      return RezultatCautare(rNou.dosare, rNou.limitaAtinsa, incomplet: true);
+    }
     return RezultatCautare(
       unesteRezultate(rVechi.dosare, rNou.dosare),
       rVechi.limitaAtinsa || rNou.limitaAtinsa,

@@ -181,5 +181,62 @@ void main() {
       expect(await b.aplicaActualizari([], numereVerificate: {'10/3/2026'}), isEmpty);
       expect(b.dosare.single.dosar.sedinte, hasLength(1));
     });
+
+    test('scos de pe portal după 3 verificări; doar cel în curs e anunțat', () async {
+      final inCurs = dosar(sedinte: [sedinta(3, 1, an: 2099)]);
+      final solutionat = dosar(
+        numar: '11/3/2026',
+        sedinte: [sedinta(3, 1, solutie: 'Admite', sumar: 'Admite cererea. Definitivă.')],
+      );
+      await b.adauga(inCurs);
+      await b.adauga(solutionat);
+      final numere = {'10/3/2026', '11/3/2026'};
+      final acum = DateTime(2026, 12, 18);
+      expect(await b.aplicaActualizari([], numereVerificate: numere, acum: acum), isEmpty);
+      expect(await b.aplicaActualizari([], numereVerificate: numere, acum: acum), isEmpty);
+      // Portal incomplet: lipsa nu se numără.
+      expect(
+        await b.aplicaActualizari([], numereVerificate: numere, acum: acum, incomplete: numere),
+        isEmpty,
+      );
+      expect(b.dosare.every((s) => s.scosDePePortal == null), isTrue);
+      final r = await b.aplicaActualizari([], numereVerificate: numere, acum: acum);
+      expect(r.single.dosar.numar, '10/3/2026');
+      expect(r.single.schimbari.single, 'Dosarul nu mai apare pe portal');
+      expect(b.dosare.every((s) => s.scosDePePortal == acum), isTrue);
+      expect(b.dosare.every((s) => s.dosar.sedinte.length == 1), isTrue);
+      final s = b.dosare.firstWhere((s) => s.dosar.numar == '11/3/2026');
+      expect(s.modificari.first.text, 'Dosarul nu mai apare pe portal');
+
+      // Reapare: eticheta dispare.
+      await b.aplicaActualizari([inCurs], numereVerificate: {'10/3/2026'}, acum: acum);
+      final d = b.dosare.firstWhere((s) => s.dosar.numar == '10/3/2026');
+      expect(d.scosDePePortal, isNull);
+      expect(d.lipsaLaRand, 0);
+    });
+
+    test('ședința și soluția scoase de pe portal se păstrează tăiate', () async {
+      await b.adauga(dosar(sedinte: [
+        sedinta(3, 1, solutie: 'Amână'),
+        sedinta(4, 1, solutie: 'Admite'),
+      ]));
+      await b.aplicaActualizari(
+        [dosar(sedinte: [sedinta(4, 1)])],
+        numereVerificate: {'10/3/2026'},
+      );
+      final sterse = b.dosare.single.sedinteSterse;
+      expect(sterse, hasLength(2));
+      expect(sterse.firstWhere((x) => !x.doarSolutia).sedinta.data, DateTime(2026, 3, 1));
+      expect(sterse.firstWhere((x) => x.doarSolutia).sedinta.solutie, 'Admite');
+      // Se păstrează la salvare și încărcare.
+      await b.incarca();
+      expect(b.dosare.single.sedinteSterse, hasLength(2));
+      // Soluția reapare: nu mai e trecută la șterse.
+      await b.aplicaActualizari(
+        [dosar(sedinte: [sedinta(4, 1, solutie: 'Admite')])],
+        numereVerificate: {'10/3/2026'},
+      );
+      expect(b.dosare.single.sedinteSterse.single.doarSolutia, isFalse);
+    });
   });
 }

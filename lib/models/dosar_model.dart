@@ -234,6 +234,36 @@ class Modificare {
 }
 
 /// Un dosar salvat în bibliotecă, împreună cu istoricul schimbărilor detectate.
+/// O ședință sau o soluție care a apărut pe portal și apoi a fost scoasă.
+/// O păstrăm, tăiată, ca să nu se piardă ce s-a văzut.
+class SedintaStearsa {
+  final Sedinta sedinta;
+  final DateTime stearsaLa;
+
+  /// true = doar soluția a fost retrasă (termenul a rămas pe portal).
+  final bool doarSolutia;
+
+  const SedintaStearsa({
+    required this.sedinta,
+    required this.stearsaLa,
+    this.doarSolutia = false,
+  });
+
+  factory SedintaStearsa.fromJson(Map<String, dynamic> j) => SedintaStearsa(
+        sedinta: Sedinta.fromJson(Map<String, dynamic>.from(j['sedinta'] as Map)),
+        stearsaLa: _data(j['stearsaLa']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+        doarSolutia: j['doarSolutia'] == true,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'sedinta': sedinta.toJson(),
+        'stearsaLa': stearsaLa.toIso8601String(),
+        if (doarSolutia) 'doarSolutia': true,
+      };
+}
+
+const _nimic = Object();
+
 class DosarSalvat {
   final Dosar dosar;
   final DateTime adaugatLa;
@@ -245,12 +275,25 @@ class DosarSalvat {
   /// Câte dintre [modificari] nu au fost încă văzute de utilizator.
   final int necitite;
 
+  /// De câte verificări la rând portalul a răspuns, dar fără acest dosar.
+  final int lipsaLaRand;
+
+  /// De când nu mai apare pe portal (după mai multe verificări la rând);
+  /// null = apare. Datele salvate rămân neatinse.
+  final DateTime? scosDePePortal;
+
+  /// Ședințele și soluțiile scoase de pe portal, păstrate tăiate.
+  final List<SedintaStearsa> sedinteSterse;
+
   const DosarSalvat({
     required this.dosar,
     required this.adaugatLa,
     this.ultimaVerificare,
     this.modificari = const [],
     this.necitite = 0,
+    this.lipsaLaRand = 0,
+    this.scosDePePortal,
+    this.sedinteSterse = const [],
   });
 
   DosarSalvat copyWith({
@@ -258,6 +301,9 @@ class DosarSalvat {
     DateTime? ultimaVerificare,
     List<Modificare>? modificari,
     int? necitite,
+    int? lipsaLaRand,
+    Object? scosDePePortal = _nimic,
+    List<SedintaStearsa>? sedinteSterse,
   }) =>
       DosarSalvat(
         dosar: dosar ?? this.dosar,
@@ -265,6 +311,11 @@ class DosarSalvat {
         ultimaVerificare: ultimaVerificare ?? this.ultimaVerificare,
         modificari: modificari ?? this.modificari,
         necitite: necitite ?? this.necitite,
+        lipsaLaRand: lipsaLaRand ?? this.lipsaLaRand,
+        scosDePePortal: identical(scosDePePortal, _nimic)
+            ? this.scosDePePortal
+            : scosDePePortal as DateTime?,
+        sedinteSterse: sedinteSterse ?? this.sedinteSterse,
       );
 
   factory DosarSalvat.fromJson(Map<String, dynamic> j) => DosarSalvat(
@@ -275,13 +326,24 @@ class DosarSalvat {
           for (final m in (j['modificari'] as List? ?? [])) Modificare.fromJson(m),
         ],
         necitite: j['necitite'] ?? 0,
+        lipsaLaRand: j['lipsa'] is int ? j['lipsa'] as int : 0,
+        scosDePePortal: _data(j['scos']),
+        sedinteSterse: [
+          for (final x in (j['sterse'] as List? ?? const []))
+            if (x is Map) SedintaStearsa.fromJson(Map<String, dynamic>.from(x)),
+        ],
       );
 
+  /// Câmpurile noi apar doar când au valoare, ca dosarele obișnuite să nu
+  /// ocupe mai mult loc în cont.
   Map<String, dynamic> toJson() => {
         'dosar': dosar.toJson(),
         'adaugatLa': adaugatLa.toIso8601String(),
         'ultimaVerificare': ultimaVerificare?.toIso8601String(),
         'modificari': [for (final m in modificari) m.toJson()],
         'necitite': necitite,
+        if (lipsaLaRand > 0) 'lipsa': lipsaLaRand,
+        if (scosDePePortal != null) 'scos': scosDePePortal!.toIso8601String(),
+        if (sedinteSterse.isNotEmpty) 'sterse': [for (final x in sedinteSterse) x.toJson()],
       };
 }
