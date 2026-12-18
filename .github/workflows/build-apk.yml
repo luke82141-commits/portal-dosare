@@ -30,6 +30,27 @@ jobs:
 
       - run: flutter --version
       - run: flutter pub get
+
+      # Cheia fixă de semnare, din secretele repo-ului (Settings → Secrets and
+      # variables → Actions). Fără ele se folosește cheia de test.
+      - name: Cheia de semnare
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PAROLA: ${{ secrets.ANDROID_KEYSTORE_PAROLA }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Fără cheie fixă: APK semnat cu cheia de test."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/portal-dosare.jks
+          {
+            echo "storeFile=portal-dosare.jks"
+            echo "storePassword=$KEYSTORE_PAROLA"
+            echo "keyAlias=portal-dosare"
+            echo "keyPassword=$KEYSTORE_PAROLA"
+          } > android/key.properties
+          keytool -list -keystore android/app/portal-dosare.jks -storepass "$KEYSTORE_PAROLA" -alias portal-dosare | tail -1
+
       - run: flutter build apk --release --split-per-abi
 
       - name: Publică APK-ul (pre-release)
