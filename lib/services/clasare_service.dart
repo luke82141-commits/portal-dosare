@@ -235,14 +235,13 @@ class ClasareService extends ChangeNotifier {
 }
 
 /// După ce se pot ordona dosarele la Clasare.
-enum OrdineClasare { dataDosar, dataHotarare, definitiva, dataClasare, instanta, numar }
+enum OrdineClasare { dataDosar, dataHotarare, definitiva, dataClasare, numar }
 
 const numeOrdineClasare = {
   OrdineClasare.dataDosar: 'Data dosarului',
   OrdineClasare.dataHotarare: 'Data hotărârii',
   OrdineClasare.definitiva: 'Data definitivă (estimată)',
   OrdineClasare.dataClasare: 'Data clasării',
-  OrdineClasare.instanta: 'Instanța',
   OrdineClasare.numar: 'Numărul dosarului',
 };
 
@@ -252,27 +251,17 @@ List<OrdineClasare> ordiniClasare({required bool clasate}) => clasate
         OrdineClasare.dataClasare,
         OrdineClasare.dataDosar,
         OrdineClasare.dataHotarare,
-        OrdineClasare.instanta,
         OrdineClasare.numar,
       ]
     : const [
         OrdineClasare.dataDosar,
         OrdineClasare.dataHotarare,
         OrdineClasare.definitiva,
-        OrdineClasare.instanta,
         OrdineClasare.numar,
       ];
 
-/// Criteriile cu text (instanța, numărul) se ordonează A→Z, nu vechi/nou.
-bool ordineDupaText(OrdineClasare o) =>
-    o == OrdineClasare.instanta || o == OrdineClasare.numar;
-
-String _faraDiacritice(String s) => s
-    .toLowerCase()
-    .replaceAll(RegExp('[ăâ]'), 'a')
-    .replaceAll('î', 'i')
-    .replaceAll(RegExp('[șş]'), 's')
-    .replaceAll(RegExp('[țţ]'), 't');
+/// Numărul se ordonează A→Z, nu vechi/nou.
+bool ordineDupaText(OrdineClasare o) => o == OrdineClasare.numar;
 
 /// „1234/299/2026” → anul întâi, apoi numărul, ca să se ordoneze firesc.
 String _cheieNumar(String numar) {
@@ -297,7 +286,6 @@ Comparable<dynamic>? cheieOrdineClasare(
     OrdineClasare.dataHotarare => h,
     OrdineClasare.definitiva => definitivaLa ?? h,
     OrdineClasare.dataClasare => clasatLa,
-    OrdineClasare.instanta => _faraDiacritice(etape.last.dosar.instanta),
     OrdineClasare.numar => _cheieNumar(etape.first.dosar.numar),
   };
 }
