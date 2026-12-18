@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Cheia fixă de semnare (android/key.properties + fișierul .jks), pusă de
+// GitHub Actions din secretele repo-ului. Fără ea, APK-ul se semnează cu cheia
+// de test, care diferă de la un build la altul.
+val cheie = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val areCheie = cheie.getProperty("storeFile") != null
 
 android {
     namespace = "ro.legaltech.legal_management_app"
@@ -32,11 +43,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (areCheie) {
+            create("release") {
+                storeFile = file(cheie.getProperty("storeFile"))
+                storePassword = cheie.getProperty("storePassword")
+                keyAlias = cheie.getProperty("keyAlias")
+                keyPassword = cheie.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (areCheie) "release" else "debug")
             // Reguli R8 suplimentare (ML Kit: scripturi OCR neincluse).
             proguardFiles("proguard-rules.pro")
         }
