@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/home_screen.dart';
+import 'services/clasare_service.dart';
 import 'services/monitorizare_service.dart';
 import 'theme/app_theme.dart';
 import 'theme/tema_service.dart';
@@ -22,6 +23,7 @@ void main() async {
 
   try {
     await TemaService.instance.incarca();
+    await ClasareService.instance.incarca();
   } catch (e) {
     debugPrint('Tema nu a putut fi citită: $e');
   }

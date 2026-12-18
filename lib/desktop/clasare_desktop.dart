@@ -1,0 +1,503 @@
+import 'package:flutter/material.dart';
+
+import '../models/dosar_model.dart';
+import '../services/biblioteca_service.dart';
+import '../services/clasare_service.dart';
+import '../services/client_service.dart';
+import '../services/statistica_personalizata.dart' show etapePeNumar;
+import 'dosar_desktop.dart' show numeEtapa, numeFrumos;
+import 'filtre_urmarite.dart';
+import 'shell_desktop.dart';
+import 'stil.dart';
+import 'urmarite_desktop.dart' show BaraPagini;
+
+enum _Fila { propuse, asteapta, clasate }
+
+/// Clasarea dosarelor (macheta 23): aplicația propune, omul clasează.
+class ClasareDesktop extends StatefulWidget {
+  final DateTime? acum;
+  const ClasareDesktop({super.key, this.acum});
+
+  @override
+  State<ClasareDesktop> createState() => _ClasareDesktopState();
+}
+
+class _ClasareDesktopState extends State<ClasareDesktop> {
+  _Fila _fila = _Fila.propuse;
+  final _bifate = <String>{};
+  final _filtre = FiltreUrmarite();
+  List<Criteriu> _criterii = const [];
+  String _text = '';
+  final _textCtrl = TextEditingController();
+  final _scroll = ScrollController();
+  int _pagina = 0;
+  int _peP = 25;
+  String _semn = '';
+
+  /// Calculele grele (propunerile, criteriile) se refac doar când se schimbă
+  /// dosarele sau clasarea, nu la fiecare bifă.
+  List<PropunereClasare>? _propuneri;
+  Map<String, List<DosarSalvat>> _peNumar = const {};
+  List<DosarSalvat> _toate = const [];
+
+  void _invalideaza() => _propuneri = null;
+
+  @override
+  void initState() {
+    super.initState();
+    BibliotecaService.instance.addListener(_invalideaza);
+    ClasareService.instance.addListener(_invalideaza);
+    ClientService.instance.addListener(_invalideaza);
+    ClasareService.instance.incarca();
+    ClientService.instance.incarca();
+  }
+
+  @override
+  void dispose() {
+    BibliotecaService.instance.removeListener(_invalideaza);
+    ClasareService.instance.removeListener(_invalideaza);
+    ClientService.instance.removeListener(_invalideaza);
+    _textCtrl.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  static String _simplu(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp('[ăâ]'), 'a')
+      .replaceAll('î', 'i')
+      .replaceAll(RegExp('[șş]'), 's')
+      .replaceAll(RegExp('[țţ]'), 't');
+
+  /// Un dosar trece dacă măcar o etapă trece de filtre și de textul căutat.
+  bool _trece(List<DosarSalvat> etape) {
+    if (!etape.any((s) => _filtre.potriveste(s, _criterii))) return false;
+    final t = _simplu(_text.trim());
+    if (t.isEmpty) return true;
+    return etape.any((s) {
+      final d = s.dosar;
+      return _simplu(
+        '${d.numar} ${d.obiect} ${d.instanta} ${d.parti.map((p) => p.nume).join(' ')}',
+      ).contains(t);
+    });
+  }
+
+  Future<void> _claseaza(Iterable<String> numere) async {
+    final l = numere.toList();
+    if (l.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await ClasareService.instance.claseaza(l);
+    setState(() => _bifate.removeAll(l));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l.length == 1 ? 'Am clasat ${l.first}.' : 'Am clasat ${l.length} dosare.'),
+        action: SnackBarAction(
+          label: 'Anulează',
+          onPressed: () => ClasareService.instance.readu(l),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _readu(String numar) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await ClasareService.instance.readu([numar]);
+    messenger.showSnackBar(SnackBar(content: Text('$numar e din nou la Urmărite.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final nav = NavigareDesktop.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        BibliotecaService.instance,
+        ClasareService.instance,
+        ClientService.instance,
+      ]),
+      builder: (context, _) {
+        final acum = widget.acum ?? DateTime.now();
+        final clasare = ClasareService.instance;
+        if (_propuneri == null) {
+          _toate = BibliotecaService.instance.dosare;
+          _criterii = criterii(
+            [for (final s in _toate) ?anulDosarului(s.dosar)],
+            ClientService.instance,
+            acum: acum,
+          );
+          _peNumar = etapePeNumar(_toate);
+          _propuneri = propuneriClasare(_toate, clasare.numere, acum);
+        }
+        final toate = _toate;
+        _filtre.curata(_criterii, toate);
+        final peNumar = _peNumar;
+        final propuneri = _propuneri!;
+        final propuse = [
+          for (final p in propuneri)
+            if (p.tip == TipPropunere.deClasat && _trece(p.etape)) p,
+        ];
+        final asteapta = [
+          for (final p in propuneri)
+            if (p.tip == TipPropunere.asteapta && _trece(p.etape)) p,
+        ]..sort((a, b) => a.definitivaLa!.compareTo(b.definitivaLa!));
+        final clasate = [
+          for (final e in clasare.clasate.entries)
+            if (peNumar[e.key] case final g? when _trece(g)) (e.key, e.value, g),
+        ]..sort((a, b) => b.$2.compareTo(a.$2));
+        final numar = {
+          _Fila.propuse: propuse.length,
+          _Fila.asteapta: asteapta.length,
+          _Fila.clasate: clasate.length,
+        };
+        final total = numar[_fila]!;
+
+        final semn = '$_fila|$_text|${_filtre.alese}|${_filtre.perioada}|${toate.length}';
+        if (semn != _semn) {
+          _semn = semn;
+          _pagina = 0;
+        }
+        final pagini = (total / _peP).ceil().clamp(1, 1 << 20);
+        if (_pagina >= pagini) _pagina = pagini - 1;
+        final deLa = _pagina * _peP;
+        final panaLa = (deLa + _peP).clamp(0, total);
+        _bifate.retainAll({for (final p in propuse) p.numar});
+
+        return SingleChildScrollView(
+          controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AntetPagina(
+                'Clasare',
+                actiuni: [
+                  if (_fila == _Fila.propuse)
+                    Buton(
+                      _bifate.isEmpty ? 'Clasează' : 'Clasează (${_bifate.length})',
+                      icon: Icons.inventory_2_outlined,
+                      principal: true,
+                      onPressed: _bifate.isEmpty ? null : () => _claseaza({..._bifate}),
+                    ),
+                ],
+              ),
+              _File(
+                aleasa: _fila,
+                numar: numar,
+                onAlege: (f) => setState(() => _fila = f),
+              ),
+              const SizedBox(height: 14),
+              _baraFiltre(toate),
+              const SizedBox(height: 14),
+              if (total > 25) ...[
+                BaraPagini(
+                  pagina: _pagina,
+                  pagini: pagini,
+                  peP: _peP,
+                  total: total,
+                  laPagina: (p) {
+                    setState(() => _pagina = p);
+                    _scroll.jumpTo(0);
+                  },
+                  laPeP: (n) => setState(() {
+                    _peP = n;
+                    _pagina = 0;
+                  }),
+                ),
+                const SizedBox(height: 14),
+              ],
+              Panou(
+                child: switch (_fila) {
+                  _Fila.propuse => _tabelPropuse(propuse.sublist(deLa, panaLa), propuse, nav),
+                  _Fila.asteapta => _tabelAsteapta(asteapta.sublist(deLa, panaLa), nav),
+                  _Fila.clasate => _tabelClasate(clasate.sublist(deLa, panaLa), nav),
+                },
+              ),
+              if (_fila != _Fila.clasate) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Estimare: hotărârea se redactează în ~$zileRedactare de zile și se comunică în '
+                  '~$zileComunicare, apoi curge termenul scris în soluție (dacă nu e scris, '
+                  '$zileCaleAtacImplicit de zile). Verifică înainte de clasare.',
+                  style: stilMic,
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _baraFiltre(List<DosarSalvat> toate) => Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      Expanded(
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final c in _criterii)
+              ButonCriteriu(
+                criteriu: c,
+                filtre: _filtre,
+                dosare: toate,
+                cuPerioada: c.titlu == 'Data dosarului',
+                laSchimbare: () => setState(() {}),
+              ),
+            if (!_filtre.gol)
+              TextButton(
+                onPressed: () => setState(_filtre.sterge),
+                child: const Text('Șterge filtrele'),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(width: 12),
+      SizedBox(
+        width: 220,
+        child: TextField(
+          controller: _textCtrl,
+          onChanged: (v) => setState(() => _text = v),
+          style: const TextStyle(fontSize: 14),
+          decoration: InputDecoration(
+            hintText: 'Număr, parte, obiect…',
+            hintStyle: TextStyle(color: D.gri, fontSize: 13.5),
+            prefixIcon: const Icon(Icons.search, size: 18),
+            isDense: true,
+            filled: true,
+            fillColor: D.panou,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(9),
+              borderSide: BorderSide(color: D.linie),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(9),
+              borderSide: BorderSide(color: D.linie),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  /// Două rânduri, fiecare pe o singură linie (rândurile tabelului rămân aliniate).
+  static Widget _doua(String sus, String jos, {TextStyle? stilSus}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        sus,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: stilSus ?? TextStyle(fontSize: 14, color: D.text),
+      ),
+      if (jos.isNotEmpty) ...[
+        const SizedBox(height: 2),
+        Text(jos, style: stilMic, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ],
+    ],
+  );
+
+  static Widget _dosar(List<DosarSalvat> etape) => _doua(
+    etape.first.dosar.numar,
+    [for (final e in etape) numeEtapa(e.dosar)].join(' → '),
+    stilSus: TextStyle(fontWeight: FontWeight.w700, color: D.navy, fontSize: 14),
+  );
+
+  static Widget _parti(Dosar d) {
+    final p = [for (final x in d.parti) if (x.nume.trim().isNotEmpty) numeFrumos(x.nume)];
+    return _doua(
+      p.isEmpty ? '—' : p.first,
+      p.length < 2 ? '' : 'c. ${p[1]}${p.length > 2 ? ' +${p.length - 2}' : ''}',
+    );
+  }
+
+  static Widget _etapa(Dosar d, Sedinta? h) {
+    final z = h?.dataPronuntare ?? h?.data;
+    return _doua(
+      d.instanta,
+      [numeEtapa(d), if (z != null) dataScurta(z)].join(' · '),
+    );
+  }
+
+  static Widget _deCe(PropunereClasare p, TipEticheta tip) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Eticheta(p.titlu, tip: tip),
+      const SizedBox(height: 4),
+      Text(p.detaliu, style: stilMic, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ],
+  );
+
+  Widget _tabelPropuse(
+    List<PropunereClasare> pagina,
+    List<PropunereClasare> toate,
+    NavigareDesktop nav,
+  ) {
+    final toateBifate = toate.isNotEmpty && toate.every((p) => _bifate.contains(p.numar));
+    return Tabel(
+      coloane: const ['', 'Dosar', 'Părți', 'Ultima etapă', 'De ce', ''],
+      flex: const [3, 16, 22, 20, 24, 11],
+      antet: [
+        Checkbox(
+          value: toateBifate,
+          visualDensity: VisualDensity.compact,
+          onChanged: toate.isEmpty
+              ? null
+              : (_) => setState(() {
+                  if (toateBifate) {
+                    _bifate.clear();
+                  } else {
+                    _bifate.addAll(toate.map((p) => p.numar));
+                  }
+                }),
+        ),
+      ],
+      gol: const PanouGol(
+        icon: Icons.inventory_2_outlined,
+        titlu: 'Nicio propunere de clasare',
+        text: 'Aici apar dosarele cu hotărâre definitivă sau cu termenul de atac expirat.',
+      ),
+      onRand: (i) => nav.deschideDosar(pagina[i].ultima.dosar),
+      randuri: [
+        for (final p in pagina)
+          [
+            Checkbox(
+              value: _bifate.contains(p.numar),
+              visualDensity: VisualDensity.compact,
+              onChanged: (_) => setState(
+                () => _bifate.contains(p.numar) ? _bifate.remove(p.numar) : _bifate.add(p.numar),
+              ),
+            ),
+            _dosar(p.etape),
+            _parti(p.ultima.dosar),
+            _etapa(p.ultima.dosar, p.hotarare),
+            _deCe(p, TipEticheta.verde),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton(
+                onPressed: () => _claseaza([p.numar]),
+                child: const Text('Clasează'),
+              ),
+            ),
+          ],
+      ],
+    );
+  }
+
+  Widget _tabelAsteapta(List<PropunereClasare> pagina, NavigareDesktop nav) => Tabel(
+    coloane: const ['Dosar', 'Părți', 'Ultima etapă', 'Rămâne definitivă'],
+    flex: const [18, 26, 24, 30],
+    gol: const PanouGol(
+      icon: Icons.hourglass_empty,
+      titlu: 'Niciun dosar în termen de atac',
+      text: 'Aici apar dosarele cu hotărâre care încă poate fi atacată.',
+    ),
+    onRand: (i) => nav.deschideDosar(pagina[i].ultima.dosar),
+    randuri: [
+      for (final p in pagina)
+        [
+          _dosar(p.etape),
+          _parti(p.ultima.dosar),
+          _etapa(p.ultima.dosar, p.hotarare),
+          _deCe(p, TipEticheta.galben),
+        ],
+    ],
+  );
+
+  Widget _tabelClasate(
+    List<(String, DateTime, List<DosarSalvat>)> pagina,
+    NavigareDesktop nav,
+  ) => Tabel(
+    coloane: const ['Dosar', 'Părți', 'Ultima etapă', 'Clasat', ''],
+    flex: const [18, 26, 24, 14, 16],
+    gol: const PanouGol(
+      icon: Icons.inventory_2_outlined,
+      titlu: 'Niciun dosar clasat',
+      text: 'Dosarele clasate nu mai apar la Urmărite și nu se mai verifică pe portal.',
+    ),
+    onRand: (i) => nav.deschideDosar(pagina[i].$3.last.dosar),
+    randuri: [
+      for (final (numar, la, etape) in pagina)
+        [
+          _dosar(etape),
+          _parti(etape.last.dosar),
+          _etapa(etape.last.dosar, null),
+          Eticheta(dataScurta(la), tip: TipEticheta.gri),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton(
+              onPressed: () => _readu(numar),
+              child: const Text('Readu la urmărite'),
+            ),
+          ),
+        ],
+    ],
+  );
+}
+
+class _File extends StatelessWidget {
+  final _Fila aleasa;
+  final Map<_Fila, int> numar;
+  final ValueChanged<_Fila> onAlege;
+  const _File({required this.aleasa, required this.numar, required this.onAlege});
+
+  static const _nume = {
+    _Fila.propuse: 'Propuse pentru clasare',
+    _Fila.asteapta: 'Așteaptă să rămână definitive',
+    _Fila.clasate: 'Clasate',
+  };
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: D.linie))),
+    child: Row(
+      children: [
+        for (final f in _Fila.values)
+          Padding(
+            padding: const EdgeInsets.only(right: 26),
+            child: InkWell(
+              onTap: () => onAlege(f),
+              child: Container(
+                padding: const EdgeInsets.only(bottom: 10, top: 4),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: f == aleasa ? D.navy : Colors.transparent,
+                      width: 2.5,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      _nume[f]!,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: f == aleasa ? D.navy : D.textSecundar,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: f == aleasa ? D.navy : D.hover,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${numar[f]}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: f == aleasa ? Colors.white : D.textMediu,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}

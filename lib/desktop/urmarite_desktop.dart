@@ -329,7 +329,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
       ]),
       builder: (context, _) {
         final acum = widget.acum ?? DateTime.now();
-        final toate = BibliotecaService.instance.dosare;
+        final toate = BibliotecaService.instance.urmarite;
         _urm = {for (final s in toate) s: urmatorulTermen(s.dosar, acum)};
         _criterii = criterii(
           [for (final s in toate) ?anulDosarului(s.dosar)],

@@ -47,7 +47,7 @@ class _AcasaDesktopState extends State<AcasaDesktop> {
       ]),
       builder: (context, _) {
         final acum = widget.acum ?? DateTime.now();
-        final dosare = BibliotecaService.instance.dosare;
+        final dosare = BibliotecaService.instance.urmarite;
         final termene = termeneViitoare(dosare, acum);
         final saptamana = termene
             .where((t) => t.data.difference(DateTime(acum.year, acum.month, acum.day)).inDays < 7)

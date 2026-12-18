@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../cont/cont_mobil.dart';
 import '../screens/backup_screen.dart';
 import '../screens/calculator_termene_screen.dart';
+import '../screens/clasare_screen.dart';
 import '../screens/excel_screen.dart';
 import '../screens/instante_screen.dart';
 import '../screens/lexsnap_screen.dart';
@@ -175,6 +176,12 @@ class _MeniuUtilitati extends StatelessWidget {
               titlu: 'Calculator termene',
               text: 'Ultima zi pentru apel, recurs, întâmpinare și alte acte',
               onTap: () => _deschide(context, const CalculatorTermeneScreen()),
+            ),
+            _Unealta(
+              icon: Icons.inventory_2_outlined,
+              titlu: 'Clasare',
+              text: 'Dosarele cu hotărâre definitivă, propuse pentru clasare',
+              onTap: () => _deschide(context, const ClasareScreen()),
             ),
             // Doar pe telefon.
             if (!kIsWeb)
