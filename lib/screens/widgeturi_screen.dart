@@ -74,7 +74,6 @@ class _WidgeturiScreenState extends State<WidgeturiScreen> {
       body: ListenableBuilder(
         listenable: ProService.instance,
         builder: (context, _) {
-          final pro = ProService.instance.activ;
           return ListView(
             padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
@@ -103,16 +102,6 @@ class _WidgeturiScreenState extends State<WidgeturiScreen> {
                       ? TextButton(onPressed: () => _adauga(nume), child: const Text('Adaugă'))
                       : null,
                 ),
-              const Divider(height: 32),
-              ListTile(
-                leading: Icon(Icons.workspace_premium_outlined, color: AppColors.accent),
-                title: const Text(ProService.etichetaLansare),
-                subtitle: Text(
-                  pro
-                      ? 'Widgeturile arată datele dosarelor. Mai târziu vor face parte din abonamentul Pro.'
-                      : 'Widgeturile fac parte din Portal Dosare Pro. Fără abonament arată „Disponibil în Portal Dosare Pro”.',
-                ),
-              ),
             ],
           );
         },

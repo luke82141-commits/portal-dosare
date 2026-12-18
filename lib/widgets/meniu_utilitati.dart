@@ -150,30 +150,6 @@ class _MeniuUtilitati extends StatelessWidget {
               text: 'Spune-ne ce îți lipsește sau ce nu merge',
               onTap: () => _deschide(context, const SugestieScreen()),
             ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Text.rich(
-                TextSpan(
-                  text: 'PRO',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.6,
-                    color: AppColors.accent,
-                  ),
-                  children: [
-                    TextSpan(
-                      text: '  ·  gratuit în perioada de lansare',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0,
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
             // Doar pe telefon.
             if (!kIsWeb)
               _Unealta(

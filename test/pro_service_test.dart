@@ -19,6 +19,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Switch), findsNothing);
     expect(find.text('Pro activ (test)'), findsNothing);
-    expect(find.text(ProService.etichetaLansare), findsOneWidget);
+    expect(find.text(ProService.etichetaLansare), findsNothing);
   });
 }

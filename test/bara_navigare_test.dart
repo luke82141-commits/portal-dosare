@@ -71,7 +71,7 @@ void main() {
     },
   );
 
-  testWidgets('Utilități arată uneltele gratuite și pe cele Pro', (
+  testWidgets('Utilități arată toate uneltele, fără eticheta Pro', (
     tester,
   ) async {
     await tester.pumpWidget(const LegalManagementApp());
@@ -81,8 +81,8 @@ void main() {
 
     expect(find.text('Părți urmărite'), findsOneWidget);
     expect(
-      find.text('PRO  ·  gratuit în perioada de lansare', findRichText: true),
-      findsOneWidget,
+      find.textContaining('PRO', findRichText: true),
+      findsNothing,
     );
     expect(find.text('Rapoarte'), findsOneWidget);
     expect(find.text('Statistici'), findsOneWidget);
