@@ -12,3 +12,6 @@ String scurteaza(String s, [int max = 140]) {
   final t = s.replaceAll(RegExp(r'\s+'), ' ').trim();
   return t.length <= max ? t : '${t.substring(0, max - 1).trimRight()}…';
 }
+
+/// „22.12”: ziua și luna, fără an.
+String dataZiLuna(DateTime d) => '${_doua(d.day)}.${_doua(d.month)}';

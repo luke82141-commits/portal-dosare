@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../utils/formatare.dart';
 import '../utils/termene.dart';
 import '../widgets/dosar_card.dart';
+import '../widgets/parcurs_dosar.dart';
 import '../widgets/elemente.dart';
 import 'dosare_filtrate_screen.dart';
 import 'dosare_selectie_screen.dart';
@@ -76,7 +77,8 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
   }
 
   bool _aratPlafon(int dosare) =>
-      dosare > plafonDosare && (_plafonAscunsLa == null || dosare > _plafonAscunsLa!);
+      dosare > plafonDosare &&
+      (_plafonAscunsLa == null || dosare > _plafonAscunsLa!);
 
   /// Trasul în jos pornește verificarea, dar nu ține rotița de sus până la
   /// capăt: cu multe dosare durează minute întregi. Cât a ajuns se vede sub
@@ -93,13 +95,20 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
       // pornim încă una, doar spunem cât a ajuns.
       final p = monitorizare.progres.value!;
       messenger.showSnackBar(
-        SnackBar(content: Text('Verificarea e deja în curs: ${p.gata} din ${p.total} dosare.')),
+        SnackBar(
+          content: Text(
+            'Verificarea e deja în curs: ${p.gata} din ${p.total} dosare.',
+          ),
+        ),
       );
       return;
     }
     try {
       final rezultate = await monitorizare.verificaToate();
-      final noi = monitorizare.dosareNoiParti.fold(0, (s, r) => s + r.dosareNoi.length);
+      final noi = monitorizare.dosareNoiParti.fold(
+        0,
+        (s, r) => s + r.dosareNoi.length,
+      );
       final mesaje = [
         if (rezultate.length == 1) 'Un dosar are modificări.',
         if (rezultate.length > 1) '${rezultate.length} dosare au modificări.',
@@ -107,10 +116,16 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
         if (noi > 1) '$noi dosare noi pe numele părților urmărite.',
       ];
       messenger.showSnackBar(
-        SnackBar(content: Text(mesaje.isEmpty ? 'Nicio modificare pe portal.' : mesaje.join(' '))),
+        SnackBar(
+          content: Text(
+            mesaje.isEmpty ? 'Nicio modificare pe portal.' : mesaje.join(' '),
+          ),
+        ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Verificarea a eșuat: $e')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('Verificarea a eșuat: $e')),
+      );
     }
   }
 
@@ -125,12 +140,23 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
         builder: (context, _) {
           final biblioteca = BibliotecaService.instance;
           final dosare = ordineUrmarite(biblioteca.dosare, sortare: _sortare);
-          final afisate = _filtru.isEmpty
+          final potrivite = _filtru.isEmpty
               ? dosare
               : [
                   for (final d in dosare)
                     if (potrivesteNumar(d.dosar.numar, _filtru)) d,
                 ];
+          // Fondul și căile de atac (același număr) sunt un singur card, cu etape.
+          final peNumar = <String, List<DosarSalvat>>{};
+          for (final d in dosare) {
+            (peNumar[d.dosar.numar] ??= []).add(d);
+          }
+          final vazute = <String>{};
+          final afisate = <List<DosarSalvat>>[
+            for (final d in potrivite)
+              if (vazute.add(d.dosar.numar))
+                _ordoneazaEtape(peNumar[d.dosar.numar]!),
+          ];
           final verificari = [
             for (final d in dosare)
               if (d.ultimaVerificare != null) d.ultimaVerificare!,
@@ -157,7 +183,10 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                             child: Text(
                               'Monitorizate',
                               maxLines: 1,
-                              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
@@ -168,16 +197,21 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                                 : 'Sincronizare Google / iCloud Calendar',
                             icon: Icons.event_repeat,
                             onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const SincronizareCalendarScreen()),
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const SincronizareCalendarScreen(),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           _butonRotund(
                             tooltip: 'Filtrează dosarele',
                             icon: Icons.tune,
-                            onPressed: () => Navigator.of(
-                              context,
-                            ).push(MaterialPageRoute(builder: (_) => const DosareFiltrateScreen())),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const DosareFiltrateScreen(),
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 8),
                         ],
@@ -221,7 +255,9 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                             children: [
                               _Sumar(
                                 '${dosare.length}',
-                                dosare.length == 1 ? 'dosar urmărit' : 'dosare urmărite',
+                                dosare.length == 1
+                                    ? 'dosar urmărit'
+                                    : 'dosare urmărite',
                               ),
                               const SizedBox(width: 10),
                               _Sumar(
@@ -231,7 +267,8 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                                     : 'actualizări noi',
                                 fundal: AppColors.successContainer,
                                 culoare: AppColors.success,
-                                onTap: () => _deschide(SelectieDosare.actualizari),
+                                onTap: () =>
+                                    _deschide(SelectieDosare.actualizari),
                               ),
                               const SizedBox(width: 10),
                               _Sumar(
@@ -292,11 +329,18 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                                     ),
                                 ],
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 12,
+                                  ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.sort, size: 18, color: AppColors.primary),
+                                      Icon(
+                                        Icons.sort,
+                                        size: 18,
+                                        color: AppColors.primary,
+                                      ),
                                       const SizedBox(width: 6),
                                       Text(
                                         _sortare.scurt,
@@ -306,7 +350,10 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                                           color: AppColors.primary,
                                         ),
                                       ),
-                                      Icon(Icons.arrow_drop_down, color: AppColors.primary),
+                                      Icon(
+                                        Icons.arrow_drop_down,
+                                        color: AppColors.primary,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -340,7 +387,9 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                 controller: _derulare,
                 padding: const EdgeInsets.only(bottom: 24),
                 itemCount:
-                    sus.length + afisate.length + (afisate.isEmpty && _filtru.isNotEmpty ? 1 : 0),
+                    sus.length +
+                    afisate.length +
+                    (afisate.isEmpty && _filtru.isNotEmpty ? 1 : 0),
                 itemBuilder: (context, i) {
                   if (i < sus.length) return sus[i];
                   if (afisate.isEmpty) {
@@ -352,14 +401,25 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                       ),
                     );
                   }
-                  final s = afisate[i - sus.length];
+                  final g = afisate[i - sus.length];
+                  // Cardul e etapa cea mai înaltă; noutățile din oricare etapă îl marchează.
+                  final s = g.firstWhere(
+                    (e) => e.necitite > 0,
+                    orElse: () => g.last,
+                  );
                   return Padding(
-                    padding: EdgeInsets.fromLTRB(16, i == sus.length ? 0 : 12, 16, 0),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      i == sus.length ? 0 : 12,
+                      16,
+                      0,
+                    ),
                     child: DosarCardWidget(
-                      key: ValueKey(s.dosar.cheie),
-                      dosar: s.dosar,
+                      key: ValueKey(g.last.dosar.cheie),
+                      dosar: g.last.dosar,
                       salvat: s,
-                      onLongPress: () => _selecteaza(s.dosar.cheie),
+                      etape: [for (final e in g) e.dosar],
+                      onLongPress: () => _selecteaza(g.last.dosar.cheie),
                     ),
                   );
                 },
@@ -371,12 +431,21 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
     );
   }
 
-  void _selecteaza([String? cheie]) => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => SelecteazaMonitorizateScreen(cheieInitiala: cheie)));
+  static List<DosarSalvat> _ordoneazaEtape(List<DosarSalvat> g) {
+    if (g.length == 1) return g;
+    final ordine = ParcursDosar.ordoneaza([for (final s in g) s.dosar]);
+    return [for (final d in ordine) g.firstWhere((s) => identical(s.dosar, d))];
+  }
 
-  void _deschide(SelectieDosare selectie) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => DosareSelectieScreen(selectie: selectie)));
+  void _selecteaza([String? cheie]) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => SelecteazaMonitorizateScreen(cheieInitiala: cheie),
+    ),
+  );
+
+  void _deschide(SelectieDosare selectie) => Navigator.of(context).push(
+    MaterialPageRoute(builder: (_) => DosareSelectieScreen(selectie: selectie)),
+  );
 
   Widget _butonRotund({
     required String tooltip,
@@ -414,9 +483,9 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
           child: _butonRotund(
             tooltip: 'Părți urmărite',
             icon: Icons.person_search,
-            onPressed: () =>
-                Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const PartiUrmariteScreen())),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PartiUrmariteScreen()),
+            ),
           ),
         );
       },
@@ -455,13 +524,8 @@ class _Sumar extends StatelessWidget {
   final Color culoare;
   final VoidCallback? onTap;
 
-  _Sumar(
-    this.valoare,
-    this.eticheta, {
-    this.fundal,
-    Color? culoare,
-    this.onTap,
-  }) : culoare = culoare ?? AppColors.onSurface;
+  _Sumar(this.valoare, this.eticheta, {this.fundal, Color? culoare, this.onTap})
+    : culoare = culoare ?? AppColors.onSurface;
 
   @override
   Widget build(BuildContext context) {
@@ -476,14 +540,20 @@ class _Sumar extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              border: fundal == null ? Border.all(color: AppColors.outline) : null,
+              border: fundal == null
+                  ? Border.all(color: AppColors.outline)
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   valoare,
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: culoare),
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: culoare,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -491,7 +561,9 @@ class _Sumar extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.25,
-                    color: fundal == null ? AppColors.onSurfaceVariant : culoare,
+                    color: fundal == null
+                        ? AppColors.onSurfaceVariant
+                        : culoare,
                   ),
                 ),
               ],
@@ -526,7 +598,8 @@ List<DosarSalvat> ordineUrmarite(
 }) {
   if (sortare == SortareUrmarite.adaugate) return dosare;
   final cuPozitie = [
-    for (final (i, s) in dosare.indexed) (i, s, urmatorulTermen(s.dosar, acum: acum)?.data),
+    for (final (i, s) in dosare.indexed)
+      (i, s, urmatorulTermen(s.dosar, acum: acum)?.data),
   ];
   cuPozitie.sort((a, b) {
     if (sortare == SortareUrmarite.instanta) {
@@ -548,7 +621,8 @@ List<DosarSalvat> ordineUrmarite(
 /// spațiile, majusculele sau separatorul („14993/299/2026”, „14993 299”,
 /// „299/2026”).
 bool potrivesteNumar(String numar, String cautat) {
-  String curat(String t) => t.toLowerCase().replaceAll(RegExp(r'[\s\-_.\\]+'), '/');
+  String curat(String t) =>
+      t.toLowerCase().replaceAll(RegExp(r'[\s\-_.\\]+'), '/');
   final c = curat(cautat.trim());
   if (c.isEmpty) return true;
   return curat(numar).contains(c);

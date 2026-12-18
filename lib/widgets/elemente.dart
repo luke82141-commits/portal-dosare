@@ -31,6 +31,10 @@ class StadiuChip extends StatelessWidget {
     );
   }
 
+  /// Fondul și căile de atac urmărite într-un singur card.
+  factory StadiuChip.etape(int numar) =>
+      StadiuChip._('$numar etape', AppColors.primaryContainer, AppColors.onPrimaryContainer);
+
   /// Pentru dosarele monitorizate cu modificări necitite.
   factory StadiuChip.nou(int numar) => StadiuChip._(
     numar == 1 ? 'Nou' : '$numar noi',
