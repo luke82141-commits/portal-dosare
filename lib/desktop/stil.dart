@@ -514,3 +514,29 @@ String candRelativ(DateTime d, {DateTime? acum}) {
   if (DateUtils.isSameDay(a.subtract(const Duration(days: 1)), d)) return 'ieri';
   return dataScurta(d);
 }
+
+/// Text pe un rând; dacă nu încape, arată textul întreg la hover.
+class TextTaiat extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+  const TextTaiat(this.text, {super.key, this.style});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final stil = DefaultTextStyle.of(context).style.merge(style);
+      final p = TextPainter(
+        text: TextSpan(text: text, style: stil),
+        maxLines: 1,
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: c.maxWidth);
+      final taiat = p.didExceedMaxLines;
+      p.dispose();
+      final t = Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+      return taiat
+          ? Tooltip(message: text, waitDuration: const Duration(milliseconds: 300), child: t)
+          : t;
+    },
+  );
+}
