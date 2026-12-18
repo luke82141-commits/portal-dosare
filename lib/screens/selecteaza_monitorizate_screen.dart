@@ -189,13 +189,10 @@ class _SelecteazaMonitorizateScreenState extends State<SelecteazaMonitorizateScr
                   ],
                 ),
               ),
-              if (toate.length > plafonDosare)
+              if ({for (final s in toate) s.dosar.numar}.length > plafonDosare)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: AvertizarePlafon(
-                    dosare: toate.length,
-                    numere: {for (final s in toate) s.dosar.numar}.length,
-                  ),
+                  child: AvertizarePlafon(dosare: {for (final s in toate) s.dosar.numar}.length),
                 ),
               Expanded(
                 child: afisate.isEmpty
@@ -257,22 +254,15 @@ class _SelecteazaMonitorizateScreenState extends State<SelecteazaMonitorizateScr
 /// Mesajul afișat când sunt urmărite mai multe dosare decât [plafonDosare];
 /// apare și pe ecranul Monitorizate.
 class AvertizarePlafon extends StatelessWidget {
+  /// Dosarele urmărite, după număr (o cerere la portal pentru fiecare).
   final int dosare;
 
-  /// Câte dosare distincte (după număr); fondul și apelul se verifică separat.
-  final int? numere;
   final VoidCallback? onAlege;
 
   /// X-ul din colț: ascunde avertizarea.
   final VoidCallback? onInchide;
 
-  const AvertizarePlafon({
-    super.key,
-    required this.dosare,
-    this.numere,
-    this.onAlege,
-    this.onInchide,
-  });
+  const AvertizarePlafon({super.key, required this.dosare, this.onAlege, this.onInchide});
 
   @override
   Widget build(BuildContext context) {
@@ -291,12 +281,9 @@ class AvertizarePlafon extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    (numere != null && numere != dosare
-                            ? 'Urmărești ${numarCu(numere!, 'dosare')}; cu fondul și căile de atac '
-                                  'sunt $dosare de verificat pe portal. Peste $plafonDosare le verificăm '
-                            : 'Urmărești ${numarCu(dosare, 'dosare')}. Peste $plafonDosare le verificăm ') +
-                    'de două ori mai rar, ca portalul să nu ne blocheze. Scoate-le pe cele '
-                    'care nu te interesează.',
+                    'Urmărești ${numarCu(dosare, 'dosare')}. Peste $plafonDosare le verificăm ' +
+                        'de două ori mai rar, ca portalul să nu ne blocheze. Scoate-le pe cele '
+                            'care nu te interesează.',
                     style: const TextStyle(fontSize: 13),
                   ),
                   if (onAlege != null)

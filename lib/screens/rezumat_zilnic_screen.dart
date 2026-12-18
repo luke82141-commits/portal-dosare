@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../desktop/rezumat_desktop.dart';
+import '../desktop/stil.dart' show D, temaNoapte;
+import '../models/dosar_model.dart';
 import '../services/biblioteca_service.dart';
+import '../services/client_service.dart';
+import '../services/monitor_oficial_service.dart';
 import '../services/pro_service.dart';
 import '../services/rezumat_service.dart';
+import '../services/sursa_legislatie_mo.dart';
 import '../services/termene_procedurale_service.dart';
 import '../theme/app_theme.dart';
-import '../utils/formatare.dart';
-import 'calculator_termene_screen.dart' show dataCuZi;
+import 'calculator_termene_screen.dart' show CalculatorTermeneScreen;
 import 'dosar_detaliu_screen.dart';
+import 'monitor_oficial_screen.dart';
 
 /// „Rezumatul zilnic” (Pro): ce e azi și în următoarea zi lucrătoare, ce s-a
 /// schimbat și ce termene procedurale expiră, plus setările notificării.
@@ -21,13 +27,27 @@ class RezumatZilnicScreen extends StatefulWidget {
   State<RezumatZilnicScreen> createState() => _RezumatZilnicScreenState();
 }
 
+/// Rezumatul zilnic pe telefon (macheta 30, pe o coloană): ziua cu cifrele,
+/// termenele, ce s-a schimbat, Monitorul Oficial și termenele procedurale.
 class _RezumatZilnicScreenState extends State<RezumatZilnicScreen> {
+  final _mo = MonitorOficialService.instance;
+
+  DateTime get _acum => widget.acum ?? DateTime.now();
+
   @override
   void initState() {
     super.initState();
     ProService.instance.incarca();
     RezumatService.instance.incarca();
     TermeneProceduraleService.instance.incarca();
+    ClientService.instance.incarca();
+    _mo.sursa ??= SursaLegislatieMO();
+    _mo.incarca().then((_) async {
+      final a = _acum;
+      try {
+        await _mo.aduce(DateTime(a.year, a.month, a.day - 1), acum: a);
+      } catch (_) {}
+    });
   }
 
   Future<void> _alegeOra() async {
@@ -44,6 +64,9 @@ class _RezumatZilnicScreenState extends State<RezumatZilnicScreen> {
     await s.salveaza();
   }
 
+  void _deschide(Widget ecran) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ecran));
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -54,160 +77,97 @@ class _RezumatZilnicScreenState extends State<RezumatZilnicScreen> {
           RezumatService.instance,
           BibliotecaService.instance,
           TermeneProceduraleService.instance,
+          ClientService.instance,
+          _mo,
         ]),
         builder: (context, _) {
           if (!ProService.instance.activ) return const _Blocat();
           final setari = RezumatService.instance;
-          final acum = widget.acum ?? DateTime.now();
+          final acum = _acum;
           final r = construiesteRezumat(
-            BibliotecaService.instance.dosare,
+            BibliotecaService.instance.urmarite,
             TermeneProceduraleService.instance.termene,
             acum: acum,
           );
-          final ziUrm = numeZiUrmatoare(r);
+          final peDosar = actualizariPeDosar(r.actualizari);
+          final ziMo = ziMonitorRezumat(acum, _mo.acteDin);
+          final acteMo = ziMo == null ? const <ActPublicat>[] : _mo.acteDin(ziMo)!;
+          final gasite = potriveste(acteMo, _mo.domeniiActive);
           String doua(int n) => n.toString().padLeft(2, '0');
+          void dosar(Dosar d) => _deschide(DosarDetaliuScreen(dosar: d));
+          void mo() => _deschide(const MonitorOficialScreen());
+          void calculator() => _deschide(const CalculatorTermeneScreen());
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 28),
             children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Notificare în fiecare dimineață'),
-                subtitle: const Text(
-                  'Doar în zilele lucrătoare și doar dacă ai ceva în ziua aceea',
-                ),
-                value: setari.activ,
-                onChanged: (v) {
+              RezumatBanda(
+                ingust: true,
+                zi: r.zi,
+                salut: 'Bună dimineața.',
+                activ: setari.activ,
+                ora: '${doua(setari.ora)}:${doua(setari.minut)}',
+                onActiv: (v) {
                   setari.activ = v;
                   setari.salveaza();
                 },
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                enabled: setari.activ,
-                title: const Text('Ora'),
-                subtitle: const Text('Vine odată cu prima verificare de după această oră'),
-                trailing: Text(
-                  '${doua(setari.ora)}:${doua(setari.minut)}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
-                onTap: _alegeOra,
-              ),
-              const Divider(height: 24),
-              Text(
-                'Azi, ${dataCuZi(r.zi)}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              if (r.gol)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Text(
-                    'Nimic de raportat: niciun termen azi sau în următoarea zi lucrătoare, nicio '
-                    'actualizare nouă și niciun termen procedural care să expire.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.onSurfaceVariant),
+                onOra: _alegeOra,
+                cifre: [
+                  (
+                    Icons.balance_rounded,
+                    D.navy,
+                    D.soft,
+                    r.azi.length,
+                    r.azi.length == 1 ? 'termen azi' : 'termene azi',
+                    null,
                   ),
-                ),
-              if (r.azi.isNotEmpty) ...[
-                const _Titlu('Termenele de azi'),
-                for (final t in r.azi) _Termen(t),
-              ],
-              if (r.urmatoare.isNotEmpty) ...[
-                _Titlu('$ziUrm, ${formateazaData(r.ziUrmatoare)}'),
-                for (final t in r.urmatoare) _Termen(t),
-              ],
+                  (
+                    Icons.auto_awesome_rounded,
+                    D.verde,
+                    temaNoapte ? const Color(0xFF0F2E22) : const Color(0xFFE9F8F1),
+                    peDosar.length,
+                    peDosar.length == 1 ? 'dosar cu noutăți' : 'dosare cu noutăți',
+                    null,
+                  ),
+                  (
+                    Icons.hourglass_bottom_rounded,
+                    D.rosu,
+                    temaNoapte ? const Color(0xFF3A1717) : const Color(0xFFFDECEB),
+                    r.procedurale.length,
+                    r.procedurale.length == 1 ? 'termen procedural' : 'termene procedurale',
+                    calculator,
+                  ),
+                  (
+                    Icons.menu_book_rounded,
+                    temaNoapte ? const Color(0xFFF2CF7C) : const Color(0xFF9A6D12),
+                    temaNoapte ? const Color(0xFF33280F) : const Color(0xFFFBF2DC),
+                    gasite.length,
+                    gasite.length == 1 ? 'act nou pe domenii' : 'acte noi pe domenii',
+                    mo,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              RezumatTermene(r: r, onDosar: dosar),
+              const SizedBox(height: 14),
+              RezumatSchimbari(grupe: peDosar, acum: acum, onDosar: dosar),
+              const SizedBox(height: 14),
+              RezumatMonitor(
+                zi: ziMo,
+                acum: acum,
+                acte: acteMo,
+                gasite: gasite,
+                areDomenii: _mo.areDomenii,
+                onToate: mo,
+              ),
               if (r.procedurale.isNotEmpty) ...[
-                const _Titlu('Termene procedurale care expiră'),
-                for (final t in r.procedurale)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.timer_outlined, color: AppColors.error),
-                    title: Text(t.act),
-                    subtitle: Text(
-                      [
-                        'Ultima zi: ${dataCuZi(t.ultimaZi)}',
-                        if (t.numarDosar.isNotEmpty) 'dosar ${t.numarDosar}',
-                      ].join(' · '),
-                    ),
-                  ),
-              ],
-              if (r.actualizari.isNotEmpty) ...[
-                const _Titlu('Actualizări din ultimele 24 de ore'),
-                for (final a in r.actualizari)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.fiber_new_outlined, color: AppColors.success),
-                    title: Text('${a.dosar.numar} · ${a.dosar.instanta}'),
-                    subtitle: Text(
-                      [
-                        if (a.dosar.partiPeScurt() case final p when p.isNotEmpty) p,
-                        a.modificare.text,
-                      ].join('\n'),
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onTap: () => Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute(builder: (_) => DosarDetaliuScreen(dosar: a.dosar))),
-                  ),
+                const SizedBox(height: 14),
+                RezumatProcedurale(r.procedurale, onCalculator: calculator),
               ],
             ],
           );
         },
       ),
-    );
-  }
-}
-
-class _Titlu extends StatelessWidget {
-  final String text;
-  const _Titlu(this.text);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 2),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: AppColors.onSurfaceVariant,
-      ),
-    ),
-  );
-}
-
-class _Termen extends StatelessWidget {
-  final TermenZi t;
-  const _Termen(this.t);
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: SizedBox(
-        width: 48,
-        child: Text(
-          t.sedinta.ora.isEmpty ? '—' : t.sedinta.ora,
-          style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary),
-        ),
-      ),
-      title: Text(t.dosar.numar),
-      subtitle: Text(
-        [
-          if (t.dosar.partiPeScurt() case final p when p.isNotEmpty) p,
-          [
-            t.dosar.instanta,
-            if (t.sedinta.complet.isNotEmpty) 'complet ${t.sedinta.complet}',
-            if (t.dosar.obiect.isNotEmpty) t.dosar.obiect,
-          ].join(' · '),
-        ].join('\n'),
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-      ),
-      onTap: () =>
-          Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => DosarDetaliuScreen(dosar: t.dosar))),
     );
   }
 }

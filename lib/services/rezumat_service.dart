@@ -211,3 +211,31 @@ String _nr(int n, String unu, String multe) => n == 1 ? '1 $unu' : '$n $multe';
     ],
   );
 }
+
+/// Actualizările din rezumat, pe dosare (după număr): cea mai nouă întâi,
+/// cu toate schimbările dosarului. Numărul de grupe = dosare cu noutăți.
+List<({Dosar dosar, List<Modificare> modificari})> actualizariPeDosar(
+  List<ActualizareRezumat> actualizari,
+) {
+  final grupe = <String, ({Dosar dosar, List<Modificare> modificari})>{};
+  for (final a in actualizari) {
+    grupe
+        .putIfAbsent(a.dosar.numar, () => (dosar: a.dosar, modificari: <Modificare>[]))
+        .modificari
+        .add(a.modificare);
+  }
+  return grupe.values.toList();
+}
+
+/// Ziua de Monitor Oficial arătată în rezumat: ieri, sau ultima zi dinainte
+/// (cel mult 3 zile în urmă) pentru care știm ce a apărut. Lunea, duminica
+/// e de obicei goală, așa că se ia vinerea/sâmbăta.
+DateTime? ziMonitorRezumat(DateTime acum, List<dynamic>? Function(DateTime) acteDin) {
+  final azi = _zi(acum);
+  for (var i = 1; i <= 3; i++) {
+    final z = DateTime(azi.year, azi.month, azi.day - i);
+    final a = acteDin(z);
+    if (a != null && a.isNotEmpty) return z;
+  }
+  return null;
+}

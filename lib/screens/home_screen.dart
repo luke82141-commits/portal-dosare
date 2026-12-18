@@ -226,7 +226,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final monitorizare = MonitorizareService.instance;
       // Cu foarte multe dosare, o deschidere la 15 minute ar trimite sute de
       // cereri: peste plafon verificăm la deschidere cel mult o dată pe oră.
-      final multe = BibliotecaService.instance.dosare.length > plafonDosare;
+      final multe = BibliotecaService.instance.numereUrmarite.length > plafonDosare;
       if (await monitorizare.eTimpulPentruVerificare(
         interval: multe
             ? const Duration(hours: 1)
