@@ -4,6 +4,7 @@ import '../models/dosar_model.dart';
 import '../services/biblioteca_service.dart';
 import '../services/clasare_service.dart';
 import '../services/client_service.dart';
+import '../services/excel_service.dart' show ultimaHotarare;
 import '../services/statistica_personalizata.dart' show etapePeNumar;
 import 'dosar_desktop.dart' show numeEtapa, numeFrumos;
 import 'filtre_urmarite.dart';
@@ -33,6 +34,13 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
   int _pagina = 0;
   int _peP = 25;
   String _semn = '';
+
+  /// Ordinea pe fiecare filă: criteriul și sensul (true = cele mai vechi / A→Z întâi).
+  final Map<_Fila, (OrdineClasare, bool)> _ordine = {
+    _Fila.propuse: (OrdineClasare.dataDosar, true),
+    _Fila.asteapta: (OrdineClasare.definitiva, true),
+    _Fila.clasate: (OrdineClasare.dataClasare, false),
+  };
 
   /// Calculele grele (propunerile, criteriile) se refac doar când se schimbă
   /// dosarele sau clasarea, nu la fiecare bifă.
@@ -138,11 +146,35 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
         final asteapta = [
           for (final p in propuneri)
             if (p.tip == TipPropunere.asteapta && _trece(p.etape)) p,
-        ]..sort((a, b) => a.definitivaLa!.compareTo(b.definitivaLa!));
+        ];
         final clasate = [
           for (final e in clasare.clasate.entries)
             if (peNumar[e.key] case final g? when _trece(g)) (e.key, e.value, g),
-        ]..sort((a, b) => b.$2.compareTo(a.$2));
+        ];
+        for (final (f, l) in [(_Fila.propuse, propuse), (_Fila.asteapta, asteapta)]) {
+          final (o, cresc) = _ordine[f]!;
+          ordoneazaClasare<PropunereClasare>(
+            l,
+            (p) => cheieOrdineClasare(
+              o,
+              p.etape,
+              hotarare: p.hotarare,
+              definitivaLa: p.definitivaLa,
+            ),
+            cresc,
+          );
+        }
+        final (oc, crescC) = _ordine[_Fila.clasate]!;
+        ordoneazaClasare<(String, DateTime, List<DosarSalvat>)>(
+          clasate,
+          (c) => cheieOrdineClasare(
+            oc,
+            c.$3,
+            hotarare: oc == OrdineClasare.dataHotarare ? ultimaHotarare(c.$3.last.dosar) : null,
+            clasatLa: c.$2,
+          ),
+          crescC,
+        );
         final numar = {
           _Fila.propuse: propuse.length,
           _Fila.asteapta: asteapta.length,
@@ -150,7 +182,7 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
         };
         final total = numar[_fila]!;
 
-        final semn = '$_fila|$_text|${_filtre.alese}|${_filtre.perioada}|${toate.length}';
+        final semn = '$_fila|${_ordine[_fila]}|$_text|${_filtre.alese}|${_filtre.perioada}|${toate.length}';
         if (semn != _semn) {
           _semn = semn;
           _pagina = 0;
@@ -183,6 +215,7 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
                 aleasa: _fila,
                 numar: numar,
                 onAlege: (f) => setState(() => _fila = f),
+                dreapta: _butonOrdine(),
               ),
               const SizedBox(height: 14),
               _baraFiltre(toate),
@@ -278,6 +311,85 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
       ),
     ],
   );
+
+  Widget _butonOrdine() {
+    final (o, cresc) = _ordine[_fila]!;
+    final text = ordineDupaText(o);
+    final chenar = BoxDecoration(
+      color: D.panou,
+      borderRadius: BorderRadius.circular(9),
+      border: Border.all(color: D.linie),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PopupMenuButton<OrdineClasare>(
+          tooltip: 'Ordonează',
+          initialValue: o,
+          position: PopupMenuPosition.under,
+          onSelected: (n) => setState(
+            () => _ordine[_fila] = (n, n == OrdineClasare.dataClasare ? false : true),
+          ),
+          itemBuilder: (_) => [
+            for (final n in ordiniClasare(clasate: _fila == _Fila.clasate))
+              PopupMenuItem(value: n, child: Text(numeOrdineClasare[n]!)),
+          ],
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: chenar,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.sort, size: 17, color: D.textSecundar),
+                const SizedBox(width: 6),
+                Text(
+                  numeOrdineClasare[o]!,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: D.textMediu,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.arrow_drop_down, size: 20, color: D.textSecundar),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Tooltip(
+          message: 'Inversează ordinea',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(9),
+            onTap: () => setState(() => _ordine[_fila] = (o, !cresc)),
+            child: Container(
+              height: 34,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: chenar,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    cresc ? Icons.arrow_upward : Icons.arrow_downward,
+                    size: 16,
+                    color: D.textSecundar,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    text
+                        ? (cresc ? 'A → Z' : 'Z → A')
+                        : (cresc ? 'Cele mai vechi' : 'Cele mai noi'),
+                    style: TextStyle(fontSize: 13.5, color: D.textMediu),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   /// Două rânduri, fiecare pe o singură linie (rândurile tabelului rămân aliniate).
   static Widget _doua(String sus, String jos, {TextStyle? stilSus}) => Column(
@@ -438,7 +550,13 @@ class _File extends StatelessWidget {
   final _Fila aleasa;
   final Map<_Fila, int> numar;
   final ValueChanged<_Fila> onAlege;
-  const _File({required this.aleasa, required this.numar, required this.onAlege});
+  final Widget? dreapta;
+  const _File({
+    required this.aleasa,
+    required this.numar,
+    required this.onAlege,
+    this.dreapta,
+  });
 
   static const _nume = {
     _Fila.propuse: 'Propuse pentru clasare',
@@ -450,6 +568,7 @@ class _File extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(border: Border(bottom: BorderSide(color: D.linie))),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         for (final f in _Fila.values)
           Padding(
@@ -497,6 +616,9 @@ class _File extends StatelessWidget {
               ),
             ),
           ),
+        const Spacer(),
+        if (dreapta != null)
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: dreapta),
       ],
     ),
   );
