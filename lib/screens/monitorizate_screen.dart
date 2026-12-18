@@ -161,7 +161,11 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
             for (final d in dosare)
               if (d.ultimaVerificare != null) d.ultimaVerificare!,
           ]..sort();
-          final peSaptamana = dosareCuTermenInSaptamana(dosare).length;
+          // Numărate după numărul dosarului: fondul și apelul sunt un singur dosar.
+          final peSaptamana = {
+            for (final s in dosareCuTermenInSaptamana(dosare)) s.dosar.numar,
+          }.length;
+          final numere = {for (final d in dosare) d.dosar.numar}.length;
           final progres = MonitorizareService.instance.progres.value;
 
           final sus = <Widget>[
@@ -254,8 +258,8 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               _Sumar(
-                                '${dosare.length}',
-                                dosare.length == 1
+                                '$numere',
+                                numere == 1
                                     ? 'dosar urmărit'
                                     : 'dosare urmărite',
                               ),
@@ -285,6 +289,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                           const SizedBox(height: 12),
                           AvertizarePlafon(
                             dosare: dosare.length,
+                            numere: numere,
                             onAlege: () => _selecteaza(),
                             onInchide: () => _ascundePlafon(dosare.length),
                           ),

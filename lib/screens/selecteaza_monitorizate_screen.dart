@@ -255,12 +255,21 @@ class _SelecteazaMonitorizateScreenState extends State<SelecteazaMonitorizateScr
 /// apare și pe ecranul Monitorizate.
 class AvertizarePlafon extends StatelessWidget {
   final int dosare;
+
+  /// Câte dosare distincte (după număr); fondul și apelul se verifică separat.
+  final int? numere;
   final VoidCallback? onAlege;
 
   /// X-ul din colț: ascunde avertizarea.
   final VoidCallback? onInchide;
 
-  const AvertizarePlafon({super.key, required this.dosare, this.onAlege, this.onInchide});
+  const AvertizarePlafon({
+    super.key,
+    required this.dosare,
+    this.numere,
+    this.onAlege,
+    this.onInchide,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +288,10 @@ class AvertizarePlafon extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Urmărești ${numarCu(dosare, 'dosare')}. Peste $plafonDosare le verificăm '
+                    (numere != null && numere != dosare
+                            ? 'Urmărești ${numarCu(numere!, 'dosare')}; cu fondul și căile de atac '
+                                  'sunt $dosare de verificat pe portal. Peste $plafonDosare le verificăm '
+                            : 'Urmărești ${numarCu(dosare, 'dosare')}. Peste $plafonDosare le verificăm ') +
                     'de două ori mai rar, ca portalul să nu ne blocheze. Scoate-le pe cele '
                     'care nu te interesează.',
                     style: const TextStyle(fontSize: 13),
