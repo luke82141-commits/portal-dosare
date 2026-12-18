@@ -23,6 +23,7 @@ atentie() { printf '\033[1;33m! %s\033[0m\n' "$*"; }
 eroare() { printf '\n\033[1;31m✗ %s\033[0m\n' "$*"; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || eroare "Rulează cu sudo (vezi comanda din instrucțiuni)."
+trap 'eroare "S-a oprit la linia $LINENO. Trimite o captură; nu am schimbat nimic după pasul de mai sus."' ERR
 
 U="${SUDO_USER:-ubuntu}"
 [ "$U" = root ] && U=ubuntu
@@ -37,7 +38,11 @@ ok "instalate"
 
 pas "SSH doar cu cheie"
 CHEI="$ACASA/.ssh/authorized_keys"
-PORT_SSH="$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}')"
+# Pe Ubuntu nou SSH pornește doar la conectare (ssh.socket), iar directorul
+# de care are nevoie `sshd -t` / `sshd -T` poate lipsi până atunci.
+mkdir -p /run/sshd
+chmod 755 /run/sshd
+PORT_SSH="$( (sshd -T 2>/dev/null || true) | awk '/^port /{print $2; exit}')"
 PORT_SSH="${PORT_SSH:-22}"
 if [ -s "$CHEI" ] && grep -qE '^(ssh-ed25519|ssh-rsa|ecdsa-sha2-|sk-)' "$CHEI"; then
   chown -R "$U:$U" "$ACASA/.ssh"
@@ -55,7 +60,7 @@ PubkeyAuthentication yes
 MaxAuthTries 4
 EOF
   if sshd -t; then
-    systemctl reload ssh 2>/dev/null || systemctl restart ssh
+    systemctl reload ssh 2>/dev/null || systemctl restart ssh 2>/dev/null || true
     ok "parola la SSH e oprită; intri doar cu cheia de pe PC (utilizatorul $U)"
     atentie "NU închide fereastra asta până nu verifici într-una nouă: ssh $U@<server>"
   else
