@@ -424,10 +424,9 @@ class _ListaBifeState extends State<_ListaBife> {
                                 ),
                               ),
                               Expanded(
-                                child: Text(
+                                child: TextTaiat(
                                   c.eticheta(k),
                                   style: TextStyle(fontSize: 14, color: D.text),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const SizedBox(width: 8),

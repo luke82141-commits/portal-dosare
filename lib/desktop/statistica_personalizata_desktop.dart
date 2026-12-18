@@ -721,10 +721,8 @@ class _AlegePartiState extends State<_AlegeParti> {
                                   Checkbox(value: bifat, onChanged: (_) => _comuta(nume)),
                                   const SizedBox(width: 4),
                                   Expanded(
-                                    child: Text(
+                                    child: TextTaiat(
                                       numeFrumos(nume),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 14,
                                         color: D.text,
