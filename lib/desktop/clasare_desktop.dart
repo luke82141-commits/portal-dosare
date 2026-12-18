@@ -500,7 +500,7 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
       gol: const PanouGol(
         icon: Icons.inventory_2_outlined,
         titlu: 'Nicio propunere de clasare',
-        text: 'Aici apar dosarele cu hotărâre definitivă sau cu termenul de atac expirat.',
+        text: 'Aici apar dosarele cu hotărâre definitivă sau la care a expirat termenul pentru calea de atac.',
       ),
       onRand: (i) => nav.deschideDosar(pagina[i].ultima.dosar),
       randuri: [
@@ -539,7 +539,7 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
     antet: [_bifaToate(toate)],
     gol: const PanouGol(
       icon: Icons.hourglass_empty,
-      titlu: 'Niciun dosar în termen de atac',
+      titlu: 'Niciun dosar în termenul căii de atac',
       text: 'Aici apar dosarele cu hotărâre care încă poate fi atacată.',
     ),
     onRand: (i) => nav.deschideDosar(pagina[i].ultima.dosar),

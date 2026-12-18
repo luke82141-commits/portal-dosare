@@ -55,7 +55,7 @@ void main() {
       ]),
     ], acum);
     expect(vechi.tip, TipPropunere.deClasat);
-    expect(vechi.titlu, 'Termen de apel expirat');
+    expect(vechi.titlu, 'Termenul de apel a expirat');
     // 3.07 + 45 zile (redactare+comunicare) + 30 = 16.09.2026
     expect(vechi.definitivaLa, DateTime(2026, 9, 16));
 
