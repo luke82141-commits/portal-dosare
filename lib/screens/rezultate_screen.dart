@@ -327,7 +327,8 @@ class _RezultateScreenState extends State<RezultateScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final biblioteca = BibliotecaService.instance;
     final noiEstimat = afisate.where((d) => !biblioteca.contine(d.cheie)).length;
-    final total = biblioteca.dosare.length + noiEstimat;
+    final numere = biblioteca.numereUrmarite;
+    final total = numere.length + {for (final d in afisate) d.numar}.difference(numere).length;
     final pestePlafon = total > plafonDosare;
     if (afisate.length > 20 || pestePlafon) {
       final da = await showDialog<bool>(

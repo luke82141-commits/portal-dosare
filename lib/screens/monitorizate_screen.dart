@@ -228,8 +228,8 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                     const SizedBox(height: 4),
                     Text(
                       progres != null && progres.total > 0
-                          ? 'Se verifică pe portal: ${progres.gata} din ${progres.total} etape…'
-                          : descriereProgramVerificare(dosare.length) +
+                          ? 'Se verifică pe portal: ${progres.gata} din ${progres.total} dosare…'
+                          : descriereProgramVerificare(numere) +
                                 '${verificari.isEmpty ? '' : ' · ultima: ${formateazaDataOra(verificari.last)}'}',
                       style: TextStyle(
                         fontSize: 13,
@@ -286,13 +286,12 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                             ],
                           ),
                         ),
-                        if (_aratPlafon(dosare.length)) ...[
+                        if (_aratPlafon(numere)) ...[
                           const SizedBox(height: 12),
                           AvertizarePlafon(
-                            dosare: dosare.length,
-                            numere: numere,
+                            dosare: numere,
                             onAlege: () => _selecteaza(),
-                            onInchide: () => _ascundePlafon(dosare.length),
+                            onInchide: () => _ascundePlafon(numere),
                           ),
                         ],
                         const MementoBackupBara(margine: EdgeInsets.only(top: 12)),

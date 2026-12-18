@@ -53,7 +53,7 @@ String descriereProgramVerificare(int dosare) => dosare > plafonDosare
           '(peste $plafonDosare de dosare)'
     : 'Verificare automată din oră în oră în zilele lucrătoare, la 4 ore noaptea și în weekend';
 
-/// Cât a ajuns o verificare: [gata] dosare din [total].
+/// Cât a ajuns o verificare: [gata] dosare (numere distincte) din [total].
 class ProgresVerificare {
   final int gata;
   final int total;
@@ -394,7 +394,7 @@ class MonitorizareService {
   Future<bool> _eDatorata(DateTime acum) async {
     final biblioteca = BibliotecaService.instance;
     await biblioteca.incarca();
-    final interval = intervalVerificare(acum, dosare: biblioteca.dosare.length);
+    final interval = intervalVerificare(acum, dosare: biblioteca.numereUrmarite.length);
     return eTimpulPentruVerificare(interval: interval - const Duration(minutes: 10), acum: acum);
   }
 
