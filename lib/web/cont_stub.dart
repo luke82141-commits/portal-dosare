@@ -11,5 +11,6 @@ class ContWeb {
 
   static Future<String?> token({bool reinnoit = false}) async => null;
   static Future<String?> tokenCalendar({bool interactiv = false}) async => null;
+  static Future<String?> tokenDrive({bool interactiv = false}) async => null;
   static Future<void> iesire() async {}
 }

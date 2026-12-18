@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/memento_backup.dart';
 import '../services/biblioteca_service.dart';
 import '../services/culori_service.dart';
 import '../services/termene_procedurale_service.dart';
@@ -90,6 +91,7 @@ class _AcasaDesktopState extends State<AcasaDesktop> {
                   ),
                 ],
               ),
+              const MementoBackupBara(margine: EdgeInsets.only(bottom: 16)),
               Row(
                 children: [
                   _Cifra(

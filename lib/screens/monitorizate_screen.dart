@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/memento_backup.dart';
 import '../models/dosar_model.dart';
 import '../services/biblioteca_service.dart';
 import '../services/monitorizare_service.dart';
@@ -294,6 +295,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                             onInchide: () => _ascundePlafon(dosare.length),
                           ),
                         ],
+                        const MementoBackupBara(margine: EdgeInsets.only(top: 12)),
                         if (dosare.length > 1) ...[
                           const SizedBox(height: 12),
                           TextField(

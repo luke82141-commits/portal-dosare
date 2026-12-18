@@ -6,6 +6,7 @@ import '../cont/imbinare.dart';
 
 import 'biblioteca_service.dart';
 import 'cautari_recente_service.dart';
+import 'clasare_service.dart';
 import 'culori_service.dart';
 import 'parti_urmarite_service.dart';
 import 'setari_notificari_service.dart';
@@ -48,6 +49,7 @@ class BackupService {
     'dosare_importante_v1',
     // Domeniile și setările pentru Monitorul Oficial (fără actele aflate).
     'monitor_oficial_v1',
+    'dosare_clasate_v1',
   ];
 
   static String numeFisier(DateTime d) =>
@@ -118,6 +120,7 @@ class BackupService {
     await PartiUrmariteService.instance.incarca();
     await CautariRecenteService.instance.incarca();
     await SetariNotificariService.instance.incarca();
+    await ClasareService.instance.incarca();
     return RezultatRestaurare(
       {for (final s in BibliotecaService.instance.dosare) s.dosar.numar}.length,
       PartiUrmariteService.instance.parti.length,
