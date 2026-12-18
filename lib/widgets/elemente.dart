@@ -263,12 +263,16 @@ class SedintaRand extends StatelessWidget {
   /// Dosarul ședinței, pentru textul distribuit (număr, instanță).
   final Dosar? dosar;
 
-  const SedintaRand({super.key, required this.sedinta, this.dosar});
+  /// Ședința (sau doar soluția ei) a fost scoasă de pe portal: o arătăm tăiată.
+  final SedintaStearsa? stearsa;
+
+  const SedintaRand({super.key, required this.sedinta, this.dosar, this.stearsa});
 
   @override
   Widget build(BuildContext context) {
     final s = sedinta;
-    final viitor = esteTermenViitor(s);
+    final viitor = stearsa == null && esteTermenViitor(s);
+    final taiat = stearsa == null ? null : TextDecoration.lineThrough;
 
     final (String titlu, Color culoareTitlu) = s.arePronuntare
         ? (s.solutie.isNotEmpty ? s.solutie : 'Pronunțat', AppColors.onSurface)
@@ -350,7 +354,8 @@ class SedintaRand extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: culoareTitlu,
+                      color: stearsa == null ? culoareTitlu : AppColors.onSurfaceVariant,
+                      decoration: taiat,
                     ),
                   ),
                   if (detaliu.isNotEmpty) ...[
@@ -360,6 +365,19 @@ class SedintaRand extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.38,
+                        color: AppColors.onSurfaceVariant,
+                        decoration: taiat,
+                      ),
+                    ),
+                  ],
+                  if (stearsa != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${stearsa!.doarSolutia ? 'Soluție scoasă' : 'Șters'} de pe portal · '
+                      'apărea până la ${formateazaData(stearsa!.stearsaLa)}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.onSurfaceVariant,
                       ),
                     ),

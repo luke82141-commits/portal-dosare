@@ -435,6 +435,7 @@ class MonitorizareService {
 
     final proaspete = <Dosar>[];
     final verificate = <String>{};
+    final incomplete = <String>{};
     final rezultate = <RezultatVerificare>[];
     var verificateTotal = 0;
     Object? ultimaEroare;
@@ -445,10 +446,12 @@ class MonitorizareService {
       final lot = await biblioteca.aplicaActualizari(
         List.of(proaspete),
         numereVerificate: Set.of(verificate),
+        incomplete: Set.of(incomplete),
       );
       verificateTotal += verificate.length;
       proaspete.clear();
       verificate.clear();
+      incomplete.clear();
       rezultate.addAll(lot);
       for (final r in lot) {
         await _notifica(r);
@@ -480,6 +483,7 @@ class MonitorizareService {
         final rezultat = await serviciu.cautaDosare(numarDosar: numar);
         proaspete.addAll(rezultat.dosare.where((d) => d.numar == numar));
         verificate.add(numar);
+        if (rezultat.incomplet) incomplete.add(numar);
       } on PortalOcupatException catch (e) {
         // Portalul ne-a cerut pauză: restul dosarelor la verificarea următoare.
         ultimaEroare = e;
@@ -503,10 +507,13 @@ class MonitorizareService {
   Future<List<String>> verificaDosar(Dosar dosar, {SoapService? soap, IccjService? iccj}) async {
     final numar = dosar.numar;
     final List<Dosar> gasite;
+    var incomplet = false;
     if (dosar.institutie == codIccj) {
       gasite = await (iccj ?? IccjService()).cautaDosar(numar);
     } else {
-      gasite = (await (soap ?? SoapService()).cautaDosare(numarDosar: numar)).dosare;
+      final r = await (soap ?? SoapService()).cautaDosare(numarDosar: numar);
+      gasite = r.dosare;
+      incomplet = r.incomplet;
     }
     final rezultate = await BibliotecaService.instance.aplicaActualizari(
       [
@@ -514,6 +521,7 @@ class MonitorizareService {
           if (d.numar == numar) d,
       ],
       numereVerificate: {numar},
+      incomplete: {if (incomplet) numar},
     );
     return [for (final r in rezultate) ...r.schimbari];
   }

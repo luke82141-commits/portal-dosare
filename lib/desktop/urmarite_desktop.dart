@@ -513,6 +513,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                                         tip: TipEticheta.verde,
                                       ),
                                     ],
+
                                   ],
                                 ),
                                 d.obiect,
@@ -526,6 +527,10 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                                     azi: pr.$2 == Prospetime.azi,
                                   ),
                                 ),
+                              ],
+                              if (g.every((e) => e.scosDePePortal != null)) ...[
+                                const SizedBox(height: 6),
+                                const Eticheta('Scos de pe portal', tip: TipEticheta.gri),
                               ],
                             ],
                           ),

@@ -116,6 +116,23 @@ class DosarCardWidget extends StatelessWidget {
                   ],
                 ),
               ],
+              if (salvat?.scosDePePortal != null) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Icon(Icons.cloud_off_outlined, size: 16, color: AppColors.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Scos de pe portal · ${formateazaData(salvat!.scosDePePortal)}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               if (parti.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Row(
