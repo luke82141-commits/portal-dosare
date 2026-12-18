@@ -342,12 +342,15 @@ class _ListaBifeState extends State<_ListaBife> {
   Widget build(BuildContext context) {
     final c = widget.criteriu;
     final alese = widget.filtre.din(c);
-    final numar = <String, int>{};
+    // Câte dosare are fiecare valoare, numărate după numărul dosarului
+    // (fondul și apelul cu același număr sunt un singur dosar).
+    final numere = <String, Set<String>>{};
     for (final s in widget.filtre.pentruLista(c, widget.dosare)) {
       for (final k in c.chei(s).toSet()) {
-        numar[k] = (numar[k] ?? 0) + 1;
+        (numere[k] ??= {}).add(s.dosar.numar);
       }
     }
+    final numar = {for (final e in numere.entries) e.key: e.value.length};
     for (final k in alese) {
       numar.putIfAbsent(k, () => 0);
     }
