@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/dosar_model.dart';
 import '../services/biblioteca_service.dart';
 import '../services/clasare_service.dart';
+import '../services/excel_service.dart' show ultimaHotarare;
 import '../services/statistica_personalizata.dart' show etapePeNumar;
 import '../theme/app_theme.dart';
 import '../desktop/dosar_desktop.dart' show numeEtapa, numeFrumos;
@@ -26,6 +27,13 @@ class _ClasareScreenState extends State<ClasareScreen> {
   int _pagina = 0;
   static const _peP = 25;
   final _scroll = ScrollController();
+
+  /// Ordinea pe fiecare filă: criteriul și sensul (true = cele mai vechi / A→Z întâi).
+  final Map<_Fila, (OrdineClasare, bool)> _ordine = {
+    _Fila.propuse: (OrdineClasare.dataDosar, true),
+    _Fila.asteapta: (OrdineClasare.definitiva, true),
+    _Fila.clasate: (OrdineClasare.dataClasare, false),
+  };
 
   @override
   void initState() {
@@ -89,7 +97,45 @@ class _ClasareScreenState extends State<ClasareScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Clasare')),
+      appBar: AppBar(
+        title: const Text('Clasare'),
+        actions: [
+          PopupMenuButton<OrdineClasare?>(
+            tooltip: 'Ordonează',
+            icon: const Icon(Icons.sort),
+            onSelected: (n) => setState(() {
+              final (o, cresc) = _ordine[_fila]!;
+              _ordine[_fila] = n == null
+                  ? (o, !cresc)
+                  : (n, n != OrdineClasare.dataClasare);
+              _pagina = 0;
+            }),
+            itemBuilder: (_) {
+              final (o, cresc) = _ordine[_fila]!;
+              final text = ordineDupaText(o);
+              return [
+                for (final n in ordiniClasare(clasate: _fila == _Fila.clasate))
+                  CheckedPopupMenuItem(value: n, checked: n == o, child: Text(numeOrdineClasare[n]!)),
+                const PopupMenuDivider(),
+                PopupMenuItem<OrdineClasare?>(
+                  value: null,
+                  child: Row(
+                    children: [
+                      Icon(cresc ? Icons.arrow_downward : Icons.arrow_upward, size: 18),
+                      const SizedBox(width: 10),
+                      Text(
+                        text
+                            ? (cresc ? 'Z → A' : 'A → Z')
+                            : (cresc ? 'Cele mai noi întâi' : 'Cele mai vechi întâi'),
+                      ),
+                    ],
+                  ),
+                ),
+              ];
+            },
+          ),
+        ],
+      ),
       body: ListenableBuilder(
         listenable: Listenable.merge([BibliotecaService.instance, ClasareService.instance]),
         builder: (context, _) {
@@ -105,11 +151,35 @@ class _ClasareScreenState extends State<ClasareScreen> {
           final asteapta = [
             for (final p in propuneri)
               if (p.tip == TipPropunere.asteapta && _trece(p.etape)) p,
-          ]..sort((a, b) => a.definitivaLa!.compareTo(b.definitivaLa!));
+          ];
           final clasate = [
             for (final e in clasare.clasate.entries)
               if (peNumar[e.key] case final g? when _trece(g)) (e.key, e.value, g),
-          ]..sort((a, b) => b.$2.compareTo(a.$2));
+          ];
+          for (final (f, l) in [(_Fila.propuse, propuse), (_Fila.asteapta, asteapta)]) {
+            final (o, cresc) = _ordine[f]!;
+            ordoneazaClasare<PropunereClasare>(
+              l,
+              (p) => cheieOrdineClasare(
+                o,
+                p.etape,
+                hotarare: p.hotarare,
+                definitivaLa: p.definitivaLa,
+              ),
+              cresc,
+            );
+          }
+          final (oc, crescC) = _ordine[_Fila.clasate]!;
+          ordoneazaClasare<(String, DateTime, List<DosarSalvat>)>(
+            clasate,
+            (c) => cheieOrdineClasare(
+              oc,
+              c.$3,
+              hotarare: oc == OrdineClasare.dataHotarare ? ultimaHotarare(c.$3.last.dosar) : null,
+              clasatLa: c.$2,
+            ),
+            crescC,
+          );
           final numar = {
             _Fila.propuse: propuse.length,
             _Fila.asteapta: asteapta.length,

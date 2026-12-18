@@ -97,4 +97,21 @@ void main() {
     await c.readu(['1234/299/2026']);
     expect(c.esteClasat('1234/299/2026'), isFalse);
   });
+
+  test('Ordonarea: numărul după an, fără dată la coadă, sens inversabil', () {
+    final l = [
+      [_s('TribunalulBUCURESTI', 'Fond', [], nr: '12/299/2026')],
+      [_s('TribunalulBUCURESTI', 'Fond', [], nr: '9/299/2025')],
+      [_s('TribunalulBUCURESTI', 'Fond', [], nr: '100/299/2026')],
+    ];
+    ordoneazaClasare<List<DosarSalvat>>(
+      l,
+      (e) => cheieOrdineClasare(OrdineClasare.numar, e),
+      true,
+    );
+    expect([for (final e in l) e.first.dosar.numar], ['9/299/2025', '12/299/2026', '100/299/2026']);
+    final date = [DateTime(2026, 3, 1), null, DateTime(2025, 1, 1)];
+    ordoneazaClasare<DateTime?>(date, (d) => d, false);
+    expect(date, [DateTime(2026, 3, 1), DateTime(2025, 1, 1), null]);
+  });
 }

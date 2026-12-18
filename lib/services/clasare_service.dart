@@ -233,3 +233,85 @@ class ClasareService extends ChangeNotifier {
     await _salveaza();
   }
 }
+
+/// După ce se pot ordona dosarele la Clasare.
+enum OrdineClasare { dataDosar, dataHotarare, definitiva, dataClasare, instanta, numar }
+
+const numeOrdineClasare = {
+  OrdineClasare.dataDosar: 'Data dosarului',
+  OrdineClasare.dataHotarare: 'Data hotărârii',
+  OrdineClasare.definitiva: 'Data definitivă (estimată)',
+  OrdineClasare.dataClasare: 'Data clasării',
+  OrdineClasare.instanta: 'Instanța',
+  OrdineClasare.numar: 'Numărul dosarului',
+};
+
+/// Criteriile care au sens pe fiecare filă.
+List<OrdineClasare> ordiniClasare({required bool clasate}) => clasate
+    ? const [
+        OrdineClasare.dataClasare,
+        OrdineClasare.dataDosar,
+        OrdineClasare.dataHotarare,
+        OrdineClasare.instanta,
+        OrdineClasare.numar,
+      ]
+    : const [
+        OrdineClasare.dataDosar,
+        OrdineClasare.dataHotarare,
+        OrdineClasare.definitiva,
+        OrdineClasare.instanta,
+        OrdineClasare.numar,
+      ];
+
+/// Criteriile cu text (instanța, numărul) se ordonează A→Z, nu vechi/nou.
+bool ordineDupaText(OrdineClasare o) =>
+    o == OrdineClasare.instanta || o == OrdineClasare.numar;
+
+String _faraDiacritice(String s) => s
+    .toLowerCase()
+    .replaceAll(RegExp('[ăâ]'), 'a')
+    .replaceAll('î', 'i')
+    .replaceAll(RegExp('[șş]'), 's')
+    .replaceAll(RegExp('[țţ]'), 't');
+
+/// „1234/299/2026” → anul întâi, apoi numărul, ca să se ordoneze firesc.
+String _cheieNumar(String numar) {
+  final p = numar.split('/');
+  String pad(String s, int n) => (int.tryParse(s.replaceAll(RegExp(r'\D'), '')) ?? 0)
+      .toString()
+      .padLeft(n, '0');
+  return p.length >= 3 ? '${pad(p.last, 4)}-${pad(p.first, 9)}-${pad(p[1], 5)}' : numar;
+}
+
+/// Cheia după care se ordonează un dosar; null = fără dată (merge la coadă).
+Comparable<dynamic>? cheieOrdineClasare(
+  OrdineClasare o,
+  List<DosarSalvat> etape, {
+  Sedinta? hotarare,
+  DateTime? definitivaLa,
+  DateTime? clasatLa,
+}) {
+  final h = hotarare?.dataPronuntare ?? hotarare?.data;
+  return switch (o) {
+    OrdineClasare.dataDosar => etape.first.dosar.data,
+    OrdineClasare.dataHotarare => h,
+    OrdineClasare.definitiva => definitivaLa ?? h,
+    OrdineClasare.dataClasare => clasatLa,
+    OrdineClasare.instanta => _faraDiacritice(etape.last.dosar.instanta),
+    OrdineClasare.numar => _cheieNumar(etape.first.dosar.numar),
+  };
+}
+
+/// Ordonează [l] după [cheie]; cele fără cheie rămân la coadă în ambele sensuri.
+void ordoneazaClasare<T>(List<T> l, Comparable<dynamic>? Function(T) cheie, bool crescator) {
+  final perechi = [for (final x in l) (x, cheie(x))];
+  perechi.sort((a, b) {
+    final ka = a.$2, kb = b.$2;
+    if (ka == null || kb == null) return ka == null ? (kb == null ? 0 : 1) : -1;
+    final c = ka.compareTo(kb);
+    return crescator ? c : -c;
+  });
+  for (var i = 0; i < l.length; i++) {
+    l[i] = perechi[i].$1;
+  }
+}
