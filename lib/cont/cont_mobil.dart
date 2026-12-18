@@ -176,8 +176,86 @@ class ContMobil extends ChangeNotifier {
 
   static String idDocument(String cheie) => Uri.encodeComponent(cheie).replaceAll('.', '%2E');
 
-  /// Tot ce e pe cont: cheie → text JSON.
-  Future<Map<String, String>> citesteCont() async {
+  /// Un document Firestore are cel mult 1 MB (și regulile cer v < 950.000
+  /// de caractere): valorile mai mari (dosarele urmărite) se pun în mai multe
+  /// documente „cheie~bucata~N~i”, scrise și șterse împreună, într-o singură
+  /// tranzacție. Aplicațiile vechi nu cunosc aceste chei și le ignoră.
+  static const marcajBucata = '~bucata~';
+
+  /// Câte caractere intră într-o bucată (≤ 900 KB chiar cu diacritice).
+  static const marimeBucata = 300000;
+
+  /// Documentele brute de pe cont (cheie → text), cu bucățile lipite la loc.
+  /// O valoare în bucăți complete are întâietate față de documentul vechi
+  /// cu aceeași cheie (rămas neatins pentru aplicațiile vechi).
+  static Map<String, String> asambleaza(Map<String, String> brut) {
+    final rezultat = <String, String>{};
+    final bucati = <String, Map<int, Map<int, String>>>{};
+    for (final e in brut.entries) {
+      final j = e.key.indexOf(marcajBucata);
+      if (j < 0) {
+        rezultat[e.key] = e.value;
+        continue;
+      }
+      final p = e.key.substring(j + marcajBucata.length).split('~');
+      final n = p.isNotEmpty ? int.tryParse(p[0]) : null;
+      final i = p.length > 1 ? int.tryParse(p[1]) : null;
+      if (n == null || i == null) continue;
+      ((bucati[e.key.substring(0, j)] ??= {})[n] ??= {})[i] = e.value;
+    }
+    for (final e in bucati.entries) {
+      for (final pen in e.value.entries) {
+        final n = pen.key;
+        if (n > 0 && List.generate(n, (i) => i).every(pen.value.containsKey)) {
+          rezultat[e.key] = [for (var i = 0; i < n; i++) pen.value[i]!].join();
+          break;
+        }
+      }
+    }
+    return rezultat;
+  }
+
+  /// Documentele de scris (text) sau de șters (null) pentru o schimbare a
+  /// cheii [cheie]; [existente] = cheile documentelor aflate acum pe cont.
+  static Map<String, String?> documente(
+    String cheie,
+    String? valoare,
+    Iterable<String> existente,
+  ) {
+    final rezultat = <String, String?>{};
+    final bucatiVechi = [
+      for (final k in existente)
+        if (k.startsWith('$cheie$marcajBucata')) k,
+    ];
+    if (valoare == null) {
+      rezultat[cheie] = null;
+      for (final k in bucatiVechi) {
+        rezultat[k] = null;
+      }
+      return rezultat;
+    }
+    if (valoare.length <= marimeBucata) {
+      rezultat[cheie] = valoare;
+      for (final k in bucatiVechi) {
+        rezultat[k] = null;
+      }
+      return rezultat;
+    }
+    final n = (valoare.length / marimeBucata).ceil();
+    for (final k in bucatiVechi) {
+      rezultat[k] = null;
+    }
+    for (var i = 0; i < n; i++) {
+      rezultat['$cheie$marcajBucata$n~$i'] = valoare.substring(
+        i * marimeBucata,
+        min((i + 1) * marimeBucata, valoare.length),
+      );
+    }
+    return rezultat;
+  }
+
+  /// Tot ce e pe cont, document cu document: cheie → text JSON.
+  Future<Map<String, String>> citesteBrut() async {
     final rezultat = <String, String>{};
     String? pagina;
     do {
@@ -198,6 +276,9 @@ class ContMobil extends ChangeNotifier {
     } while (pagina != null);
     return rezultat;
   }
+
+  /// Tot ce e pe cont: cheie → text JSON (bucățile lipite la loc).
+  Future<Map<String, String>> citesteCont() async => asambleaza(await citesteBrut());
 
   Future<void> _scrie(Map<String, String?> schimbari) async {
     if (schimbari.isEmpty) return;
@@ -271,7 +352,8 @@ class ContMobil extends ChangeNotifier {
       if (kIsWeb) _uid = ContWeb.uid;
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
-      final cont = await citesteCont();
+      final brut = await citesteBrut();
+      final cont = asambleaza(brut);
       final bazaText = prefs.getString(_cheieBaza);
       final baza = bazaText == null
           ? const <String, String>{}
@@ -295,12 +377,13 @@ class ContMobil extends ChangeNotifier {
           schimbatLocal = true;
         }
         if (rezultat != peCont) {
-          if (rezultat != null && rezultat.length > 900 * 1024) continue;
-          deTrimis[cheie] = rezultat;
+          deTrimis.addAll(documente(cheie, rezultat, brut.keys));
         }
         if (rezultat != null) nouaBaza[cheie] = rezultat;
       }
       // O tranzacție are cel mult 500 de scrieri; aici sunt câteva zeci.
+      // Bucățile unei valori se scriu împreună, deci contul nu rămâne
+      // niciodată cu o valoare pe jumătate.
       await _scrie(deTrimis);
       await prefs.setString(_cheieBaza, jsonEncode(nouaBaza));
       ultimaSincronizare = DateTime.now();

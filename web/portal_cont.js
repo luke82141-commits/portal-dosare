@@ -60,6 +60,34 @@ function stergePreferinte() {
 // alt caracter e codat, ca să nu încurce căile Firestore.
 const idDocument = (cheie) => encodeURIComponent(cheie).replace(/\./g, '%2E');
 
+// Valorile prea mari pentru un document (dosarele urmărite) sunt puse de
+// aplicație în mai multe documente „cheie~bucata~N~i”; aici le lipim la loc.
+// O valoare în bucăți complete are întâietate față de documentul vechi.
+const MARCAJ_BUCATA = '~bucata~';
+function asambleaza(brut) {
+  const rezultat = {};
+  const bucati = {};
+  for (const [k, v] of Object.entries(brut)) {
+    const j = k.indexOf(MARCAJ_BUCATA);
+    if (j < 0) { rezultat[k] = v; continue; }
+    const [n, i] = k.slice(j + MARCAJ_BUCATA.length).split('~').map(Number);
+    if (!Number.isInteger(n) || !Number.isInteger(i)) continue;
+    const peCheie = (bucati[k.slice(0, j)] ??= {});
+    (peCheie[n] ??= {})[i] = v;
+  }
+  for (const [cheie, peN] of Object.entries(bucati)) {
+    for (const [n, parti] of Object.entries(peN)) {
+      const lista = [];
+      for (let i = 0; i < Number(n); i++) {
+        if (!(i in parti)) { lista.length = 0; break; }
+        lista.push(parti[i]);
+      }
+      if (lista.length > 0) { rezultat[cheie] = lista.join(''); break; }
+    }
+  }
+  return rezultat;
+}
+
 // Intrarea din aplicația de pe telefon: aplicația deschide site-ul cu
 // #app=1&k=<cheie>&s=<stare>. După login, site-ul nu pornește, ci trimite
 // înapoi în aplicație contul (tokenul de reîmprospătare Firebase), criptat
@@ -206,11 +234,12 @@ function pornesteCont(config) {
     // Datele din browser sunt ale altui cont: nu le amestecăm.
     if (localStorage.getItem(MARCAJ) !== user.uid) stergePreferinte();
     const snap = await getDocs(collection(db, 'users', user.uid, 'prefs'));
-    const peCont = {};
+    const brut = {};
     snap.forEach((d) => {
       const x = d.data();
-      if (typeof x.cheie === 'string' && typeof x.v === 'string') peCont[x.cheie] = x.v;
+      if (typeof x.cheie === 'string' && typeof x.v === 'string') brut[x.cheie] = x.v;
     });
+    const peCont = asambleaza(brut);
     // Contul are întâietate; ce e doar în browser se urcă la prima salvare.
     for (const [k, v] of Object.entries(peCont)) localStorage.setItem(PREFIX + k, v);
     localStorage.setItem(MARCAJ, user.uid);

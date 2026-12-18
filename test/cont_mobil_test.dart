@@ -131,4 +131,66 @@ void main() {
     expect(trimise['tema_v1'], '"noapte"');
     expect(numere(trimise['biblioteca_dosare_v1'] as String), ['1/299/2026', '7/105/2026']);
   });
+
+  test('dosare peste 1 MB: se trimit în bucăți, într-o singură tranzacție', () async {
+    final multe = [for (var i = 1; i <= 2000; i++) '$i/299/2026'];
+    final mare = jsonEncode([
+      for (final n in multe)
+        {
+          'dosar': {'numar': n, 'institutie': 'TribunalulPRAHOVA', 'obiect': 'pretenții ' * 60},
+          'citit': true,
+        },
+    ]);
+    expect(mare.length, greaterThan(1024 * 1024));
+    SharedPreferences.setMockInitialValues({
+      'cont_mobil_v1': jsonEncode({'r': 'rt', 'u': 'uid1'}),
+      'biblioteca_dosare_v1': mare,
+    });
+    final documente = <String, String>{
+      'biblioteca_dosare_v1': biblioteca(['1/299/2026']),
+    };
+    var tranzactii = 0;
+    final client = MockClient((r) async {
+      if (r.url.host == 'securetoken.googleapis.com') {
+        return http.Response(jsonEncode({'id_token': 'id', 'expires_in': '3600'}), 200);
+      }
+      if (r.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'documents': [
+              for (final e in documente.entries)
+                {
+                  'fields': {
+                    'cheie': {'stringValue': e.key},
+                    'v': {'stringValue': e.value},
+                  },
+                },
+            ],
+          }),
+          200,
+        );
+      }
+      tranzactii++;
+      for (final w in (jsonDecode(r.body)['writes'] as List).cast<Map>()) {
+        if (w['delete'] != null) {
+          documente.removeWhere((k, _) => (w['delete'] as String).endsWith(ContMobil.idDocument(k)));
+        } else {
+          final f = w['update']['fields'];
+          final v = f['v']['stringValue'] as String;
+          expect(v.length, lessThan(950000));
+          documente[f['cheie']['stringValue'] as String] = v;
+        }
+      }
+      return http.Response('{}', 200);
+    });
+    final cont = ContMobil(client: client);
+    await cont.incarca();
+    await cont.sincronizeaza();
+    expect(cont.ultimaEroare, isNull);
+    expect(tranzactii, 1);
+    expect(documente.keys.where((k) => k.contains(ContMobil.marcajBucata)), isNotEmpty);
+    // Alt dispozitiv citește contul: primește toate dosarele.
+    final citit = ContMobil.asambleaza(documente)['biblioteca_dosare_v1'];
+    expect(numere(citit), multe);
+  });
 }
