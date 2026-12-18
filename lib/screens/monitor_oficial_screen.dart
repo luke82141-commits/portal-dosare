@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../services/legislatie_service.dart' show etichetaTip, tipuriActe;
+import '../services/forma_consolidata.dart' show idDinLink;
+import '../services/legislatie_service.dart' show ActNormativ, etichetaTip, tipuriActe;
 import '../services/monitor_oficial_service.dart';
 import '../services/pro_service.dart';
 import '../services/sursa_legislatie_mo.dart';
 import '../theme/app_theme.dart';
+import 'act_normativ_screen.dart';
 
 /// „Monitorul Oficial” (Pro): domeniile de interes, alertele, raportul de
 /// dimineață și actele apărute într-o zi, pe domeniile alese sau toate.
@@ -266,6 +268,44 @@ String descriereDomeniu(DomeniuInteres d) => [
   if (d.excluse.isNotEmpty) 'fără: ${d.excluse.join(', ')}',
 ].join(' · ');
 
+/// Deschide actul ca din fila Legislație: forma la zi, starea, articolele.
+/// Dacă actul nu are încă pagină pe legislatie.just.ro, cititorul arată
+/// butonul spre pagina oficială; fără id, se deschide direct linkul.
+Future<void> deschideActPublicat(BuildContext context, ActPublicat act) async {
+  if (act.link.isEmpty) return;
+  if (idDinLink(act.link) != null) {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => ActNormativScreen(act: actNormativDin(act))),
+    );
+    return;
+  }
+  final uri = Uri.tryParse(act.link);
+  final messenger = ScaffoldMessenger.of(context);
+  var reusit = false;
+  try {
+    if (uri != null) reusit = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+  } catch (_) {}
+  if (!reusit) {
+    messenger.showSnackBar(const SnackBar(content: Text('Actul nu a putut fi deschis.')));
+  }
+}
+
+/// Actul din Monitor, în forma cititorului din Legislație (fără text: textul
+/// vine din forma la zi).
+ActNormativ actNormativDin(ActPublicat a) => ActNormativ(
+  tipAct: a.tip,
+  numar: a.numar,
+  titlu: '${a.denumire} ${a.titlu}'.trim(),
+  emitent: a.emitent,
+  publicatie: [
+    'MONITORUL OFICIAL',
+    if (a.monitor.isNotEmpty) 'nr. ${a.monitor}',
+    'din ${dataLunga(a.dataPublicarii)}',
+  ].join(' '),
+  linkHtml: a.link,
+  text: '',
+);
+
 class _Act extends StatelessWidget {
   final ActPublicat act;
   final List<String> domenii;
@@ -273,26 +313,13 @@ class _Act extends StatelessWidget {
 
   const _Act({required this.act, this.domenii = const [], this.motiv});
 
-  Future<void> _deschide(BuildContext context) async {
-    final uri = Uri.tryParse(act.link);
-    if (uri == null || act.link.isEmpty) return;
-    final messenger = ScaffoldMessenger.of(context);
-    var reusit = false;
-    try {
-      reusit = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
-    } catch (_) {}
-    if (!reusit) {
-      messenger.showSnackBar(const SnackBar(content: Text('Actul nu a putut fi deschis.')));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        onTap: act.link.isEmpty ? null : () => _deschide(context),
+        onTap: act.link.isEmpty ? null : () => deschideActPublicat(context, act),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
