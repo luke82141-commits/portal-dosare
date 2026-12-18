@@ -17,6 +17,7 @@ extension type _PortalCont._(JSObject _) implements JSObject {
   external JSPromise<JSString?> token(JSBoolean reinnoit);
   external JSPromise<JSAny?> iesire();
   external JSPromise<JSString?> tokenCalendar(JSBoolean interactiv);
+  external JSPromise<JSString?> tokenDrive(JSBoolean interactiv);
 }
 
 /// Contul Google cu care s-a intrat pe site (vezi web/portal_cont.js).
@@ -59,6 +60,14 @@ class ContWeb {
     final c = _cont;
     if (c == null) return null;
     return (await c.tokenCalendar(interactiv.toJS).toDart)?.toDart;
+  }
+
+  /// Tokenul pentru Google Drive (doar fișierele create de site), pentru
+  /// backup. Cu [interactiv], deschide fereastra Google; din clic.
+  static Future<String?> tokenDrive({bool interactiv = false}) async {
+    final c = _cont;
+    if (c == null) return null;
+    return (await c.tokenDrive(interactiv.toJS).toDart)?.toDart;
   }
 
   /// Salvează ultimele modificări pe cont, șterge datele din browser și

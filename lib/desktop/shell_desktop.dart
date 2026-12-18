@@ -446,7 +446,7 @@ class _ContulMeu extends StatelessWidget {
         itemBuilder: (_) => [
           const PopupMenuItem(
             value: 'backup',
-            child: Text('Backup: adaugă dosarele de pe telefon'),
+            child: Text('Backup și Google Drive'),
           ),
           const PopupMenuItem(value: 'sugestie', child: Text('Trimite o sugestie')),
           if (ContWeb.activ) const PopupMenuItem(value: 'iesire', child: Text('Ieși din cont')),

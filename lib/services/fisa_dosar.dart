@@ -69,7 +69,10 @@ List<RandSedinta> sedinteFisa(FisaDosar f) {
 
 /// Soluția ultimei ședințe cu soluție a etapei: „Admite în parte · 12.06.2026”.
 String solutieEtapa(Dosar d) {
-  final cu = [for (final s in d.sedinte) if (s.solutie.trim().isNotEmpty) s];
+  final cu = [
+    for (final s in d.sedinte)
+      if (s.solutie.trim().isNotEmpty) s,
+  ];
   if (cu.isEmpty) return 'În curs';
   final zero = DateTime(1900);
   cu.sort((a, b) => (b.data ?? zero).compareTo(a.data ?? zero));
@@ -93,19 +96,25 @@ Future<Uint8List> fisaDosarPdf(
   required DateTime acum,
 }) {
   final doc = pw.Document(
-    title: fise.length == 1 ? 'Fișa dosarului ${fise.single.numar}' : 'Fișe dosare',
+    title: fise.length == 1
+        ? 'Fișa dosarului ${fise.single.numar}'
+        : 'Fișe dosare',
     author: 'Portal Dosare',
   );
   const cm = PdfPageFormat.cm;
 
-  pw.TextStyle st(double m, {pw.Font? font, PdfColor culoare = _text, bool taiat = false}) =>
-      pw.TextStyle(
-        font: font ?? f.normal,
-        fontSize: m,
-        color: culoare,
-        decoration: taiat ? pw.TextDecoration.lineThrough : null,
-        decorationColor: _griDeschis,
-      );
+  pw.TextStyle st(
+    double m, {
+    pw.Font? font,
+    PdfColor culoare = _text,
+    bool taiat = false,
+  }) => pw.TextStyle(
+    font: font ?? f.normal,
+    fontSize: m,
+    color: culoare,
+    decoration: taiat ? pw.TextDecoration.lineThrough : null,
+    decorationColor: _griDeschis,
+  );
 
   pw.Widget titlu(String t) => pw.Container(
     margin: const pw.EdgeInsets.only(top: 16, bottom: 4),
@@ -118,7 +127,11 @@ Future<Uint8List> fisaDosarPdf(
         pw.Expanded(
           child: pw.Text(
             t.toUpperCase(),
-            style: st(8.5, font: f.bold, culoare: _primar).copyWith(letterSpacing: 0.8),
+            style: st(
+              8.5,
+              font: f.bold,
+              culoare: _primar,
+            ).copyWith(letterSpacing: 0.8),
           ),
         ),
       ],
@@ -131,7 +144,13 @@ Future<Uint8List> fisaDosarPdf(
   );
 
   pw.TableRow antet(List<String> h) => pw.TableRow(
-    children: [for (final x in h) cel(x.toUpperCase(), stil: st(7, font: f.semibold, culoare: _gri))],
+    children: [
+      for (final x in h)
+        cel(
+          x.toUpperCase(),
+          stil: st(7, font: f.semibold, culoare: _gri),
+        ),
+    ],
   );
 
   const sub = pw.BoxDecoration(
@@ -141,18 +160,26 @@ Future<Uint8List> fisaDosarPdf(
   List<pw.Widget> fisa(FisaDosar x) {
     final ultima = x.etape.last;
     final fond = x.etape.first;
-    final mea = [for (final p in ultima.parti) if (x.esteMea(ultima, p)) p.nume];
-    final altele = [for (final p in ultima.parti) if (!x.esteMea(ultima, p)) p.nume];
+    final mea = [
+      for (final p in ultima.parti)
+        if (x.esteMea(ultima, p)) p.nume,
+    ];
+    final altele = [
+      for (final p in ultima.parti)
+        if (!x.esteMea(ultima, p)) p.nume,
+    ];
     final subtitlu = [
       if (ultima.obiect.trim().isNotEmpty) _majuscula(ultima.obiect.trim()),
       if (ultima.categorie.trim().isNotEmpty) ultima.categorie.trim(),
-      if (mea.isNotEmpty && altele.isNotEmpty) '${mea.first} c. ${altele.first}',
+      if (mea.isNotEmpty && altele.isNotEmpty)
+        '${mea.first} c. ${altele.first}',
     ].join(' · ');
 
     String calitateLaFond(Parte p) {
       if (identical(fond, ultima)) return '';
       for (final q in fond.parti) {
-        if (q.nume.trim().toLowerCase() == p.nume.trim().toLowerCase()) return q.calitate;
+        if (q.nume.trim().toLowerCase() == p.nume.trim().toLowerCase())
+          return q.calitate;
       }
       return '';
     }
@@ -195,7 +222,10 @@ Future<Uint8List> fisaDosarPdf(
           color: const PdfColor.fromInt(0xFFEEF0F4),
           borderRadius: pw.BorderRadius.circular(8),
         ),
-        child: pw.Text(x.stare, style: st(8, font: f.semibold, culoare: _gri)),
+        child: pw.Text(
+          x.stare,
+          style: st(8, font: f.semibold, culoare: _gri),
+        ),
       ),
       titlu('Etape'),
       pw.Table(
@@ -207,12 +237,21 @@ Future<Uint8List> fisaDosarPdf(
           4: pw.FlexColumnWidth(3.4),
         },
         children: [
-          antet(['Etapa', 'Instanța', 'Secția / Complet', 'Înregistrat', 'Soluție']),
+          antet([
+            'Etapa',
+            'Instanța',
+            'Secția / Complet',
+            'Înregistrat',
+            'Soluție',
+          ]),
           for (final d in x.etape)
             pw.TableRow(
               decoration: sub,
               children: [
-                cel(_etapa(d), stil: st(9, font: f.bold, culoare: _primar)),
+                cel(
+                  _etapa(d),
+                  stil: st(9, font: f.bold, culoare: _primar),
+                ),
                 cel(d.instanta),
                 cel(
                   [
@@ -247,11 +286,17 @@ Future<Uint8List> fisaDosarPdf(
                 ),
                 children: [
                   pw.Padding(
-                    padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                    padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 4,
+                    ),
                     child: pw.RichText(
                       text: pw.TextSpan(
                         children: [
-                          pw.TextSpan(text: p.nume, style: st(9, font: f.bold)),
+                          pw.TextSpan(
+                            text: p.nume,
+                            style: st(9, font: f.bold),
+                          ),
                           pw.TextSpan(text: ' · partea mea', style: st(9)),
                         ],
                       ),
@@ -264,7 +309,11 @@ Future<Uint8List> fisaDosarPdf(
             else
               pw.TableRow(
                 decoration: sub,
-                children: [cel(p.nume), cel(p.calitate), cel(calitateLaFond(p))],
+                children: [
+                  cel(p.nume),
+                  cel(p.calitate),
+                  cel(calitateLaFond(p)),
+                ],
               ),
         ],
       ),
@@ -272,7 +321,10 @@ Future<Uint8List> fisaDosarPdf(
       if (sedinte.isEmpty)
         pw.Padding(
           padding: const pw.EdgeInsets.only(top: 4),
-          child: pw.Text('Nicio ședință pe portal.', style: st(9, culoare: _gri)),
+          child: pw.Text(
+            'Nicio ședință pe portal.',
+            style: st(9, culoare: _gri),
+          ),
         )
       else
         pw.Table(
@@ -333,7 +385,8 @@ Future<Uint8List> fisaDosarPdf(
 List<pw.TableRow> _randSedinta(
   RandSedinta r,
   FonturiFisa f,
-  pw.TextStyle Function(double, {pw.Font? font, PdfColor culoare, bool taiat}) st,
+  pw.TextStyle Function(double, {pw.Font? font, PdfColor culoare, bool taiat})
+  st,
   pw.Widget Function(String, {pw.TextStyle? stil}) cel,
   pw.BoxDecoration sub,
 ) {
@@ -341,7 +394,10 @@ List<pw.TableRow> _randSedinta(
   final x = r.stearsa;
   final taiatTot = x != null && !x.doarSolutia;
   final taiatSol = x != null;
-  final data = [formateazaData(s.data), if (s.ora.trim().isNotEmpty) s.ora.trim()].join(', ');
+  final data = [
+    formateazaData(s.data),
+    if (s.ora.trim().isNotEmpty) s.ora.trim(),
+  ].join(', ');
   final document = [
     if (s.document.trim().isNotEmpty) s.document.trim(),
     if (s.numarDocument.trim().isNotEmpty) s.numarDocument.trim(),
@@ -361,7 +417,9 @@ List<pw.TableRow> _randSedinta(
         if (s.solutieSumar.trim().isNotEmpty)
           pw.Text(
             s.solutieSumar.trim(),
-            style: taiatSol ? st(8.5, culoare: _griDeschis, taiat: true) : st(8.5),
+            style: taiatSol
+                ? st(8.5, culoare: _griDeschis, taiat: true)
+                : st(8.5),
           ),
         if (s.solutie.trim().isEmpty && s.solutieSumar.trim().isEmpty)
           pw.Text(
@@ -406,4 +464,5 @@ String _complet(Dosar d) {
   return '';
 }
 
-String _majuscula(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+String _majuscula(String s) =>
+    s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';

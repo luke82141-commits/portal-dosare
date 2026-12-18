@@ -250,6 +250,7 @@ function pornesteCont(config) {
   }
 
   const calendar = { token: null, pana: 0 };
+  const drive = { token: null, pana: 0 };
   window.portalCont = {
     email: null,
     nume: null,
@@ -279,8 +280,24 @@ function pornesteCont(config) {
       calendar.pana = Date.now() + 55 * 60 * 1000;
       return calendar.token;
     },
+    // Acces la Google Drive pentru backup, cerut tot din clic. Doar fișierele
+    // create de site (drive.file): nu vede restul Drive-ului.
+    tokenDrive: async (interactiv) => {
+      if (drive.token && Date.now() < drive.pana) return drive.token;
+      if (!interactiv || !auth.currentUser) return null;
+      const p = new GoogleAuthProvider();
+      p.addScope('https://www.googleapis.com/auth/drive.file');
+      p.setCustomParameters({ login_hint: auth.currentUser.email || '' });
+      const r = await reauthenticateWithPopup(auth.currentUser, p);
+      const cred = GoogleAuthProvider.credentialFromResult(r);
+      if (!cred || !cred.accessToken) return null;
+      drive.token = cred.accessToken;
+      drive.pana = Date.now() + 55 * 60 * 1000;
+      return drive.token;
+    },
     iesire: async () => {
       calendar.token = null;
+      drive.token = null;
       await sincronizeazaAplicatia();
       await salveaza();
       stergePreferinte();

@@ -17,7 +17,10 @@ FisaDosar fisaPentru(Dosar d) {
   final b = BibliotecaService.instance;
   final etape = etapeDosar(d, b.dosare);
   final cheiEtape = {for (final e in etape) e.cheie};
-  final salvate = [for (final s in b.dosare) if (cheiEtape.contains(s.dosar.cheie)) s];
+  final salvate = [
+    for (final s in b.dosare)
+      if (cheiEtape.contains(s.dosar.cheie)) s,
+  ];
   final clasatLa = ClasareService.instance.clasate[d.numar];
   final scos = [for (final s in salvate) s.scosDePePortal].nonNulls.toList();
   final stare = [
@@ -46,20 +49,32 @@ Future<FonturiFisa> _fonturi() async {
 
 /// Creează fișa (sau fișele, într-un singur PDF) și o descarcă pe site, ori
 /// o dă la partajare / salvare pe telefon.
-Future<void> descarcaFise(BuildContext context, List<Dosar> dosare, {Rect? origine}) async {
+Future<void> descarcaFise(
+  BuildContext context,
+  List<Dosar> dosare, {
+  Rect? origine,
+}) async {
   if (dosare.isEmpty) return;
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
     final fise = [for (final d in dosare) fisaPentru(d)];
-    final date = await fisaDosarPdf(fise, await _fonturi(), acum: DateTime.now());
+    final date = await fisaDosarPdf(
+      fise,
+      await _fonturi(),
+      acum: DateTime.now(),
+    );
     await salveazaSauTrimite(
       numeFisierFisa(fise),
       date,
       'application/pdf',
-      subiect: fise.length == 1 ? 'Fișa dosarului ${fise.single.numar}' : 'Fișe dosare',
+      subiect: fise.length == 1
+          ? 'Fișa dosarului ${fise.single.numar}'
+          : 'Fișe dosare',
       origine: origine,
     );
   } catch (e) {
-    messenger?.showSnackBar(SnackBar(content: Text('Fișa nu a putut fi creată: $e')));
+    messenger?.showSnackBar(
+      SnackBar(content: Text('Fișa nu a putut fi creată: $e')),
+    );
   }
 }
