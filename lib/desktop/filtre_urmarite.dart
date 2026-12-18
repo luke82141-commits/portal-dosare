@@ -474,6 +474,18 @@ class _ListaBifeState extends State<_ListaBife> {
           Divider(height: 12, color: D.linieFina),
           Row(
             children: [
+              if (vizibile.isNotEmpty)
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    foregroundColor: D.navy,
+                    side: BorderSide(color: D.navy),
+                  ),
+                  onPressed: alese.containsAll(vizibile)
+                      ? null
+                      : () => _schimba(() => alese.addAll(vizibile)),
+                  child: Text('Bifează toate (${vizibile.length})'),
+                ),
               TextButton(
                 onPressed: alese.isEmpty && !(widget.cuPerioada && p != null)
                     ? null

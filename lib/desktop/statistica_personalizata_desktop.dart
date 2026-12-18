@@ -662,6 +662,12 @@ class _AlegePartiState extends State<_AlegeParti> {
             (t.isEmpty || ClientService.numeParte(p.$1).contains(t)))
           p,
     ];
+    // „Bifează toate” ia doar părțile găsite de căutare (sau toate, fără căutare).
+    final gasite = [
+      for (final p in widget.parti)
+        if (t.isEmpty || ClientService.numeParte(p.$1).contains(t)) p.$1,
+    ];
+    final toateBifate = gasite.every((n) => _bifate.containsKey(ClientService.numeParte(n)));
     return AlertDialog(
       backgroundColor: D.panou,
       titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 6),
@@ -741,6 +747,17 @@ class _AlegePartiState extends State<_AlegeParti> {
         ),
       ),
       actions: [
+        if (gasite.isNotEmpty)
+          OutlinedButton(
+            onPressed: toateBifate
+                ? null
+                : () => setState(() {
+                    for (final n in gasite) {
+                      _bifate.putIfAbsent(ClientService.numeParte(n), () => n);
+                    }
+                  }),
+            child: Text('Bifează toate (${gasite.length})'),
+          ),
         if (_bifate.isNotEmpty)
           TextButton(onPressed: () => setState(_bifate.clear), child: const Text('Debifează tot')),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Renunță')),

@@ -998,6 +998,24 @@ class _BifeState<T> extends State<_Bife<T>> {
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               child: Row(
                 children: [
+                  // La ani, „Toți anii” = nimic bifat, deci nu mai trebuie.
+                  if (widget.golInseamna == null) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed:
+                            vizibile.isEmpty ||
+                                vizibile.every((o) => _alese.contains(o.$1))
+                            ? null
+                            : () => setState(
+                                () => _alese.addAll([
+                                  for (final o in vizibile) o.$1,
+                                ]),
+                              ),
+                        child: Text('Bifează toate (${vizibile.length})'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _alese.isEmpty
@@ -1006,7 +1024,13 @@ class _BifeState<T> extends State<_Bife<T>> {
                       child: Text(widget.golInseamna ?? 'Debifează tot'),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
                   Expanded(
                     child: FilledButton(
                       onPressed: () => Navigator.pop(context, _alese.toList()),
