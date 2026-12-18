@@ -6,6 +6,7 @@ import '../services/clasare_service.dart';
 import '../services/client_service.dart';
 import '../services/excel_service.dart' show ultimaHotarare;
 import '../services/statistica_personalizata.dart' show etapePeNumar;
+import '../widgets/fisa_dosar_actiune.dart';
 import 'dosar_desktop.dart' show numeEtapa, numeFrumos;
 import 'filtre_urmarite.dart';
 import 'shell_desktop.dart';
@@ -191,7 +192,12 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
         if (_pagina >= pagini) _pagina = pagini - 1;
         final deLa = _pagina * _peP;
         final panaLa = (deLa + _peP).clamp(0, total);
-        _bifate.retainAll({for (final p in propuse) p.numar});
+        final dinFila = switch (_fila) {
+          _Fila.propuse => [for (final p in propuse) p.numar],
+          _Fila.asteapta => [for (final p in asteapta) p.numar],
+          _Fila.clasate => [for (final c in clasate) c.$1],
+        };
+        _bifate.retainAll(dinFila);
 
         return SingleChildScrollView(
           controller: _scroll,
@@ -202,6 +208,16 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
               AntetPagina(
                 'Clasare',
                 actiuni: [
+                  if (_bifate.isNotEmpty)
+                    Buton(
+                      'Fișe PDF (${_bifate.length})',
+                      icon: Icons.download_outlined,
+                      onPressed: () => descarcaFise(context, [
+                        for (final n in dinFila)
+                          if (_bifate.contains(n))
+                            if (_peNumar[n] case final g?) g.last.dosar,
+                      ]),
+                    ),
                   if (_fila == _Fila.propuse)
                     Buton(
                       _bifate.isEmpty ? 'Clasează' : 'Clasează (${_bifate.length})',
@@ -240,8 +256,8 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
               Panou(
                 child: switch (_fila) {
                   _Fila.propuse => _tabelPropuse(propuse.sublist(deLa, panaLa), propuse, nav),
-                  _Fila.asteapta => _tabelAsteapta(asteapta.sublist(deLa, panaLa), nav),
-                  _Fila.clasate => _tabelClasate(clasate.sublist(deLa, panaLa), nav),
+                  _Fila.asteapta => _tabelAsteapta(asteapta.sublist(deLa, panaLa), dinFila, nav),
+                  _Fila.clasate => _tabelClasate(clasate.sublist(deLa, panaLa), dinFila, nav),
                 },
               ),
               if (_fila != _Fila.clasate) ...[
@@ -439,6 +455,24 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
     ],
   );
 
+  Widget _bifaToate(List<String> toate) {
+    final toateBifate = toate.isNotEmpty && toate.every(_bifate.contains);
+    return Checkbox(
+      value: toateBifate,
+      visualDensity: VisualDensity.compact,
+      onChanged: toate.isEmpty
+          ? null
+          : (_) => setState(() => toateBifate ? _bifate.clear() : _bifate.addAll(toate)),
+    );
+  }
+
+  Widget _bifa(String numar) => Checkbox(
+    value: _bifate.contains(numar),
+    visualDensity: VisualDensity.compact,
+    onChanged: (_) =>
+        setState(() => _bifate.contains(numar) ? _bifate.remove(numar) : _bifate.add(numar)),
+  );
+
   Widget _tabelPropuse(
     List<PropunereClasare> pagina,
     List<PropunereClasare> toate,
@@ -495,9 +529,14 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
     );
   }
 
-  Widget _tabelAsteapta(List<PropunereClasare> pagina, NavigareDesktop nav) => Tabel(
-    coloane: const ['Dosar', 'Părți', 'Ultima etapă', 'Rămâne definitivă'],
-    flex: const [18, 26, 24, 30],
+  Widget _tabelAsteapta(
+    List<PropunereClasare> pagina,
+    List<String> toate,
+    NavigareDesktop nav,
+  ) => Tabel(
+    coloane: const ['', 'Dosar', 'Părți', 'Ultima etapă', 'Rămâne definitivă'],
+    flex: const [3, 18, 26, 24, 30],
+    antet: [_bifaToate(toate)],
     gol: const PanouGol(
       icon: Icons.hourglass_empty,
       titlu: 'Niciun dosar în termen de atac',
@@ -507,6 +546,7 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
     randuri: [
       for (final p in pagina)
         [
+          _bifa(p.numar),
           _dosar(p.etape),
           _parti(p.ultima.dosar),
           _etapa(p.ultima.dosar, p.hotarare),
@@ -517,10 +557,12 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
 
   Widget _tabelClasate(
     List<(String, DateTime, List<DosarSalvat>)> pagina,
+    List<String> toate,
     NavigareDesktop nav,
   ) => Tabel(
-    coloane: const ['Dosar', 'Părți', 'Ultima etapă', 'Clasat', ''],
-    flex: const [18, 26, 24, 14, 16],
+    coloane: const ['', 'Dosar', 'Părți', 'Ultima etapă', 'Clasat', ''],
+    flex: const [3, 18, 26, 24, 14, 16],
+    antet: [_bifaToate(toate)],
     gol: const PanouGol(
       icon: Icons.inventory_2_outlined,
       titlu: 'Niciun dosar clasat',
@@ -530,6 +572,7 @@ class _ClasareDesktopState extends State<ClasareDesktop> {
     randuri: [
       for (final (numar, la, etape) in pagina)
         [
+          _bifa(numar),
           _dosar(etape),
           _parti(etape.last.dosar),
           _etapa(etape.last.dosar, null),
