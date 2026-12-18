@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/fisa_dosar_actiune.dart';
 import '../models/dosar_model.dart';
 import '../services/biblioteca_service.dart';
 import '../services/clasare_service.dart';
@@ -305,6 +306,18 @@ class _ClasareScreenState extends State<ClasareScreen> {
                   icon: const Icon(Icons.inventory_2_outlined),
                   label: Text('Clasează toate (${propuse.length})'),
                   onPressed: () => _claseaza([for (final p in propuse) p.numar]),
+                ),
+              ],
+              if (total > 0) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: Text(total == 1 ? 'Fișa PDF' : 'Fișe PDF ($total)'),
+                  onPressed: () => descarcaFise(context, switch (_fila) {
+                    _Fila.propuse => [for (final p in propuse) p.ultima.dosar],
+                    _Fila.asteapta => [for (final p in asteapta) p.ultima.dosar],
+                    _Fila.clasate => [for (final c in clasate) c.$3.last.dosar],
+                  }),
                 ),
               ],
               const SizedBox(height: 4),

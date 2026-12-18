@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../utils/formatare.dart';
 import '../utils/ruta.dart';
 import '../utils/termene.dart';
+import '../widgets/fisa_dosar_actiune.dart';
 import '../widgets/comutare_monitorizare.dart';
 import '../widgets/elemente.dart';
 import '../widgets/parcurs_dosar.dart';
@@ -272,17 +273,45 @@ class _Antet extends StatelessWidget {
                       );
                     },
                   ),
-                  IconButton(
-                    tooltip: 'Copiază numărul dosarului',
-                    color: alb,
-                    icon: const Icon(Icons.copy),
-                    onPressed: () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      await Clipboard.setData(ClipboardData(text: dosar.numar));
-                      messenger.showSnackBar(
-                        SnackBar(content: Text('Numărul ${dosar.numar} a fost copiat.')),
-                      );
+                  PopupMenuButton<int>(
+                    tooltip: 'Mai multe',
+                    iconColor: alb,
+                    onSelected: (v) async {
+                      if (v == 1) {
+                        final messenger = ScaffoldMessenger.of(context);
+                        await Clipboard.setData(ClipboardData(text: dosar.numar));
+                        messenger.showSnackBar(
+                          SnackBar(content: Text('Numărul ${dosar.numar} a fost copiat.')),
+                        );
+                      } else if (v == 2 && context.mounted) {
+                        final cutie = context.findRenderObject() as RenderBox?;
+                        await descarcaFise(
+                          context,
+                          [dosar],
+                          origine: cutie == null
+                              ? null
+                              : cutie.localToGlobal(Offset.zero) & cutie.size,
+                        );
+                      }
                     },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: 1,
+                        child: ListTile(
+                          leading: Icon(Icons.copy),
+                          title: Text('Copiază numărul'),
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 2,
+                        child: ListTile(
+                          leading: Icon(Icons.picture_as_pdf_outlined),
+                          title: Text('Fișa dosarului (PDF)'),
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ],
                   ),
                   IconButton(
                     tooltip: monitorizat ? 'Oprește monitorizarea' : 'Monitorizează dosarul',

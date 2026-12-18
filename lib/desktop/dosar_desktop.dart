@@ -9,6 +9,7 @@ import '../services/monitorizare_service.dart';
 import '../services/raport_service.dart' show numeSolutieDetaliat;
 import '../utils/ruta.dart';
 import '../widgets/parcurs_dosar.dart';
+import '../widgets/fisa_dosar_actiune.dart';
 import '../widgets/partea_mea.dart';
 import 'date_desktop.dart';
 import 'notificari_desktop.dart' show descompuneSchimbarea, culoriTip, TipNotificare;
@@ -341,6 +342,12 @@ class _DosarDesktopState extends State<DosarDesktop> {
               icon: Icons.place_outlined,
               onPressed: () =>
                   launchUrl(rutaGoogleMaps(dosar.instanta), mode: LaunchMode.externalApplication),
+            ),
+            const SizedBox(width: 10),
+            Buton(
+              'Fișa PDF',
+              icon: Icons.download_outlined,
+              onPressed: () => descarcaFise(context, [dosar]),
             ),
             const SizedBox(width: 10),
             Buton(
