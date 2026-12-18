@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'clasare_service.dart';
+
 import '../models/dosar_model.dart';
 import 'comparator_dosar.dart';
 import 'iccj_service.dart';
@@ -21,7 +23,10 @@ class RezultatVerificare {
 /// alt isolate și scrie în același loc, de aceea fiecare operație recitește
 /// întâi starea de pe disc.
 class BibliotecaService extends ChangeNotifier {
-  BibliotecaService._();
+  BibliotecaService._() {
+    // Clasarea schimbă ce e la Urmărite: ecranele care ascultă biblioteca se redesenează.
+    ClasareService.instance.addListener(notifyListeners);
+  }
   static final BibliotecaService instance = BibliotecaService._();
 
   static const _cheieDosare = 'biblioteca_dosare_v1';
@@ -39,8 +44,18 @@ class BibliotecaService extends ChangeNotifier {
 
   bool contine(String cheie) => _dosare.any((d) => d.dosar.cheie == cheie);
 
-  /// Numerele distincte de dosar urmărite (o interogare pe portal per număr).
-  Set<String> get numereUrmarite => {for (final d in _dosare) d.dosar.numar};
+  /// Dosarele urmărite fără cele clasate (vezi [ClasareService]).
+  List<DosarSalvat> get urmarite => [
+    for (final d in _dosare)
+      if (!ClasareService.instance.esteClasat(d.dosar.numar)) d,
+  ];
+
+  /// Numerele distincte de dosar urmărite (o interogare pe portal per număr);
+  /// cele clasate nu se mai verifică.
+  Set<String> get numereUrmarite => {
+    for (final d in _dosare)
+      if (!ClasareService.instance.esteClasat(d.dosar.numar)) d.dosar.numar,
+  };
 
   Future<void> incarca() async {
     final prefs = await SharedPreferences.getInstance();

@@ -265,8 +265,12 @@ class Tabel extends StatelessWidget {
   /// Rândurile schimbate de curând: bară aurie și fundal cald (macheta 12).
   /// true = în ultimele 24 h, false = în ultimele 3 zile, null = nimic.
   final bool? Function(int)? proaspat;
+
+  /// Celule de antet care înlocuiesc textul primelor coloane (ex. o bifă).
+  final List<Widget> antet;
   const Tabel({
     super.key,
+    this.antet = const [],
     required this.coloane,
     required this.flex,
     required this.randuri,
@@ -293,7 +297,10 @@ class Tabel extends StatelessWidget {
       Container(
         color: D.antetTabel,
         padding: const EdgeInsets.fromLTRB(20, 10, 4, 10),
-        child: _rand([for (final c in coloane) Text(c.toUpperCase(), style: stilAntetTabel)]),
+        child: _rand([
+          for (final (i, c) in coloane.indexed)
+            i < antet.length ? antet[i] : Text(c.toUpperCase(), style: stilAntetTabel),
+        ]),
       ),
       Divider(height: 1, color: D.linie),
       if (randuri.isEmpty && gol != null) gol!,

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/backup_service.dart';
 import '../services/biblioteca_service.dart';
+import '../services/clasare_service.dart';
 import '../services/cautari_recente_service.dart';
 import '../services/client_service.dart';
 import '../services/culori_service.dart';
@@ -46,6 +47,7 @@ class ContMobil extends ChangeNotifier {
     'clientul_meu_v1',
     'partile_mele_v1',
     'statistici_salvate_v1',
+    'dosare_clasate_v1',
     'termene_procedurale_v1',
     'legislatie_acte_salvate',
     'tema_v1',
@@ -314,6 +316,7 @@ class ContMobil extends ChangeNotifier {
   }
 
   Future<void> _reincarcaEcranele() async {
+    await ClasareService.instance.incarca();
     await BibliotecaService.instance.incarca();
     await CuloriDosareService.instance.incarca();
     await PartiUrmariteService.instance.incarca();

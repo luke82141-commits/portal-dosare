@@ -8,6 +8,7 @@ import 'package:workmanager/workmanager.dart';
 import '../models/dosar_model.dart';
 import '../utils/formatare.dart';
 import 'biblioteca_service.dart';
+import 'clasare_service.dart';
 import 'iccj_service.dart';
 import 'monitor_oficial_service.dart';
 import 'sursa_legislatie_mo.dart';
@@ -422,10 +423,11 @@ class MonitorizareService {
   }) async {
     final biblioteca = BibliotecaService.instance;
     await biblioteca.incarca();
+    await ClasareService.instance.incarca();
     // Dosarele Înaltei Curți nu sunt pe portal.just.ro: le întreabă serviciul
     // ÎCCJ, și doar în fereastra lui de noapte.
     final numereIccj = {
-      for (final d in biblioteca.dosare)
+      for (final d in biblioteca.urmarite)
         if (d.dosar.institutie == codIccj) d.dosar.numar,
     };
     final numere = doarIccj ? <String>{} : biblioteca.numereUrmarite.difference(numereIccj);

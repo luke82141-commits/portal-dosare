@@ -20,6 +20,7 @@ import 'cautare_desktop.dart';
 import 'dosar_desktop.dart';
 import 'stil.dart';
 import 'calculator_desktop.dart';
+import 'clasare_desktop.dart';
 import 'calendar_desktop.dart';
 import 'notificari_desktop.dart';
 import 'statistici_desktop.dart';
@@ -36,6 +37,7 @@ enum Sectiune {
   instante('Instanțe', Icons.account_balance_outlined),
   parti('Părți urmărite', Icons.person_search_outlined),
   calculator('Calculator termene', Icons.calculate_outlined),
+  clasare('Clasare', Icons.inventory_2_outlined),
   iccj('Dosar la Înalta Curte', Icons.gavel_outlined),
   rezumat('Rezumatul zilnic', Icons.wb_sunny_outlined),
   monitorOficial('Monitorul Oficial', Icons.newspaper_outlined),
@@ -56,7 +58,13 @@ const _principale = [
   Sectiune.calendar,
   Sectiune.notificari,
 ];
-const _unelte = [Sectiune.instante, Sectiune.parti, Sectiune.calculator, Sectiune.iccj];
+const _unelte = [
+  Sectiune.instante,
+  Sectiune.parti,
+  Sectiune.calculator,
+  Sectiune.clasare,
+  Sectiune.iccj,
+];
 // Fostele funcții „Pro”: acum toate disponibile, tot sub „Unelte”.
 const _pro = [
   Sectiune.legislatie,
@@ -118,6 +126,7 @@ class _ShellDesktopState extends State<ShellDesktop> {
     Sectiune.instante => const _Centrat(InstanteScreen()),
     Sectiune.parti => const _Centrat(PartiUrmariteScreen()),
     Sectiune.calculator => const CalculatorDesktop(),
+    Sectiune.clasare => const ClasareDesktop(),
     Sectiune.rezumat => const _Centrat(RezumatZilnicScreen()),
     Sectiune.monitorOficial => const _Centrat(MonitorOficialScreen()),
     Sectiune.rapoarte => const RapoarteDesktop(),
@@ -301,7 +310,7 @@ class _MeniuLateral extends StatelessWidget {
               builder: (context, _) {
                 final b = BibliotecaService.instance;
                 int? numar(Sectiune s) => switch (s) {
-                  Sectiune.urmarite => b.dosare.isEmpty ? null : b.dosare.length,
+                  Sectiune.urmarite => b.numereUrmarite.isEmpty ? null : b.numereUrmarite.length,
                   Sectiune.notificari => b.totalNecitite == 0 ? null : b.totalNecitite,
                   _ => null,
                 };

@@ -139,7 +139,7 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
         ]),
         builder: (context, _) {
           final biblioteca = BibliotecaService.instance;
-          final dosare = ordineUrmarite(biblioteca.dosare, sortare: _sortare);
+          final dosare = ordineUrmarite(biblioteca.urmarite, sortare: _sortare);
           final potrivite = _filtru.isEmpty
               ? dosare
               : [
