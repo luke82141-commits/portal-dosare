@@ -554,7 +554,7 @@ class _Solutii extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              nume,
+              etichetaSolutieRaport(nume),
               style: TextStyle(fontSize: sub ? 13.5 : 14, color: sub ? D.textMediu : D.text),
             ),
           ),
@@ -579,7 +579,7 @@ class _Solutii extends StatelessWidget {
             style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: D.text),
           ),
           const SizedBox(height: 3),
-          Text('Pe soluția dată efectiv', style: stilMic),
+          Text('Față de partea mea', style: stilMic),
           const SizedBox(height: 16),
           if (total > 0)
             ClipRRect(
@@ -594,7 +594,7 @@ class _Solutii extends StatelessWidget {
                       Expanded(
                         flex: n,
                         child: Tooltip(
-                          message: '$nume: $n (${proc(n)})',
+                          message: '${etichetaSolutieRaport(nume)}: $n (${proc(n)})',
                           child: ColoredBox(
                             color: culoareCategorie(nume),
                             child: const SizedBox.expand(),
