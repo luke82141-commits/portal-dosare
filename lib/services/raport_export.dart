@@ -61,7 +61,7 @@ const maximSolutieRaport = 1600;
 /// Textul soluției, întreg dacă nu e foarte lung; altfel tăiat la sfârșitul
 /// unei fraze, cu trimitere la portal.
 String solutieIntreaga(String text) {
-  final t = text.replaceAll(RegExp(r'[ \t]+'), ' ').trim();
+  final t = textPentruPdf(text).replaceAll(RegExp(r'[ \t]+'), ' ').trim();
   if (t.length <= maximSolutieRaport) return t;
   final bucata = t.substring(0, maximSolutieRaport);
   final punct = bucata.lastIndexOf(RegExp(r'[.;]\s'));
