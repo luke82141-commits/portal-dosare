@@ -409,14 +409,14 @@ List<pw.TableRow> _randSedinta(
       children: [
         if (s.solutie.trim().isNotEmpty)
           pw.Text(
-            s.solutie.trim(),
+            textPentruPdf(s.solutie).trim(),
             style: taiatSol
                 ? st(9, culoare: _griDeschis, taiat: true)
                 : st(9, font: f.semibold),
           ),
         if (s.solutieSumar.trim().isNotEmpty)
           pw.Text(
-            s.solutieSumar.trim(),
+            textPentruPdf(s.solutieSumar).trim(),
             style: taiatSol
                 ? st(8.5, culoare: _griDeschis, taiat: true)
                 : st(8.5),
