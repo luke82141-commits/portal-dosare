@@ -193,6 +193,7 @@ class _MonitorOficialDesktopState extends State<MonitorOficialDesktop> {
   String? _emitent;
   bool _totiEmitentii = false;
   bool _seIncarca = false;
+  int? _aduse;
   String? _eroare;
 
   DateTime get _acum => widget.acum ?? DateTime.now();
@@ -220,9 +221,17 @@ class _MonitorOficialDesktopState extends State<MonitorOficialDesktop> {
     setState(() {
       _seIncarca = true;
       _eroare = null;
+      _aduse = null;
     });
     try {
-      await _mo.aduce(_zi, acum: _acum, fortat: fortat);
+      await _mo.aduce(
+        _zi,
+        acum: _acum,
+        fortat: fortat,
+        progres: (n) {
+          if (mounted) setState(() => _aduse = n);
+        },
+      );
     } catch (e) {
       _eroare = e is MonitorOficialException
           ? e.mesaj
@@ -335,9 +344,36 @@ class _MonitorOficialDesktopState extends State<MonitorOficialDesktop> {
     List<DomeniuInteres> domenii,
   ) {
     if (_seIncarca && acte == null) {
-      return const Panou(
-        padding: EdgeInsets.all(48),
-        child: Center(child: CircularProgressIndicator()),
+      final n = _aduse;
+      return Panou(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
+        child: Center(
+          child: Column(
+            children: [
+              const SizedBox(width: 30, height: 30, child: CircularProgressIndicator()),
+              const SizedBox(height: 18),
+              Text(
+                'Aduc actele de pe Portalul Legislativ…',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: D.text),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                n == null || n == 0
+                    ? 'Mă conectez la legislatie.just.ro'
+                    : n == 1
+                    ? '1 act adus până acum'
+                    : '$n acte aduse până acum',
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: D.navy),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Prima deschidere a unei zile durează câteva secunde. Apoi ziua rămâne salvată.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12.5, color: D.textSecundar),
+              ),
+            ],
+          ),
+        ),
       );
     }
     if (_eroare != null && acte == null) {

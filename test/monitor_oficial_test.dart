@@ -35,7 +35,7 @@ class _SursaFalsa implements SursaMonitorOficial {
   String get nume => 'test';
 
   @override
-  Future<List<ActPublicat>> actePublicate(DateTime zi) async {
+  Future<List<ActPublicat>> actePublicate(DateTime zi, {void Function(int acte)? progres}) async {
     cereri.add(zi);
     return zile[zi] ?? const [];
   }
