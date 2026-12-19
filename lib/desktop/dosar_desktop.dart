@@ -21,7 +21,10 @@ import 'stil.dart';
 class DosarDesktop extends StatefulWidget {
   final Dosar dosar;
   final DateTime? acum;
-  const DosarDesktop({super.key, required this.dosar, this.acum});
+
+  /// Unde te întoarce butonul de sus („Statistici”, „dosarul 1234/299/2026”).
+  final String? inapoi;
+  const DosarDesktop({super.key, required this.dosar, this.acum, this.inapoi});
 
   @override
   State<DosarDesktop> createState() => _DosarDesktopState();
@@ -274,9 +277,14 @@ class _DosarDesktopState extends State<DosarDesktop> {
 
   /// „Scos de pe portal · 18.12.2026” (sau „Fond scos…” dacă doar o etapă).
   static String? _scos(List<DosarSalvat> salvate) {
-    final scoase = [for (final s in salvate) if (s.scosDePePortal != null) s];
+    final scoase = [
+      for (final s in salvate)
+        if (s.scosDePePortal != null) s,
+    ];
     if (scoase.isEmpty) return null;
-    final cand = dataScurta(scoase.map((s) => s.scosDePePortal!).reduce((a, b) => a.isBefore(b) ? a : b));
+    final cand = dataScurta(
+      scoase.map((s) => s.scosDePePortal!).reduce((a, b) => a.isBefore(b) ? a : b),
+    );
     if (scoase.length == salvate.length) return 'Scos de pe portal · $cand';
     return '${scoase.map((s) => numeEtapa(s.dosar)).join(', ')} scos de pe portal · $cand';
   }
@@ -302,11 +310,19 @@ class _DosarDesktopState extends State<DosarDesktop> {
       children: [
         Row(
           children: [
-            InkWell(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: Text('Dosare urmărite', style: stilMic.copyWith(fontSize: 13)),
-            ),
-            Text('  ›  ', style: stilMic.copyWith(fontSize: 13)),
+            if (Navigator.of(context).canPop())
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: D.navy,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                ),
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.arrow_back, size: 18),
+                label: Text(widget.inapoi == null ? 'Înapoi' : 'Înapoi la ${widget.inapoi}'),
+              ),
+            if (Navigator.of(context).canPop())
+              Text('  ›  ', style: stilMic.copyWith(fontSize: 13)),
             Text(dosar.numar, style: TextStyle(fontSize: 13, color: D.textMediu)),
           ],
         ),
@@ -907,11 +923,7 @@ class _Parti extends StatelessWidget {
             dreapta: areMea
                 ? Text(
                     mele == 1 ? '★ Partea mea' : '★ Părțile mele · $mele',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: D.auriu,
-                    ),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: D.auriu),
                   )
                 : Text('${dosar.parti.length}', style: stilMic),
           ),

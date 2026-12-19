@@ -79,7 +79,7 @@ const _pro = [
 class NavigareDesktop extends InheritedWidget {
   final void Function(Sectiune s) mergiLa;
   final void Function(CautareRecenta c) cauta;
-  final void Function(Dosar d) deschideDosar;
+  final Future<void> Function(Dosar d) deschideDosar;
 
   const NavigareDesktop({
     super.key,
@@ -144,6 +144,7 @@ class _ShellDesktopState extends State<ShellDesktop> {
       });
       return;
     }
+    _deschise.clear();
     setState(() => _sectiune = s);
     _navigator.currentState?.pushAndRemoveUntil(
       PageRouteBuilder(
@@ -161,8 +162,23 @@ class _ShellDesktopState extends State<ShellDesktop> {
     _mergiLa(Sectiune.cautare);
   }
 
-  void _deschideDosar(Dosar d) {
-    _navigator.currentState?.push(MaterialPageRoute(builder: (_) => DosarDesktop(dosar: d)));
+  /// Dosarele deschise unul din altul, ca butonul „Înapoi” să spună unde duce.
+  final _deschise = <String>[];
+
+  Future<void> _deschideDosar(Dosar d) async {
+    final nav = _navigator.currentState;
+    if (nav == null) return;
+    final inapoi = _deschise.isEmpty ? _sectiune.eticheta : 'dosarul ${_deschise.last}';
+    _deschise.add(d.numar);
+    try {
+      await nav.push(
+        MaterialPageRoute(
+          builder: (_) => DosarDesktop(dosar: d, inapoi: inapoi),
+        ),
+      );
+    } finally {
+      if (_deschise.isNotEmpty) _deschise.removeLast();
+    }
   }
 
   Future<void> _verificaAcum() async {
@@ -444,10 +460,7 @@ class _ContulMeu extends StatelessWidget {
           }
         },
         itemBuilder: (_) => [
-          const PopupMenuItem(
-            value: 'backup',
-            child: Text('Backup și Google Drive'),
-          ),
+          const PopupMenuItem(value: 'backup', child: Text('Backup și Google Drive')),
           const PopupMenuItem(value: 'sugestie', child: Text('Trimite o sugestie')),
           if (ContWeb.activ) const PopupMenuItem(value: 'iesire', child: Text('Ieși din cont')),
         ],
