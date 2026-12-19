@@ -85,7 +85,7 @@ class SursaLegislatieMO implements SursaMonitorOficial {
   String get nume => 'Portalul Legislativ (legislatie.just.ro)';
 
   @override
-  Future<List<ActPublicat>> actePublicate(DateTime zi) async {
+  Future<List<ActPublicat>> actePublicate(DateTime zi, {void Function(int acte)? progres}) async {
     final cerere = CerereLegislatie(titlu: frazaZi(zi), an: zi.year);
     final acte = <ActPublicat>[];
     final vazute = <String>{};
@@ -101,6 +101,7 @@ class SursaLegislatieMO implements SursaMonitorOficial {
         final x = actPublicatDin(a, zi);
         if (x != null && vazute.add(x.cheie)) acte.add(x);
       }
+      progres?.call(acte.length);
       if (!pagina.maiSunt) break;
     }
     return acte;

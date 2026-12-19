@@ -506,7 +506,8 @@ abstract class SursaMonitorOficial {
   String get nume;
 
   /// Actele din toate Monitoarele (inclusiv „bis”) apărute în [zi].
-  Future<List<ActPublicat>> actePublicate(DateTime zi);
+  /// [progres] primește câte acte s-au adus până acum.
+  Future<List<ActPublicat>> actePublicate(DateTime zi, {void Function(int acte)? progres});
 }
 
 class MonitorOficialException implements Exception {
@@ -687,7 +688,12 @@ class MonitorOficialService extends ChangeNotifier {
   /// Aduce actele din [zi] de la sursă (dacă nu le avem deja proaspete) și le
   /// ține minte. Ziua de ieri se mai cere o dată dimineața, pentru Monitoarele
   /// apărute seara târziu. Întoarce null dacă nu e nicio sursă.
-  Future<List<ActPublicat>?> aduce(DateTime zi, {required DateTime acum, bool fortat = false}) async {
+  Future<List<ActPublicat>?> aduce(
+    DateTime zi, {
+    required DateTime acum,
+    bool fortat = false,
+    void Function(int acte)? progres,
+  }) async {
     final s = sursa;
     if (s == null) return acteDin(zi);
     final k = _ziIso(zi);
@@ -700,7 +706,7 @@ class MonitorOficialService extends ChangeNotifier {
             ? !la.isBefore(DateTime(ziua.year, ziua.month, ziua.day + 1, 6))
             : acum.difference(la) < intervalAzi);
     if (proaspat && !fortat) return _acte[k];
-    final acte = await s.actePublicate(ziua);
+    final acte = await s.actePublicate(ziua, progres: progres);
     _acte[k] = acte;
     _verificatLa[k] = acum;
     await _salveazaActe();
