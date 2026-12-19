@@ -294,9 +294,11 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
               Panou(
                 child: PanouGol(
                   icon: Icons.query_stats,
-                  titlu: _c.cuParte && _c.parti.isEmpty ? 'Alege părțile' : 'Nimic de numărat',
+                  titlu: _c.cuParte && _c.parti.isEmpty
+                      ? 'Nicio parte a mea marcată'
+                      : 'Nimic de numărat',
                   text: _c.cuParte && _c.parti.isEmpty
-                      ? 'Apasă pe „Alege părțile” și bifează-le din listă.'
+                      ? 'Marchează-le în Dosare urmărite → Părțile mele, sau alege altele aici.'
                       : 'Schimbă perioada sau filtrele.',
                 ),
               )
@@ -425,10 +427,8 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
                   const SizedBox(height: 10),
                   if (_c.cuParte)
                     _Alegere(
-                      text: _c.parti.isEmpty ? 'Alege părțile' : _numeParti(_c.parti),
-                      sub: _c.parti.isEmpty
-                          ? '${parti.length} părți în dosarele filtrate'
-                          : descriereParte,
+                      text: _c.parti.isEmpty ? '★ Părțile mele' : _numeParti(_c.parti),
+                      sub: _c.parti.isEmpty ? 'marcate în dosare · alege altele' : descriereParte,
                       onTap: () => _alegeParti(parti),
                     )
                   else
@@ -621,7 +621,7 @@ class _Meniu<T> extends StatelessWidget {
 
 /// „Exemplu Construct SRL”, „Exemplu Construct SRL și Alfa SRL”, „… și încă 2”.
 String _numeParti(List<String> parti) => switch (parti) {
-  [] => 'părțile alese',
+  [] => 'părțile mele',
   [final a] => numeFrumos(a),
   [final a, final b] => '${numeFrumos(a)} și ${numeFrumos(b)}',
   [final a, ...] => '${numeFrumos(a)} și încă ${parti.length - 1}',
@@ -685,7 +685,8 @@ class _AlegePartiState extends State<_AlegeParti> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${widget.parti.length} părți în dosarele care trec de filtrele alese.',
+              '${widget.parti.length} părți în dosarele care trec de filtrele alese. '
+              'Fără nicio bifă se folosesc părțile mele.',
               style: stilMic,
             ),
             const SizedBox(height: 10),

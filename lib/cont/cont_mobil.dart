@@ -55,6 +55,18 @@ class ContMobil extends ChangeNotifier {
     return _bazaWeb;
   }
 
+  // Baza are cât toate datele (peste 1 milion de caractere): o decodăm o
+  // singură dată, nu la fiecare verificare din 5 în 5 secunde (sacada).
+  String? _bazaText;
+  Map<String, String>? _bazaMap;
+
+  Map<String, String>? _bazaDecodata(String? text) {
+    if (text == null) return null;
+    if (identical(text, _bazaText) && _bazaMap != null) return _bazaMap;
+    _bazaText = text;
+    return _bazaMap = Map<String, String>.from(jsonDecode(text) as Map);
+  }
+
   Future<void> _scrieBaza(SharedPreferences prefs, String? text) async {
     if (kIsWeb) {
       _bazaWeb = text;
@@ -337,8 +349,15 @@ class ContMobil extends ChangeNotifier {
   static String? valoareLocala(SharedPreferences prefs, String cheie) {
     final v = prefs.get(cheie);
     if (v == null) return null;
-    return jsonEncode(v is List ? List<String>.from(v) : v);
+    // Valoarea nu s-a schimbat (același obiect): nu o mai codăm din nou.
+    final c = _codate[cheie];
+    if (c != null && identical(c.$1, v)) return c.$2;
+    final text = jsonEncode(v is List ? List<String>.from(v) : v);
+    _codate[cheie] = (v, text);
+    return text;
   }
+
+  static final _codate = <String, (Object, String)>{};
 
   static Future<void> scrieLocal(SharedPreferences prefs, String cheie, String? text) async {
     if (text == null) {
@@ -379,9 +398,7 @@ class ContMobil extends ChangeNotifier {
       final brut = await citesteBrut();
       final cont = asambleaza(brut);
       final bazaText = _citesteBaza(prefs);
-      final baza = bazaText == null
-          ? const <String, String>{}
-          : Map<String, String>.from(jsonDecode(bazaText) as Map);
+      final baza = _bazaDecodata(bazaText) ?? const <String, String>{};
       final primaData = bazaText == null;
 
       final deTrimis = <String, String?>{};
@@ -409,7 +426,10 @@ class ContMobil extends ChangeNotifier {
       // Bucățile unei valori se scriu împreună, deci contul nu rămâne
       // niciodată cu o valoare pe jumătate.
       await _scrie(deTrimis);
-      await _scrieBaza(prefs, jsonEncode(nouaBaza));
+      final textNou = jsonEncode(nouaBaza);
+      await _scrieBaza(prefs, textNou);
+      _bazaText = _citesteBaza(prefs);
+      _bazaMap = nouaBaza;
       ultimaSincronizare = DateTime.now();
       if (!kIsWeb) await _salveazaCont();
       if (schimbatLocal) await _reincarcaEcranele();
@@ -458,9 +478,8 @@ class ContMobil extends ChangeNotifier {
   /// Dacă ceva s-a schimbat aici de la ultima sincronizare.
   Future<bool> schimbatLocal() async {
     final prefs = await SharedPreferences.getInstance();
-    final bazaText = _citesteBaza(prefs);
-    if (bazaText == null) return true;
-    final baza = Map<String, String>.from(jsonDecode(bazaText) as Map);
+    final baza = _bazaDecodata(_citesteBaza(prefs));
+    if (baza == null) return true;
     for (final cheie in chei) {
       if (valoareLocala(prefs, cheie) != baza[cheie]) return true;
     }
