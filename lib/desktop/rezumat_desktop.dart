@@ -11,7 +11,8 @@ import '../services/sursa_legislatie_mo.dart';
 import '../services/termene_procedurale_service.dart';
 import '../web/cont.dart';
 import 'dosar_desktop.dart' show numeEtapa, numeFrumos;
-import 'monitor_oficial_desktop.dart' show FelAct, PastilaEmitent, abreviereAct, felAct;
+import 'monitor_oficial_desktop.dart'
+    show FelAct, PastilaEmitent, PastilaRezultat, abreviereAct, felAct;
 import 'notificari_desktop.dart' show TipNotificare, descompuneSchimbarea;
 import 'shell_desktop.dart';
 import 'stil.dart';
@@ -1139,6 +1140,7 @@ class _RandActState extends State<_RandAct> {
                           ),
                         ),
                         if (a.emitent.isNotEmpty) PastilaEmitent(a.emitent),
+                        if (a.rezultat != null) PastilaRezultat(a),
                       ],
                     ),
                     const SizedBox(height: 3),

@@ -32,6 +32,7 @@ ActPublicat? actPublicatDin(ActNormativ a, DateTime zi) {
   final mo = monitorDinPublicatie(a.publicatie);
   if (mo == null || mo.zi != DateTime(zi.year, zi.month, zi.day)) return null;
   final titlu = titluCurat(a.titlu);
+  final dec = emitentCuDispozitiv(a.emitent) ? rezultatDecizie(a.text) : null;
   return ActPublicat(
     tip: a.tipAct,
     numar: a.numar,
@@ -41,15 +42,53 @@ ActPublicat? actPublicatDin(ActNormativ a, DateTime zi) {
     dataPublicarii: mo.zi,
     link: a.linkHtml,
     dataActului: dataActuluiDin(titlu),
+    rezultat: dec?.rezultat,
+    dispozitiv: dec?.dispozitiv ?? '',
   );
+}
+
+/// Instanțele ale căror decizii au dispozitiv de citit: Curtea
+/// Constituțională și Înalta Curte de Casație și Justiție.
+bool emitentCuDispozitiv(String emitent) {
+  final e = fataDiacritice(emitent.toLowerCase());
+  return e.contains('curtea constitutional') || e.contains('inalta curte');
+}
+
+/// Dispozitivul unei decizii CCR/ÎCCJ: textul de după ultimul „DECIDE:”.
+/// Întoarce null dacă nu îl găsim (fără să ghicim din considerente).
+({RezultatDecizie rezultat, String dispozitiv})? rezultatDecizie(String text) {
+  if (text.isEmpty) return null;
+  final decide = RegExp(r'D\s?E\s?C\s?I\s?D\s?E\s*:').allMatches(text).lastOrNull;
+  if (decide == null) return null;
+  final dupa = text.substring(decide.end).trim();
+  // Primul paragraf (nu prima frază: „Dosarul nr. 123/2/2020” are puncte).
+  final paragraf = dupa
+      .split('\n')
+      .map((l) => l.trim())
+      .firstWhere((l) => RegExp(r'[A-Za-zĂÂÎȘŞȚŢăâîșşțţ]{3}').hasMatch(l), orElse: () => '')
+      .replaceFirst(RegExp(r'^(\d+|[IVX]+)\s*[.)]\s*'), '')
+      .replaceAll(RegExp(r'\s+'), ' ');
+  if (paragraf.isEmpty) return null;
+  final fraza = paragraf.length > 400 ? '${paragraf.substring(0, 400).trimRight()}…' : paragraf;
+  final f = fataDiacritice(fraza.toLowerCase());
+  final RezultatDecizie r;
+  if (RegExp(r'^respinge\b[^.]{0,40}\b(ca |fiind )?(devenit[aă]? )?inadmisibil').hasMatch(f)) {
+    r = RezultatDecizie.inadmisibil;
+  } else if (f.startsWith('respinge')) {
+    r = RezultatDecizie.respins;
+  } else if (f.startsWith('admite') || f.startsWith('constata ca')) {
+    r = RezultatDecizie.admis;
+  } else {
+    return null;
+  }
+  return (rezultat: r, dispozitiv: fraza);
 }
 
 /// „ORDIN nr. 487 din 15 decembrie 2026 privind …” → 15.12.2026. Doar data
 /// din antetul titlului, nu altele din text.
 DateTime? dataActuluiDin(String titlu) {
-  final m = RegExp(
-    r'^[^\n]{0,80}?\bdin\s+(\d{1,2})\s+([a-zA-ZăâîșşțţĂÂÎȘŞȚŢ]+)\s+(\d{4})',
-  ).firstMatch(titlu);
+  final m = RegExp(r'^[^\n]{0,80}?\bdin\s+(\d{1,2})\s+([a-zA-ZăâîșşțţĂÂÎȘŞȚŢ]+)\s+(\d{4})')
+      .firstMatch(titlu);
   if (m == null) return null;
   final luna = _luni.indexOf(fataDiacritice(m.group(2)!.toLowerCase())) + 1;
   if (luna == 0) return null;
@@ -58,9 +97,7 @@ DateTime? dataActuluiDin(String titlu) {
 
 /// „LEGE nr. 312 din 20 noiembrie 2026 privind …” → „privind …”.
 String _faraDenumire(String titlu) {
-  final m = RegExp(
-    r'^.*?\bdin\s+\d{1,2}\s+[a-zA-ZăâîșşțţĂÂÎȘŞȚŢ]+\s+\d{4}\s*',
-  ).firstMatch(titlu);
+  final m = RegExp(r'^.*?\bdin\s+\d{1,2}\s+[a-zA-ZăâîșşțţĂÂÎȘŞȚŢ]+\s+\d{4}\s*').firstMatch(titlu);
   final rest = m == null ? titlu : titlu.substring(m.end);
   return rest.trim().isEmpty ? titlu.trim() : rest.trim();
 }
