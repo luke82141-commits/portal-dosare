@@ -222,7 +222,13 @@ String rezultatPentruClient(Parte? client, Sedinta hotarare, {List<Parte> toate 
       _doarParchetulAtaca(client, toate) &&
       tipSolutie(hotarare) != TipSolutie.alta &&
       tipSolutie(hotarare) != TipSolutie.amanare) {
-    return faraEfect;
+    // Procurorul poate ataca și latura civilă (art. 409 C.proc.pen.): dacă
+    // soluția din calea de atac atinge despăgubirile, nu știm în ce sens.
+    final text = _fara('${hotarare.solutie} ${hotarare.solutieSumar}');
+    final atingeLaturaCivila = RegExp(
+      r'latur\w* civil|despagub|daune|prejudic|parte\w* civil|actiun\w* civil|cheltuieli de judecata catre',
+    ).hasMatch(text);
+    return atingeLaturaCivila ? '' : faraEfect;
   }
   return switch (tipSolutie(hotarare)) {
     TipSolutie.admiteInParte => 'Parțial',

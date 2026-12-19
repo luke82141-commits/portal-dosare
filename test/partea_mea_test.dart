@@ -138,4 +138,17 @@ void main() {
     // Fără părțile dosarului, ca înainte.
     expect(rezultatPentruParti(const [isu], admis), 'Nefavorabil');
   });
+
+  test('apelul Parchetului care atinge latura civilă nu e „fără efect”', () {
+    const isu = Parte(nume: 'ISU EXEMPLU', calitate: 'Intimat Parte civilă');
+    const parchet = Parte(nume: 'PARCHETUL DE PE LÂNGĂ JUDECĂTORIA EXEMPLU', calitate: 'Apelant');
+    const h = Sedinta(
+      complet: '',
+      data: null,
+      ora: '',
+      solutie: 'Admite',
+      solutieSumar: 'Admite apelul. Desființează în parte sentința pe latura civilă.',
+    );
+    expect(rezultatPentruParti(const [isu], h, toate: const [isu, parchet]), '');
+  });
 }
