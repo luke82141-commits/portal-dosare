@@ -2,7 +2,7 @@ import '../models/dosar_model.dart';
 import 'statistici_service.dart' show etichetaAni;
 import 'client_service.dart';
 import 'excel_service.dart' show ultimaHotarare;
-import 'raport_service.dart' show TipSolutie, tipSolutie, numeSolutieDetaliat;
+import 'raport_service.dart' show TipSolutie, tipSolutie, numeSolutieDetaliat, nivelInstanta;
 
 // „Statistică personalizată” (macheta 11): alegi din perspectiva cui, ce
 // măsori și pe ce împarți, iar aici se fac numărătorile. Fără Flutter, ca să
@@ -430,13 +430,7 @@ RezultatStatistica calculeazaStatistica(
 /// Etapele fiecărui dosar (după număr), de la fond la ultima cale de atac:
 /// judecătorie → tribunal → curte de apel → ÎCCJ, apoi după data înregistrării.
 Map<String, List<DosarSalvat>> etapePeNumar(Iterable<DosarSalvat> dosare) {
-  int nivel(Dosar d) {
-    final i = '${d.institutie} ${d.instanta}'.toLowerCase();
-    if (i.startsWith('judecatoria') || i.startsWith('judecătoria')) return 0;
-    if (i.startsWith('tribunal')) return 1;
-    if (i.contains('curte')) return 2;
-    return 3;
-  }
+  int nivel(Dosar d) => nivelInstanta(d);
 
   final m = <String, List<DosarSalvat>>{};
   for (final s in dosare) {
