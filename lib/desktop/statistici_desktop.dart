@@ -67,8 +67,8 @@ String? rezultatParteaMea(Dosar d, ClientService clienti) {
   if (p.isEmpty) return null;
   final h = ultimaHotarare(d);
   if (h == null) return 'În curs';
-  final r = rezultatPentruParti(p, h);
-  return r.isEmpty ? null : r;
+  final r = rezultatPentruParti(p, h, toate: d.parti);
+  return r.isEmpty || r == faraEfect ? null : r;
 }
 
 /// Statistici pe calculator (macheta 6): filtre sus, cifre, termene pe

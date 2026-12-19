@@ -181,7 +181,8 @@ Pozitie pozitie(String calitate) {
 
 /// Rezultatul pentru toate părțile mele din dosar: dacă sunt de aceeași parte
 /// a baricadei (toate inițiază sau toate se apără), ca pentru una; altfel gol.
-String rezultatPentruParti(List<Parte> parti, Sedinta hotarare) {
+/// [toate] = părțile dosarului, ca să se vadă cine a declarat calea de atac.
+String rezultatPentruParti(List<Parte> parti, Sedinta hotarare, {List<Parte> toate = const []}) {
   final cunoscute = [
     for (final p in parti)
       if (pozitie(p.calitate) != Pozitie.necunoscuta) p,
@@ -189,15 +190,40 @@ String rezultatPentruParti(List<Parte> parti, Sedinta hotarare) {
   if (cunoscute.isEmpty) return '';
   final poz = pozitie(cunoscute.first.calitate);
   if (cunoscute.any((p) => pozitie(p.calitate) != poz)) return '';
-  return rezultatPentruClient(cunoscute.first, hotarare);
+  return rezultatPentruClient(cunoscute.first, hotarare, toate: toate);
+}
+
+/// Rezultatul când partea mea e intimată ca parte civilă și calea de atac e
+/// doar a Parchetului: ea privește latura penală, deci nu schimbă soluția pe
+/// latura civilă (Luke, 19.12.2026).
+const faraEfect = 'Fără efect';
+
+bool _doarParchetulAtaca(Parte client, List<Parte> toate) {
+  if (!_fara(client.calitate).contains('parte civil')) return false;
+  final atacatori = [
+    for (final p in toate)
+      if (pozitie(p.calitate) == Pozitie.initiator) _fara(p.nume),
+  ];
+  return atacatori.isNotEmpty &&
+      atacatori.every(
+        (n) =>
+            RegExp(r'parchet|ministerul public|diicot|\bdna\b|directia nationala anticoruptie')
+                .hasMatch(n),
+      );
 }
 
 /// „Favorabil”, „Nefavorabil”, „Parțial” sau gol (fără client, fără
 /// hotărâre sau calitate neclară, ex. la insolvență).
-String rezultatPentruClient(Parte? client, Sedinta hotarare) {
+String rezultatPentruClient(Parte? client, Sedinta hotarare, {List<Parte> toate = const []}) {
   if (client == null) return '';
   final poz = pozitie(client.calitate);
   if (poz == Pozitie.necunoscuta) return '';
+  if (poz == Pozitie.aparare &&
+      _doarParchetulAtaca(client, toate) &&
+      tipSolutie(hotarare) != TipSolutie.alta &&
+      tipSolutie(hotarare) != TipSolutie.amanare) {
+    return faraEfect;
+  }
   return switch (tipSolutie(hotarare)) {
     TipSolutie.admiteInParte => 'Parțial',
     TipSolutie.admite => poz == Pozitie.initiator ? 'Favorabil' : 'Nefavorabil',

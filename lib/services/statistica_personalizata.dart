@@ -311,9 +311,7 @@ RezultatStatistica calculeazaStatistica(
   // ale aceluiași dosar: îl numărăm o dată, după etapa cea mai avansată
   // (instanța și soluția ei). Doar termenele se numără din toate etapele.
   final etape = etapePeNumar(dosare);
-  final deNumarat = masura == Masura.termene
-      ? dosare
-      : [for (final g in etape.values) g.last];
+  final deNumarat = masura == Masura.termene ? dosare : [for (final g in etape.values) g.last];
   // Înregistrarea dosarului = a primei etape (fondul).
   DateTime? inregistrat(Dosar d) => etape[d.numar]?.first.dosar.data ?? d.data;
 
@@ -334,7 +332,7 @@ RezultatStatistica calculeazaStatistica(
             numara(s, p, null, catInCurs);
           }
         } else if (inAn(dataH)) {
-          final r = rezultatPentruClient(p, h);
+          final r = rezultatPentruClient(p, h, toate: d.parti);
           numara(s, p, dataH, switch (r) {
             'Favorabil' => catFavorabil,
             'Parțial' => catPartial,
