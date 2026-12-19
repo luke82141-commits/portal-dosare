@@ -117,7 +117,7 @@ class Configurare {
   String get numeImplicit {
     final cine = switch (perspectiva) {
       Perspectiva.parteaMea || Perspectiva.parte => switch (parti) {
-        [] => 'Părțile alese',
+        [] => 'Părțile mele',
         [final p] => _scurt(p),
         [final p, ...] => '${_scurt(p)} +${parti.length - 1}',
       },
@@ -272,11 +272,18 @@ RezultatStatistica calculeazaStatistica(
   };
   final azi = DateTime(acum.year, acum.month, acum.day);
 
-  Parte? parteaDin(Dosar d) => switch (c.perspectiva) {
+  // Fără părți alese anume: părțile mele, marcate o dată în dosare.
+  List<Parte> partileDin(Dosar d) => switch (c.perspectiva) {
     Perspectiva.parteaMea || Perspectiva.parte =>
-      d.parti.where((p) => cautate.contains(ClientService.numeParte(p.nume))).firstOrNull,
-    Perspectiva.toate => null,
+      cautate.isEmpty
+          ? clienti.partileMele(d)
+          : [
+              for (final p in d.parti)
+                if (cautate.contains(ClientService.numeParte(p.nume))) p,
+            ],
+    Perspectiva.toate => const [],
   };
+  Parte? parteaDin(Dosar d) => partileDin(d).firstOrNull;
 
   final randuri = <String, RandStatistica>{};
   final total = RandStatistica('Total');
@@ -332,7 +339,7 @@ RezultatStatistica calculeazaStatistica(
             numara(s, p, null, catInCurs);
           }
         } else if (inAn(dataH)) {
-          final r = rezultatPentruClient(p, h, toate: d.parti);
+          final r = rezultatPentruParti(partileDin(d), h, toate: d.parti);
           numara(s, p, dataH, switch (r) {
             'Favorabil' => catFavorabil,
             'Parțial' => catPartial,

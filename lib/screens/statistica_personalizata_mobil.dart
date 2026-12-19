@@ -19,7 +19,7 @@ import 'dosar_detaliu_screen.dart';
 const _titluriFiltre = ['Instanța', 'Stadiu', 'Materie', 'Secție', 'Complet'];
 
 String _numeParti(List<String> parti) => switch (parti) {
-  [] => 'Alege părțile',
+  [] => '★ Părțile mele',
   [final a] => numeFrumos(a),
   [final a, final b] => '${numeFrumos(a)} și ${numeFrumos(b)}',
   [final a, ...] => '${numeFrumos(a)} și încă ${parti.length - 1}',
@@ -396,7 +396,6 @@ class _StatisticaPersonalizataMobilState
                     _Rand(
                       'Părți',
                       _numeParti(_c.parti),
-                      evidentiat: _c.parti.isEmpty,
                       onTap: () => _alegeParti(partiDinDosare(filtrate)),
                     ),
                   _Rand(
@@ -482,7 +481,7 @@ class _StatisticaPersonalizataMobilState
                       const SizedBox(height: 8),
                       Text(
                         _c.cuParte && _c.parti.isEmpty
-                            ? 'Alege părțile'
+                            ? 'Nicio parte a mea marcată'
                             : 'Nimic de numărat',
                         style: const TextStyle(
                           fontSize: 16,
@@ -654,13 +653,11 @@ class _Rand extends StatelessWidget {
   final String valoare;
   final VoidCallback onTap;
   final bool ultim;
-  final bool evidentiat;
   const _Rand(
     this.eticheta,
     this.valoare, {
     required this.onTap,
     this.ultim = false,
-    this.evidentiat = false,
   });
 
   @override
@@ -691,7 +688,7 @@ class _Rand extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: evidentiat ? AppColors.primary : AppColors.onSurface,
+                color: AppColors.onSurface,
               ),
             ),
           ),

@@ -125,6 +125,14 @@ void main() {
   RezultatStatistica calc(Configurare c) =>
       calculeazaStatistica(c, dosare, clienti: ClientService.instance, acum: acum);
 
+  test('fără părți alese: se folosesc părțile mele marcate', () async {
+    await ClientService.instance.seteazaGlobala(_ex, true);
+    final r = calc(const Configurare(perspectiva: Perspectiva.parte));
+    expect(r.total.total, 4);
+    expect(r.total.n(catFavorabil), 2);
+    expect(r.total.n(catNefavorabil), 1);
+  });
+
   test('rezultatul din perspectiva unei părți, pe instanțe', () {
     final r = calc(const Configurare(perspectiva: Perspectiva.parte, parti: [_ex]));
     expect(r.total.total, 4);
@@ -212,7 +220,11 @@ void main() {
     ], data: DateTime(2026, 4, 1));
     final altul = _s('55/299/2026', 'JudecatoriaSECTORUL2BUCURESTI', p, []);
     final r = calculeazaStatistica(
-      const Configurare(perspectiva: Perspectiva.toate, masura: Masura.dosare, impartire: Impartire.nimic),
+      const Configurare(
+        perspectiva: Perspectiva.toate,
+        masura: Masura.dosare,
+        impartire: Impartire.nimic,
+      ),
       [apel, fond, altul],
       clienti: ClientService.instance,
       acum: DateTime(2026, 7, 1),
@@ -220,7 +232,11 @@ void main() {
     expect(r.total.total, 2);
     expect(partiDinDosare([fond, apel, altul]).single.$2, 2);
     final s = calculeazaStatistica(
-      const Configurare(perspectiva: Perspectiva.toate, masura: Masura.solutii, impartire: Impartire.instanta),
+      const Configurare(
+        perspectiva: Perspectiva.toate,
+        masura: Masura.solutii,
+        impartire: Impartire.instanta,
+      ),
       [fond, apel],
       clienti: ClientService.instance,
       acum: DateTime(2026, 7, 1),

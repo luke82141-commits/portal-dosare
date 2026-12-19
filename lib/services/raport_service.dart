@@ -467,24 +467,20 @@ class Raport {
     var fav = 0, partial = 0, nefav = 0, neclar = 0, faraEf = 0;
     final alte = <String, int>{};
     for (final h in hotarari) {
-      final t = tipSolutie(h.sedinta);
-      if (t == TipSolutie.admite || t == TipSolutie.admiteInParte || t == TipSolutie.respinge) {
-        switch (h.rezultat) {
-          case 'Favorabil':
-            fav++;
-          case 'Parțial':
-            partial++;
-          case 'Nefavorabil':
-            nefav++;
-          case faraEfect:
-            faraEf++;
-          default:
-            neclar++;
-        }
-        continue;
+      switch (categorieHotarare(h)) {
+        case 'Favorabil':
+          fav++;
+        case 'Parțial':
+          partial++;
+        case 'Nefavorabil':
+          nefav++;
+        case faraEfect:
+          faraEf++;
+        case 'Fără calitate clară':
+          neclar++;
+        case final n:
+          alte[n] = (alte[n] ?? 0) + 1;
       }
-      final n = numeSolutieDetaliat(h.sedinta);
-      alte[n] = (alte[n] ?? 0) + 1;
     }
     final restul = alte.entries.toList()
       ..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
@@ -496,6 +492,18 @@ class Raport {
       if (neclar > 0) ('Fără calitate clară', neclar),
       for (final e in restul) (e.key, e.value),
     ];
+  }
+
+  /// Rândul din „Hotărâri pronunțate” în care intră hotărârea.
+  static String categorieHotarare(RandTermen h) {
+    final t = tipSolutie(h.sedinta);
+    if (t == TipSolutie.admite || t == TipSolutie.admiteInParte || t == TipSolutie.respinge) {
+      return switch (h.rezultat) {
+        'Favorabil' || 'Parțial' || 'Nefavorabil' || faraEfect => h.rezultat,
+        _ => 'Fără calitate clară',
+      };
+    }
+    return numeSolutieDetaliat(h.sedinta);
   }
 
   /// Tabelul „Sinteză”: (indicator, valoare, subordonat).
