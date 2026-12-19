@@ -7,6 +7,7 @@ import '../services/calendar_sync_service.dart';
 import '../services/pro_service.dart';
 import '../services/termene_procedurale_service.dart';
 import '../utils/calendar.dart' show lunileAnului, zileleSaptamanii;
+import '../widgets/camp_dosar.dart';
 import 'stil.dart';
 
 /// Actele care apar ca butoane „termene frecvente”; restul sunt în meniul
@@ -239,8 +240,6 @@ class _CalculatorDesktopState extends State<CalculatorDesktop> {
   Widget _formular() {
     final frecvente = [for (final n in _frecvente) ...actePrecompletate.where((a) => a.nume == n)];
     final altul = _act != null && !frecvente.contains(_act);
-    final numere = {for (final s in BibliotecaService.instance.dosare) s.dosar.numar}.toList()
-      ..sort();
     final azi = DateUtils.dateOnly(DateTime.now());
     return Panou(
       child: Column(
@@ -414,10 +413,10 @@ class _CalculatorDesktopState extends State<CalculatorDesktop> {
           ]),
           _sectiune(ultima: true, [
             _eticheta('Dosarul (opțional)'),
-            DropdownButtonFormField<String>(
-              initialValue: _dosar,
-              isExpanded: true,
-              decoration: InputDecoration(
+            CampDosar(
+              valoare: _dosar,
+              onChanged: (v) => setState(() => _dosar = v),
+              decoratie: InputDecoration(
                 isDense: true,
                 filled: true,
                 fillColor: D.panou,
@@ -430,11 +429,6 @@ class _CalculatorDesktopState extends State<CalculatorDesktop> {
                   borderSide: BorderSide(color: D.linie),
                 ),
               ),
-              items: [
-                const DropdownMenuItem(value: '', child: Text('Fără dosar')),
-                for (final nr in numere) DropdownMenuItem(value: nr, child: Text(nr)),
-              ],
-              onChanged: (v) => setState(() => _dosar = v ?? ''),
             ),
           ]),
         ],

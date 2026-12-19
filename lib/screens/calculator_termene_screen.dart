@@ -7,6 +7,7 @@ import '../services/termene_procedurale_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/calendar.dart' show zileleSaptamanii;
 import '../utils/formatare.dart';
+import '../widgets/camp_dosar.dart';
 import 'sincronizare_calendar_screen.dart';
 
 /// „luni, 16.11.2026”.
@@ -265,15 +266,9 @@ class _CalculatorTermeneScreenState extends State<CalculatorTermeneScreen> {
               ),
               if (numere.isNotEmpty) ...[
                 const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  initialValue: _dosar,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Dosarul (opțional)'),
-                  items: [
-                    const DropdownMenuItem(value: '', child: Text('Fără dosar')),
-                    for (final nr in numere) DropdownMenuItem(value: nr, child: Text(nr)),
-                  ],
-                  onChanged: (v) => setState(() => _dosar = v ?? ''),
+                CampDosar(
+                  valoare: _dosar,
+                  onChanged: (v) => setState(() => _dosar = v),
                 ),
               ],
               const SizedBox(height: 20),
