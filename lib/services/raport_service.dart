@@ -95,6 +95,8 @@ String _fara(String s) => s
 /// „Respinge excepția… Admite acțiunea” contează ca „respinge” doar dacă
 /// portalul nu a dat un tip separat; de aceea întâi se citește [Sedinta.solutie].
 TipSolutie tipSolutie(Sedinta s) {
+  // Portalul scrie des doar „Admite” la soluție; rezumatul spune ce s-a admis.
+  if (_procedurala(s) != null) return TipSolutie.alta;
   for (final text in [s.solutie, s.solutieSumar]) {
     final t = _fara(text).replaceAll(RegExp(r'[,;:]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
     if (t.isEmpty) continue;
@@ -146,6 +148,8 @@ String etichetaSolutieRaport(String categorie) => switch (categorie) {
 };
 
 String numeSolutieDetaliat(Sedinta h) {
+  final procedurala = _procedurala(h);
+  if (procedurala != null) return procedurala;
   String fara(String x) => x
       .toLowerCase()
       .replaceAll(RegExp('[ăâ]'), 'a')
@@ -171,6 +175,48 @@ String numeSolutieDetaliat(Sedinta h) {
   }
   return 'Fără soluție publicată';
 }
+
+/// Încheierile date în timpul procesului (termen, probe, recuzare, erori
+/// materiale…): numele lor, sau null dacă textul e o soluție a cauzei.
+/// Se uită doar la primele cuvinte, ca „Admite acțiunea… ajutor public
+/// judiciar” de la final să rămână o admitere.
+String? incheiereProcedurala(String text) {
+  final t = _fara(text).replaceAll(RegExp(r'[,;:]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  final inceput = t.split(' ').take(10).join(' ');
+  if (!RegExp(r'^(admi|respin|ia act|dispune|incuviint|aproba|constata)').hasMatch(inceput)) {
+    return null;
+  }
+  for (final (re, nume) in _incheieriProcedurale) {
+    if (RegExp(re).hasMatch(inceput)) return nume;
+  }
+  return null;
+}
+
+/// „Admite sesizarea… preschimbarea termenului”, „Respinge cererea de
+/// recuzare”: o încheiere în timpul procesului, nu soluția cauzei. Se citește
+/// prima frază a soluției și a rezumatului.
+String? _procedurala(Sedinta s) {
+  for (final text in [s.solutie, s.solutieSumar]) {
+    final n = incheiereProcedurala(text.split(RegExp(r'\.\s')).first);
+    if (n != null) return n;
+  }
+  return null;
+}
+
+const _incheieriProcedurale = [
+  (r'preschimb', 'Preschimbarea termenului'),
+  (r'eroar\w* material|indrept\w* (a )?eror', 'Îndreptare eroare materială'),
+  (r'lamurir\w* (a )?dispozitiv', 'Lămurire dispozitiv'),
+  (r'recuz', 'Recuzare'),
+  (r'abtiner', 'Abținere'),
+  (
+    r'ajutor\w* public judiciar|scutir\w* (de )?(la )?(plata )?tax|esalonar\w* (a )?(plat|tax)|reduc\w* (a )?tax|reexamin',
+    'Taxă de timbru / ajutor public',
+  ),
+  (r'\bprob(a|e|ei|elor)\b|expertiz|martor|interogatori', 'Încuviințare probe'),
+  (r'repune\w* pe rol|redeschid', 'Repunere pe rol'),
+  (r'(cerer\w*|sesizar\w*) de amanare|amanar\w* (a )?(judecat|cauz)', 'Cerere de amânare'),
+];
 
 const _solutiiCunoscute = [
   (r'condamn', 'Condamnare'),
@@ -249,8 +295,7 @@ class RandTermen {
 
   /// „Favorabil”, „Parțial”, „Nefavorabil” pentru partea mea, sau gol
   /// (partea mea nemarcată ori calitate neclară).
-  String get rezultat =>
-      rezultatPentruParti(ClientService.instance.partileMele(dosar), sedinta);
+  String get rezultat => rezultatPentruParti(ClientService.instance.partileMele(dosar), sedinta);
 }
 
 /// „Hotărâre 388/2026” sau tipul documentului, dacă nu are număr.
@@ -286,11 +331,7 @@ int nivelInstanta(Dosar d) {
 /// diferit). Păstrăm o singură dată o cale (același număr, aceeași zi, același
 /// tip, aceeași parte), de la instanța cea mai mică, unde a fost declarată.
 /// Căile declarate de părți diferite rămân separate.
-List<T> caiAtacUnice<T>(
-  Iterable<T> randuri,
-  Dosar Function(T) dosar,
-  CaleAtac Function(T) cale,
-) {
+List<T> caiAtacUnice<T>(Iterable<T> randuri, Dosar Function(T) dosar, CaleAtac Function(T) cale) {
   String cheie(T r) {
     final c = cale(r), d = c.dataDeclarare;
     final zi = d == null ? '' : '${d.year}-${d.month}-${d.day}';
@@ -310,7 +351,10 @@ List<T> caiAtacUnice<T>(
     }
   }
   final pastrate = {for (final g in grupe.values) ...g};
-  return [for (final r in randuri) if (pastrate.contains(r)) r];
+  return [
+    for (final r in randuri)
+      if (pastrate.contains(r)) r,
+  ];
 }
 
 /// „ISU «Șerban Cantacuzino» al județului Prahova” și „ISU al județului
@@ -323,11 +367,7 @@ bool aceeasiParte(String a, String b) {
       final i = din.indexOf(ch);
       t.write(i >= 0 ? in_[i] : ch);
     }
-    return t
-        .toString()
-        .split(RegExp(r'[^a-z0-9]+'))
-        .where((w) => w.length > 1)
-        .toSet();
+    return t.toString().split(RegExp(r'[^a-z0-9]+')).where((w) => w.length > 1).toSet();
   }
 
   final x = cuvinte(a), y = cuvinte(b);
