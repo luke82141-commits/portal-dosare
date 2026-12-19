@@ -3,8 +3,14 @@ import 'package:legal_management_app/models/dosar_model.dart';
 import 'package:legal_management_app/services/client_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _isu = Parte(nume: 'INSPECTORATUL PENTRU SITUAȚII DE URGENȚĂ', calitate: 'Intimat');
-const _isuAltfel = Parte(nume: 'Inspectoratul  pentru situații de urgență ', calitate: 'Pârât');
+const _isu = Parte(
+  nume: 'INSPECTORATUL PENTRU SITUAȚII DE URGENȚĂ',
+  calitate: 'Intimat',
+);
+const _isuAltfel = Parte(
+  nume: 'Inspectoratul  pentru situații de urgență ',
+  calitate: 'Pârât',
+);
 
 Dosar _d(String numar, List<Parte> parti) => Dosar(
   numar: numar,
@@ -19,9 +25,17 @@ Dosar _d(String numar, List<Parte> parti) => Dosar(
 );
 
 void main() {
-  final a = _d('1/299/2026', [_isu, const Parte(nume: 'POPESCU ION', calitate: 'Petent')]);
-  final b = _d('2/299/2026', [const Parte(nume: 'IONESCU MARIA', calitate: 'Petent'), _isuAltfel]);
-  final c = _d('3/299/2026', [const Parte(nume: 'ALTA SRL', calitate: 'Reclamant')]);
+  final a = _d('1/299/2026', [
+    _isu,
+    const Parte(nume: 'POPESCU ION', calitate: 'Petent'),
+  ]);
+  final b = _d('2/299/2026', [
+    const Parte(nume: 'IONESCU MARIA', calitate: 'Petent'),
+    _isuAltfel,
+  ]);
+  final c = _d('3/299/2026', [
+    const Parte(nume: 'ALTA SRL', calitate: 'Reclamant'),
+  ]);
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -30,7 +44,9 @@ void main() {
 
   test('doar în acest dosar', () async {
     final s = ClientService.instance;
-    expect(s.alteDosareCu(_isu, a, [a, b, c]).map((d) => d.numar), ['2/299/2026']);
+    expect(s.alteDosareCu(_isu, a, [a, b, c]).map((d) => d.numar), [
+      '2/299/2026',
+    ]);
     await s.comuta(a, _isu);
     expect(s.esteClient(a, _isu), isTrue);
     expect(s.areParteaMea(b), isFalse);
@@ -55,10 +71,13 @@ void main() {
     expect(s.areParteaMea(a), isTrue);
     expect(s.areParteaMea(nou), isTrue);
 
-    // Altă parte aleasă explicit în dosarul nou are prioritate.
-    final cuDoua = _d('10/299/2027', [_isu, const Parte(nume: 'X SRL', calitate: 'Petent')]);
+    // Altă parte aleasă în dosarul nou se adaugă lângă cea de peste tot.
+    final cuDoua = _d('10/299/2027', [
+      _isu,
+      const Parte(nume: 'X SRL', calitate: 'Petent'),
+    ]);
     await s.comuta(cuDoua, cuDoua.parti[1]);
-    expect(s.parteaClientului(cuDoua)?.nume, 'X SRL');
+    expect(s.partileMele(cuDoua).map((p) => p.nume), [_isu.nume, 'X SRL']);
 
     // Scoasă din toate.
     await s.comuta(a, _isu, peste: true);
@@ -81,5 +100,51 @@ void main() {
     expect(s.alteDosareCu(p1, x, [x, y]), hasLength(1));
     await s.comuta(x, p1, peste: true);
     expect(s.esteClient(y, p2), isTrue);
+  });
+
+  test(
+    'mai multe părți ale mele în același dosar, păstrate după repornire',
+    () async {
+      final s = ClientService.instance;
+      await s.comuta(a, _isu);
+      await s.comuta(a, a.parti[1]);
+      expect(s.partileMele(a).length, 2);
+      await s.incarca();
+      expect(s.partileMele(a).length, 2);
+      await s.comuta(a, _isu);
+      expect(s.partileMele(a).map((p) => p.nume), ['POPESCU ION']);
+      // „Nu reprezint pe nimeni”: lămurit, dar fără parte.
+      await s.faraParti(c);
+      expect(s.areParteaMea(c), isFalse);
+      expect(s.lamurit(c), isTrue);
+      expect(s.lamurit(b), isFalse);
+      // Bifa de peste tot.
+      await s.seteazaGlobala(_isu.nume, true);
+      expect(s.esteClient(b, _isuAltfel), isTrue);
+    },
+  );
+
+  test('rezultatul pentru mai multe părți', () {
+    const h = Sedinta(
+      complet: '',
+      data: null,
+      ora: '',
+      solutie: 'Admite',
+      solutieSumar: '',
+    );
+    expect(
+      rezultatPentruParti(const [
+        Parte(nume: 'A', calitate: 'Reclamant'),
+        Parte(nume: 'B', calitate: 'Reclamant'),
+      ], h),
+      'Favorabil',
+    );
+    expect(
+      rezultatPentruParti(const [
+        Parte(nume: 'A', calitate: 'Reclamant'),
+        Parte(nume: 'B', calitate: 'Pârât'),
+      ], h),
+      '',
+    );
   });
 }

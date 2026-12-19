@@ -60,11 +60,11 @@ const _lunileLung = [
 /// „Parțial”, „Nefavorabil”), „În curs” fără hotărâre, null dacă partea nu
 /// e marcată sau calitatea e neclară.
 String? rezultatParteaMea(Dosar d, ClientService clienti) {
-  final p = clienti.parteaClientului(d);
-  if (p == null) return null;
+  final p = clienti.partileMele(d);
+  if (p.isEmpty) return null;
   final h = ultimaHotarare(d);
   if (h == null) return 'În curs';
-  final r = rezultatPentruClient(p, h);
+  final r = rezultatPentruParti(p, h);
   return r.isEmpty ? null : r;
 }
 

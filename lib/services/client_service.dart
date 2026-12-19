@@ -18,8 +18,11 @@ class ClientService extends ChangeNotifier {
   static const cheie = 'clientul_meu_v1';
   static const cheieGlobale = 'partile_mele_v1';
 
-  /// Numărul dosarului → numele părții; „” = în acest dosar nu am parte.
-  Map<String, String> _clienti = {};
+  /// Numărul dosarului → numele părților mele; mulțime goală = în acest
+  /// dosar nu reprezint pe nimeni. Se salvează câte un rând „număr␁nume”
+  /// pentru fiecare parte („număr␁” = nimeni), ca versiunile vechi ale
+  /// aplicației să citească măcar una.
+  Map<String, Set<String>> _clienti = {};
 
   /// Numele părților marcate în toate dosarele.
   Set<String> _globale = {};
@@ -32,42 +35,56 @@ class ClientService extends ChangeNotifier {
   Future<void> incarca() async {
     final prefs = await SharedPreferences.getInstance();
     final l = prefs.getStringList(cheie) ?? const <String>[];
-    _clienti = {
-      for (final s in l)
-        if (s.indexOf('\u0001') case final i when i > 0)
-          s.substring(0, i): numeParte(s.substring(i + 1)),
-    };
+    final clienti = <String, Set<String>>{};
+    for (final s in l) {
+      final i = s.indexOf('\u0001');
+      if (i <= 0) continue;
+      final n = numeParte(s.substring(i + 1));
+      final set = clienti[s.substring(0, i)] ??= {};
+      if (n.isNotEmpty) set.add(n);
+    }
+    _clienti = clienti;
     _globale = {
       for (final n in prefs.getStringList(cheieGlobale) ?? const <String>[]) numeParte(n),
     };
     notifyListeners();
   }
 
-  /// Partea mea în dosarul [d] (cu calitatea din această fază).
+  /// Părțile mele în dosarul [d] (cu calitatea din această fază): cele alese
+  /// în dosar sau, dacă n-am ales nimic acolo, cele marcate peste tot.
+  List<Parte> partileMele(Dosar d) {
+    final alese = _clienti[d.numar];
+    return [
+      for (final p in d.parti)
+        if (alese != null
+            ? alese.contains(numeParte(p.nume))
+            : _globale.contains(numeParte(p.nume)))
+          p,
+    ];
+  }
+
+  /// Prima dintre părțile mele din [d] (pentru locurile cu o singură parte).
   Parte? parteaClientului(Dosar d) {
-    final c = _clienti[d.numar];
-    if (c != null) {
-      if (c.isEmpty) return null;
-      for (final p in d.parti) {
-        if (numeParte(p.nume) == c) return p;
-      }
-      return null;
-    }
-    for (final p in d.parti) {
-      if (_globale.contains(numeParte(p.nume))) return p;
-    }
-    return null;
+    final l = partileMele(d);
+    return l.isEmpty ? null : l.first;
   }
 
-  bool areParteaMea(Dosar d) => parteaClientului(d) != null;
+  bool areParteaMea(Dosar d) => partileMele(d).isNotEmpty;
 
-  bool esteClient(Dosar d, Parte p) {
-    final c = parteaClientului(d);
-    return c != null && numeParte(c.nume) == numeParte(p.nume);
-  }
+  /// Am ales explicit „nu reprezint pe nimeni” în [d].
+  bool nuReprezint(Dosar d) => _clienti[d.numar]?.isEmpty ?? false;
+
+  /// Dosarul e lămurit: are partea mea sau am spus că nu reprezint pe nimeni.
+  bool lamurit(Dosar d) => nuReprezint(d) || areParteaMea(d);
+
+  bool esteClient(Dosar d, Parte p) =>
+      partileMele(d).any((c) => numeParte(c.nume) == numeParte(p.nume));
 
   /// [p] e marcată în toate dosarele.
   bool esteGlobala(Parte p) => _globale.contains(numeParte(p.nume));
+
+  /// Numele (normalizate) marcate peste tot.
+  Set<String> get globale => Set.unmodifiable(_globale);
 
   /// Celelalte dosare din [dosare] în care apare partea [p].
   List<Dosar> alteDosareCu(Parte p, Dosar d, Iterable<Dosar> dosare) {
@@ -78,27 +95,61 @@ class ClientService extends ChangeNotifier {
     ];
   }
 
-  /// Alege [p] drept partea mea în [d]; dacă era deja, o scoate.
+  /// Adaugă [p] la părțile mele din [d]; dacă era deja, o scoate.
   /// Cu [peste], la fel în toate dosarele în care apare.
   Future<void> comuta(Dosar d, Parte p, {bool peste = false}) async {
     final n = numeParte(p.nume);
-    if (esteClient(d, p)) {
+    final curente = {for (final c in partileMele(d)) numeParte(c.nume)};
+    if (curente.contains(n)) {
       if (peste) {
         _globale.remove(n);
-        _clienti.removeWhere((_, v) => v == n);
-      } else if (_globale.contains(n)) {
-        _clienti[d.numar] = '';
+        for (final set in _clienti.values) {
+          set.remove(n);
+        }
+        _clienti.removeWhere((_, v) => v.isEmpty);
       } else {
-        _clienti.remove(d.numar);
+        _clienti[d.numar] = curente..remove(n);
       }
     } else {
-      _clienti[d.numar] = n;
+      _clienti[d.numar] = curente..add(n);
       if (peste) _globale.add(n);
     }
+    await _salveaza();
+  }
+
+  /// Bifa din „Părțile mele”: [nume] e partea mea în toate dosarele (sau nu
+  /// mai e). Alegerile făcute în fiecare dosar rămân cum erau.
+  Future<void> seteazaGlobala(String nume, bool da) async {
+    final n = numeParte(nume);
+    if (da) {
+      _globale.add(n);
+    } else {
+      _globale.remove(n);
+    }
+    await _salveaza();
+  }
+
+  /// „Nu reprezint pe nimeni” în [d].
+  Future<void> faraParti(Dosar d) async {
+    _clienti[d.numar] = {};
+    await _salveaza();
+  }
+
+  /// Uită ce am ales în [d] (rămân doar părțile de peste tot).
+  Future<void> stergeAlegerea(Dosar d) async {
+    _clienti.remove(d.numar);
+    await _salveaza();
+  }
+
+  Future<void> _salveaza() async {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(cheie, [
-      for (final e in _clienti.entries) '${e.key}\u0001${e.value}',
+      for (final e in _clienti.entries)
+        if (e.value.isEmpty)
+          '${e.key}\u0001'
+        else
+          for (final n in e.value.toList()..sort()) '${e.key}\u0001$n',
     ]);
     await prefs.setStringList(cheieGlobale, _globale.toList()..sort());
   }
@@ -126,6 +177,19 @@ Pozitie pozitie(String calitate) {
   if (RegExp(r'reclamant|petent').hasMatch(c)) return Pozitie.initiator;
   if (RegExp(r'parat|chemat in garantie').hasMatch(c)) return Pozitie.aparare;
   return Pozitie.necunoscuta;
+}
+
+/// Rezultatul pentru toate părțile mele din dosar: dacă sunt de aceeași parte
+/// a baricadei (toate inițiază sau toate se apără), ca pentru una; altfel gol.
+String rezultatPentruParti(List<Parte> parti, Sedinta hotarare) {
+  final cunoscute = [
+    for (final p in parti)
+      if (pozitie(p.calitate) != Pozitie.necunoscuta) p,
+  ];
+  if (cunoscute.isEmpty) return '';
+  final poz = pozitie(cunoscute.first.calitate);
+  if (cunoscute.any((p) => pozitie(p.calitate) != poz)) return '';
+  return rezultatPentruClient(cunoscute.first, hotarare);
 }
 
 /// „Favorabil”, „Nefavorabil”, „Parțial” sau gol (fără client, fără

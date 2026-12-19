@@ -95,10 +95,10 @@ Foaie situatiaDosarelor(List<DosarSalvat> salvate, ClientService clienti, {DateT
     for (final d in g.reversed) {
       final h = ultimaHotarare(d);
       if (h == null) continue;
-      rezultat = rezultatPentruClient(clienti.parteaClientului(d), h);
+      rezultat = rezultatPentruParti(clienti.partileMele(d), h);
       break;
     }
-    final client = clienti.parteaClientului(curent);
+    final mele = clienti.partileMele(curent);
     final inregistrat = [
       for (final d in g)
         if (d.data != null) d.data!,
@@ -118,9 +118,9 @@ Foaie situatiaDosarelor(List<DosarSalvat> salvate, ClientService clienti, {DateT
       curent.obiect,
       curent.stadiuProcesual,
       _parti(curent),
-      client == null
-          ? ''
-          : '${client.nume}${client.calitate.isEmpty ? '' : ' (${client.calitate})'}',
+      [
+        for (final c in mele) '${c.nume}${c.calitate.isEmpty ? '' : ' (${c.calitate})'}',
+      ].join('\n'),
       solutie(Faza.fond),
       solutie(Faza.apel),
       solutie(Faza.recurs),

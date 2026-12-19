@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/memento_backup.dart';
+import '../widgets/partile_mele.dart';
 import '../models/dosar_model.dart';
 import '../services/biblioteca_service.dart';
 import '../services/monitorizare_service.dart';
@@ -295,6 +296,10 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                           ),
                         ],
                         const MementoBackupBara(margine: EdgeInsets.only(top: 12)),
+                        const BandaPartileMele(
+                          margine: EdgeInsets.only(top: 12),
+                          ingust: true,
+                        ),
                         if (dosare.length > 1) ...[
                           const SizedBox(height: 12),
                           TextField(
@@ -365,6 +370,11 @@ class _MonitorizateScreenState extends State<MonitorizateScreen> {
                                 ),
                               ),
                               const Spacer(),
+                              TextButton.icon(
+                                onPressed: () => deschidePartileMele(context),
+                                icon: const Icon(Icons.star_outline_rounded, size: 18),
+                                label: const Text('Părțile mele'),
+                              ),
                               TextButton.icon(
                                 onPressed: () => _selecteaza(),
                                 icon: const Icon(Icons.checklist, size: 18),
