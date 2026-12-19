@@ -97,6 +97,76 @@ const _luni = [
   'Decembrie',
 ];
 
+/// Felul instituției care a emis actul: nume scurt și culoare (pe fond
+/// deschis și pe fond închis).
+typedef FamilieEmitent = ({String nume, Color deschis, Color inchis});
+
+const _familii = <FamilieEmitent>[
+  (nume: 'Parlamentul', deschis: Color(0xFF6D3FD1), inchis: Color(0xFFC4A7FF)),
+  (nume: 'Președintele', deschis: Color(0xFFC0264B), inchis: Color(0xFFFF8FA3)),
+  (nume: 'Guvernul', deschis: Color(0xFF0B8A78), inchis: Color(0xFF4FD8C4)),
+  (nume: 'Ministere', deschis: Color(0xFF1D5FD1), inchis: Color(0xFF7DB4FF)),
+  (nume: 'Curtea Constituțională', deschis: Color(0xFF15803D), inchis: Color(0xFF6EE29A)),
+  (nume: 'Instanțe', deschis: Color(0xFFB45309), inchis: Color(0xFFFFB86B)),
+  (nume: 'BNR și ASF', deschis: Color(0xFF9A6D12), inchis: Color(0xFFF2CF7C)),
+  (nume: 'Autorități și agenții', deschis: Color(0xFFC2410C), inchis: Color(0xFFFF9E7A)),
+  (nume: 'Alții', deschis: Color(0xFF4B5563), inchis: Color(0xFFB4BCCB)),
+];
+
+FamilieEmitent familieEmitent(String emitent) {
+  final e = fataDiacritice(emitent.toLowerCase());
+  bool are(List<String> l) => l.any(e.contains);
+  if (are(['parlament', 'camera deputatilor', 'senat'])) return _familii[0];
+  if (are(['presedinte'])) return _familii[1];
+  if (are(['guvern', 'prim-ministr', 'prim ministr'])) return _familii[2];
+  if (are(['minister'])) return _familii[3];
+  if (are(['curtea constitutional'])) return _familii[4];
+  if (are(['inalta curte', 'curtea de apel', 'tribunal'])) return _familii[5];
+  if (are(['banca nationala', 'supraveghere financiara'])) return _familii[6];
+  if (are([
+    'autoritat',
+    'agenti',
+    'oficiul',
+    'casa nationala',
+    'consiliul',
+    'comisi',
+    'institut',
+  ])) {
+    return _familii[7];
+  }
+  return _familii[8];
+}
+
+/// Culoarea emitentului, după felul instituției, ca să se vadă dintr-o privire
+/// cine a dat actul.
+Color culoareEmitent(String emitent, {bool? inchis}) {
+  final f = familieEmitent(emitent);
+  return (inchis ?? temaNoapte) ? f.inchis : f.deschis;
+}
+
+/// Emitentul ca pastilă colorată.
+class PastilaEmitent extends StatelessWidget {
+  final String emitent;
+  const PastilaEmitent(this.emitent, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = culoareEmitent(emitent);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: temaNoapte ? .16 : .10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.withValues(alpha: .45)),
+      ),
+      child: Text(
+        emitent,
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c),
+      ),
+    );
+  }
+}
+
 Color get _auriuMoale => temaNoapte ? const Color(0xFF33280F) : const Color(0xFFFBF2DC);
 Color get _auriuText => temaNoapte ? const Color(0xFFF2CF7C) : const Color(0xFF9A6D12);
 Color get _auriuRand => temaNoapte ? const Color(0xFF221D10) : const Color(0xFFFFFAF0);
@@ -120,6 +190,8 @@ class _MonitorOficialDesktopState extends State<MonitorOficialDesktop> {
   late DateTime _luna;
   bool _doarMele = false;
   FelAct? _fel;
+  String? _emitent;
+  bool _totiEmitentii = false;
   bool _seIncarca = false;
   String? _eroare;
 
@@ -165,6 +237,7 @@ class _MonitorOficialDesktopState extends State<MonitorOficialDesktop> {
       _zi = z;
       _luna = DateTime(z.year, z.month);
       _fel = null;
+      _emitent = null;
     });
     _aduce();
   }
@@ -299,11 +372,35 @@ class _MonitorOficialDesktopState extends State<MonitorOficialDesktop> {
             final t = fataDiacritice('${a.denumire} ${a.titlu} ${a.emitent}'.toLowerCase());
             return t.contains(q);
           }).toList();
+    final peEmitent = _emitent == null
+        ? cautate
+        : cautate.where((a) => a.emitent.trim() == _emitent).toList();
     final numarFel = <FelAct, int>{};
-    for (final a in cautate) {
+    for (final a in peEmitent) {
       numarFel.update(felAct(a.tip), (n) => n + 1, ifAbsent: () => 1);
     }
-    final vizibile = _fel == null ? cautate : cautate.where((a) => felAct(a.tip) == _fel).toList();
+    final peFel = _fel == null ? cautate : cautate.where((a) => felAct(a.tip) == _fel).toList();
+    final numarEmitent = <String, int>{};
+    for (final a in peFel) {
+      final e = a.emitent.trim();
+      if (e.isNotEmpty) numarEmitent.update(e, (n) => n + 1, ifAbsent: () => 1);
+    }
+    final emitenti = numarEmitent.keys.toList()
+      ..sort((x, y) {
+        final c = numarEmitent[y]!.compareTo(numarEmitent[x]!);
+        return c != 0 ? c : x.compareTo(y);
+      });
+    if (_emitent != null && !emitenti.contains(_emitent)) emitenti.insert(0, _emitent!);
+    const maxEmitenti = 8;
+    final arataEmitenti = _totiEmitentii || emitenti.length <= maxEmitenti + 1
+        ? emitenti
+        : [
+            ...emitenti.take(maxEmitenti),
+            if (_emitent != null && !emitenti.take(maxEmitenti).contains(_emitent)) _emitent!,
+          ];
+    final vizibile = _emitent == null
+        ? peFel
+        : peFel.where((a) => a.emitent.trim() == _emitent).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -366,6 +463,7 @@ class _MonitorOficialDesktopState extends State<MonitorOficialDesktop> {
               onTap: () => setState(() {
                 _doarMele = false;
                 _fel = null;
+                _emitent = null;
               }),
             ),
             const SizedBox(width: 10),
@@ -376,6 +474,7 @@ class _MonitorOficialDesktopState extends State<MonitorOficialDesktop> {
               onTap: () => setState(() {
                 _doarMele = true;
                 _fel = null;
+                _emitent = null;
               }),
             ),
             const Spacer(),
@@ -420,7 +519,7 @@ class _MonitorOficialDesktopState extends State<MonitorOficialDesktop> {
           children: [
             _ChipFel(
               null,
-              cautate.length,
+              peEmitent.length,
               selectat: _fel == null,
               onTap: () => setState(() => _fel = null),
             ),
@@ -434,6 +533,38 @@ class _MonitorOficialDesktopState extends State<MonitorOficialDesktop> {
                 ),
           ],
         ),
+        if (emitenti.length > 1 || _emitent != null) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _ChipEmitent(
+                null,
+                peFel.length,
+                selectat: _emitent == null,
+                onTap: () => setState(() => _emitent = null),
+              ),
+              for (final e in arataEmitenti)
+                _ChipEmitent(
+                  e,
+                  numarEmitent[e] ?? 0,
+                  selectat: _emitent == e,
+                  onTap: () => setState(() => _emitent = _emitent == e ? null : e),
+                ),
+              if (arataEmitenti.length < emitenti.length || _totiEmitentii)
+                TextButton(
+                  onPressed: () => setState(() => _totiEmitentii = !_totiEmitentii),
+                  child: Text(
+                    _totiEmitentii
+                        ? 'Mai puțini'
+                        : 'Încă ${emitenti.length - arataEmitenti.length} emitenți',
+                  ),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 14),
         if (vizibile.isEmpty)
           _gol(
@@ -619,6 +750,8 @@ class _Banda extends StatelessWidget {
                       ),
                       const SizedBox(width: 14),
                       Expanded(child: _BaraFeluri(peFel)),
+                      const SizedBox(width: 14),
+                      Expanded(child: _BaraEmitenti(a)),
                     ],
                   ),
                 ),
@@ -705,6 +838,88 @@ class _Kpi extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// „Cine a emis”: actele zilei pe felul instituției.
+class _BaraEmitenti extends StatelessWidget {
+  final List<ActPublicat> acte;
+  const _BaraEmitenti(this.acte);
+
+  @override
+  Widget build(BuildContext context) {
+    final pe = <FamilieEmitent, int>{};
+    for (final a in acte) {
+      pe.update(familieEmitent(a.emitent), (n) => n + 1, ifAbsent: () => 1);
+    }
+    final familii = [
+      for (final f in _familii)
+        if ((pe[f] ?? 0) > 0) f,
+    ]..sort((x, y) => pe[y]!.compareTo(pe[x]!));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .09),
+        border: Border.all(color: Colors.white.withValues(alpha: .16)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text('Cine a emis', style: TextStyle(fontSize: 12, color: Color(0xFFC7D2F3))),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: SizedBox(
+              height: 10,
+              child: familii.isEmpty
+                  ? Container(color: Colors.white.withValues(alpha: .12))
+                  : Row(
+                      children: [
+                        for (final (i, f) in familii.indexed) ...[
+                          if (i > 0) const SizedBox(width: 2),
+                          Expanded(
+                            flex: pe[f]!,
+                            child: Tooltip(
+                              message: '${f.nume}: ${pe[f]}',
+                              child: Container(color: f.inchis),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              for (final f in familii)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: f.inchis,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${f.nume} ${pe[f]}',
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFFDFE6FA)),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _BaraFeluri extends StatelessWidget {
@@ -875,7 +1090,10 @@ class _FisaAurieState extends State<_FisaAurie> {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(a.denumire, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              Text(
+                a.denumireCuData,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 4),
               SizedBox(
                 height: 38,
@@ -973,6 +1191,59 @@ class _Fila extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _ChipEmitent extends StatelessWidget {
+  final String? emitent;
+  final int numar;
+  final bool selectat;
+  final VoidCallback onTap;
+  const _ChipEmitent(this.emitent, this.numar, {required this.selectat, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = emitent == null ? D.navy : culoareEmitent(emitent!);
+    return Material(
+      color: selectat ? c.withValues(alpha: temaNoapte ? .22 : .12) : D.panou,
+      shape: StadiumBorder(
+        side: BorderSide(color: selectat ? c : c.withValues(alpha: .40), width: selectat ? 1.5 : 1),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: Text(
+                  emitent ?? 'Toți emitenții',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: emitent == null ? D.text : c,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '$numar',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: D.textSecundar,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ChipFel extends StatelessWidget {
@@ -1123,79 +1394,69 @@ class _RandActState extends State<_RandAct> {
       onExit: (_) => setState(() => _peste = false),
       child: GestureDetector(
         onTap: a.link.isEmpty ? null : widget.onTap,
-        child: Tooltip(
-          message: '${a.denumire} ${a.titlu}',
-          waitDuration: const Duration(milliseconds: 700),
-          child: Container(
-            height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            decoration: BoxDecoration(
-              color: _peste ? D.hover : (evidentiat ? _auriuRand : D.panou),
-              border: Border(
-                bottom: BorderSide(color: D.linieFina),
-                left: BorderSide(color: evidentiat ? D.auriu : Colors.transparent, width: 3),
-              ),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+          decoration: BoxDecoration(
+            color: _peste ? D.hover : (evidentiat ? _auriuRand : D.panou),
+            border: Border(
+              bottom: BorderSide(color: D.linieFina),
+              left: BorderSide(color: evidentiat ? D.auriu : Colors.transparent, width: 3),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: f.culoare,
-                    borderRadius: BorderRadius.circular(9),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: f.culoare, borderRadius: BorderRadius.circular(9)),
+                child: Text(
+                  ab,
+                  style: TextStyle(
+                    fontSize: ab.length > 2 ? 9.5 : 11,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
                   ),
-                  child: Text(
-                    ab,
-                    style: TextStyle(
-                      fontSize: ab.length > 2 ? 9.5 : 11,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          a.denumireCuData,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: D.text,
+                          ),
+                        ),
+                        if (a.emitent.isNotEmpty) PastilaEmitent(a.emitent),
+                      ],
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Text(
+                      a.titlu,
+                      style: TextStyle(fontSize: 13.5, height: 1.4, color: D.textMediu),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 160,
-                  child: Text(
-                    a.denumire,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: D.text),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    a.titlu,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13.5, color: D.textMediu),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 160,
-                  child: Text(
-                    a.emitent,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: D.textSecundar),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 150,
-                  child: evidentiat
-                      ? Align(
-                          alignment: Alignment.centerLeft,
-                          child: _PastilaAurie(widget.domenii.join(', ')),
-                        )
-                      : null,
+              ),
+              if (evidentiat) ...[
+                const SizedBox(width: 16),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 170),
+                  child: _PastilaAurie(widget.domenii.join(', ')),
                 ),
               ],
-            ),
+            ],
           ),
         ),
       ),

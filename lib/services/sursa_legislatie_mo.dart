@@ -31,15 +31,29 @@ String frazaZi(DateTime zi) => 'din ${zi.day} ${_luni[zi.month - 1]} ${zi.year}'
 ActPublicat? actPublicatDin(ActNormativ a, DateTime zi) {
   final mo = monitorDinPublicatie(a.publicatie);
   if (mo == null || mo.zi != DateTime(zi.year, zi.month, zi.day)) return null;
+  final titlu = titluCurat(a.titlu);
   return ActPublicat(
     tip: a.tipAct,
     numar: a.numar,
-    titlu: _faraDenumire(titluCurat(a.titlu)),
+    titlu: _faraDenumire(titlu),
     emitent: a.emitent,
     monitor: mo.monitor,
     dataPublicarii: mo.zi,
     link: a.linkHtml,
+    dataActului: dataActuluiDin(titlu),
   );
+}
+
+/// „ORDIN nr. 487 din 15 decembrie 2026 privind …” → 15.12.2026. Doar data
+/// din antetul titlului, nu altele din text.
+DateTime? dataActuluiDin(String titlu) {
+  final m = RegExp(
+    r'^[^\n]{0,80}?\bdin\s+(\d{1,2})\s+([a-zA-ZăâîșşțţĂÂÎȘŞȚŢ]+)\s+(\d{4})',
+  ).firstMatch(titlu);
+  if (m == null) return null;
+  final luna = _luni.indexOf(fataDiacritice(m.group(2)!.toLowerCase())) + 1;
+  if (luna == 0) return null;
+  return DateTime(int.parse(m.group(3)!), luna, int.parse(m.group(1)!));
 }
 
 /// „LEGE nr. 312 din 20 noiembrie 2026 privind …” → „privind …”.
