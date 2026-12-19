@@ -13,6 +13,7 @@ extension type _PortalCont._(JSObject _) implements JSObject {
   external JSString? get email;
   external JSString? get nume;
   external JSString? get uid;
+  external JSString? bazaInitiala();
   external void predaChei(JSArray<JSString> chei);
   external JSPromise<JSString?> token(JSBoolean reinnoit);
   external JSPromise<JSAny?> iesire();
@@ -28,6 +29,10 @@ class ContWeb {
   static String? get email => _cont?.email?.toDart;
   static String? get nume => _cont?.nume?.toDart;
   static String? get uid => _cont?.uid?.toDart;
+
+  /// Ce era pe cont la intrare (text JSON), punctul de plecare al îmbinării.
+  /// Pagina îl dă o singură dată.
+  static String? bazaInitiala() => _cont?.bazaInitiala()?.toDart;
 
   /// Spune paginii că aceste chei le sincronizează aplicația (cu îmbinare),
   /// iar [sincronizeaza] e chemată de pagină la revenire și la ieșire.

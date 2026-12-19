@@ -6,6 +6,7 @@ class ContWeb {
   static String? get email => null;
   static String? get nume => null;
   static String? get uid => null;
+  static String? bazaInitiala() => null;
   static void predaChei(List<String> chei, Future<void> Function() sincronizeaza) {}
   static Uri? get releuLegislatie => null;
 

@@ -233,6 +233,10 @@ function pornesteCont(config) {
   async function incarcaDeLaCont(user) {
     // Datele din browser sunt ale altui cont: nu le amestecăm.
     if (localStorage.getItem(MARCAJ) !== user.uid) stergePreferinte();
+    // Copia „de la intrare” stă în memorie, nu în localStorage: Safari (iPad,
+    // iPhone) dă doar ~2,5 milioane de caractere pe site, iar datele + copia
+    // lor nu mai încăpeau. Ștergem copia veche înainte de a scrie datele.
+    localStorage.removeItem(PREFIX + 'cont_mobil_baza_v1');
     const snap = await getDocs(collection(db, 'users', user.uid, 'prefs'));
     const brut = {};
     snap.forEach((d) => {
@@ -244,11 +248,12 @@ function pornesteCont(config) {
     for (const [k, v] of Object.entries(peCont)) localStorage.setItem(PREFIX + k, v);
     localStorage.setItem(MARCAJ, user.uid);
     // Punctul de plecare pentru îmbinarea făcută de aplicație: ce era pe cont
-    // la intrare (același format ca shared_preferences: un text JSON).
-    localStorage.setItem(PREFIX + 'cont_mobil_baza_v1', JSON.stringify(JSON.stringify(peCont)));
+    // la intrare. Aplicația îl ia o dată, cu portalCont.bazaInitiala().
+    bazaInitiala = JSON.stringify(peCont);
     salvate = peCont;
   }
 
+  let bazaInitiala = null;
   const calendar = { token: null, pana: 0 };
   const drive = { token: null, pana: 0 };
   window.portalCont = {
@@ -256,6 +261,7 @@ function pornesteCont(config) {
     nume: null,
     uid: null,
     // Aplicația anunță cheile pe care le sincronizează ea, cu îmbinare.
+    bazaInitiala: () => { const t = bazaInitiala; bazaInitiala = null; return t; },
     predaChei: (lista) => { for (const k of lista) cheiAplicatie.add(String(k)); },
     token: (reinnoit) => auth.currentUser
       ? auth.currentUser.getIdToken(!!reinnoit) : Promise.resolve(null),
@@ -331,7 +337,9 @@ function pornesteCont(config) {
       await incarcaDeLaCont(user);
     } catch (e) {
       console.error(e);
-      arata('login', 'Nu am putut aduce datele contului. Verifică internetul și reîncarcă pagina.');
+      arata('login', e && e.name === 'QuotaExceededError'
+        ? 'Browserul nu mai are loc pentru datele contului. Închide celelalte file ale site-ului și reîncarcă pagina.'
+        : `Nu am putut aduce datele contului. Verifică internetul și reîncarcă pagina. (${(e && (e.code || e.name)) || 'eroare'})`);
       return;
     }
     window.portalCont.email = user.email;
