@@ -43,6 +43,31 @@ class TabelBloc extends Bloc {
   const TabelBloc(this.antet, this.randuri, this.latimi, {this.marimeText = 8.5});
 }
 
+/// O hotărâre: rândul cu data, instanța, dosarul și documentul, apoi
+/// rezultatul pentru partea mea și textul soluției, întreg (sau scurtat, dacă e
+/// foarte lung, ca minutele din penal).
+class HotarareBloc extends Bloc {
+  final String antet;
+  final String document;
+  final String rezultat;
+  final String text;
+  const HotarareBloc(this.antet, this.document, this.rezultat, this.text);
+}
+
+/// Câte caractere din soluție intră în raport; peste, se taie la o frază.
+const maximSolutieRaport = 1600;
+
+/// Textul soluției, întreg dacă nu e foarte lung; altfel tăiat la sfârșitul
+/// unei fraze, cu trimitere la portal.
+String solutieIntreaga(String text) {
+  final t = text.replaceAll(RegExp(r'[ \t]+'), ' ').trim();
+  if (t.length <= maximSolutieRaport) return t;
+  final bucata = t.substring(0, maximSolutieRaport);
+  final punct = bucata.lastIndexOf(RegExp(r'[.;]\s'));
+  final taiat = punct > maximSolutieRaport ~/ 2 ? bucata.substring(0, punct + 1) : '$bucata…';
+  return '$taiat [...] Textul complet al soluției este publicat pe portalul instanței.';
+}
+
 const _romane = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const _indent = '    ';
 
@@ -125,10 +150,11 @@ List<Bloc> blocuriRaport(Raport r) {
       );
       blocuri.add(
         TabelBloc(
-          ['Data / ora', 'Nr. dosar', 'Instanța', 'Obiect', 'Părți', 'Soluția la termen'],
+          ['Nr.', 'Data / ora', 'Nr. dosar', 'Instanța', 'Obiect', 'Părți', 'Soluția la termen'],
           [
-            for (final t in r.termene)
+            for (final (i, t) in r.termene.indexed)
               [
+                '${i + 1}',
                 t.dataOra.replaceFirst(', ', '\n'),
                 t.dosar.numar,
                 t.dosar.instanta,
@@ -137,7 +163,7 @@ List<Bloc> blocuriRaport(Raport r) {
                 t.sedinta.arePronuntare ? t.solutie : '—',
               ],
           ],
-          [2.1, 2.6, 2.6, 2.6, 3.6, 3.5],
+          [0.9, 2.0, 2.4, 2.4, 2.5, 3.5, 3.3],
         ),
       );
     }
@@ -156,32 +182,35 @@ List<Bloc> blocuriRaport(Raport r) {
         cuUrmatorul: true,
       ),
     );
-    blocuri.add(
-      TabelBloc(
-        ['Data', 'Nr. dosar', 'Instanța', 'Soluția pe scurt', 'Document'],
-        [
-          for (final h in r.hotarari)
-            [
-              formateazaData(h.dataHotarare),
-              h.dosar.numar,
-              h.dosar.instanta,
-              h.solutie,
-              h.document,
-            ],
-        ],
-        [2.1, 2.8, 3.0, 6.6, 2.5],
-      ),
-    );
+    for (final (i, h) in r.hotarari.indexed) {
+      blocuri.add(
+        HotarareBloc(
+          '${i + 1}. ${formateazaData(h.dataHotarare)} · ${h.dosar.instanta} · '
+              'dosar ${h.dosar.numar}',
+          h.document,
+          switch (h.rezultat) {
+            'Favorabil' => 'Favorabilă părții mele',
+            'Parțial' => 'Parțial favorabilă părții mele',
+            'Nefavorabil' => 'Nefavorabilă părții mele',
+            _ => '',
+          },
+          solutieIntreaga(
+            h.sedinta.solutieSumar.isNotEmpty ? h.sedinta.solutieSumar : h.sedinta.solutie,
+          ),
+        ),
+      );
+    }
   }
 
   if (are(ParteRaport.caiAtac) && r.caiAtac.isNotEmpty) {
     titlu('Căi de atac declarate');
     blocuri.add(
       TabelBloc(
-        ['Data declarării', 'Nr. dosar', 'Instanța', 'Calea de atac', 'Partea declarantă'],
+        ['Nr.', 'Data declarării', 'Nr. dosar', 'Instanța', 'Calea de atac', 'Partea declarantă'],
         [
-          for (final c in r.caiAtac)
+          for (final (i, c) in r.caiAtac.indexed)
             [
+              '${i + 1}',
               formateazaData(c.cale.dataDeclarare),
               c.dosar.numar,
               c.dosar.instanta,
@@ -189,7 +218,7 @@ List<Bloc> blocuriRaport(Raport r) {
               c.cale.parteDeclaratoare,
             ],
         ],
-        [2.5, 2.8, 3.2, 3.5, 5.0],
+        [0.9, 2.3, 2.6, 3.0, 3.2, 5.0],
       ),
     );
   }
@@ -207,10 +236,11 @@ List<Bloc> blocuriRaport(Raport r) {
   } else {
     blocuri.add(
       TabelBloc(
-        ['Data / ora', 'Nr. dosar', 'Instanța', 'Stadiu procesual', 'Complet'],
+        ['Nr.', 'Data / ora', 'Nr. dosar', 'Instanța', 'Stadiu procesual', 'Complet'],
         [
-          for (final t in r.urmatoare)
+          for (final (i, t) in r.urmatoare.indexed)
             [
+              '${i + 1}',
               t.dataOra,
               t.dosar.numar,
               t.dosar.instanta,
@@ -218,7 +248,7 @@ List<Bloc> blocuriRaport(Raport r) {
               t.sedinta.complet,
             ],
         ],
-        [3.4, 3.0, 4.6, 3.2, 2.8],
+        [0.9, 3.1, 2.9, 4.4, 3.1, 2.6],
         marimeText: 9,
       ),
     );
@@ -237,6 +267,9 @@ const _primar = PdfColor.fromInt(0xFF1F3A93);
 const _auriu = PdfColor.fromInt(0xFFB8892F);
 const _gri = PdfColor.fromInt(0xFF5A6273);
 const _dunga = PdfColor.fromInt(0xFFF2F4F9);
+const _favorabil = PdfColor.fromInt(0xFF13805A);
+const _partial = PdfColor.fromInt(0xFFA86F00);
+const _nefavorabil = PdfColor.fromInt(0xFFB4471A);
 
 /// Fonturile PDF-ului; în aplicație vin din assets/fonts (au diacritice).
 class FonturiRaport {
@@ -267,6 +300,49 @@ Future<Uint8List> raportPdf(Raport r, FonturiRaport f) {
         text,
         textAlign: pw.TextAlign.justify,
         style: pw.TextStyle(fontSize: stil == StilParagraf.normal ? 11 : 10, lineSpacing: 1.5),
+      ),
+    ),
+    HotarareBloc(:final antet, :final document, :final rezultat, :final text) => pw.Container(
+      margin: const pw.EdgeInsets.only(bottom: 8),
+      padding: const pw.EdgeInsets.fromLTRB(9, 6, 8, 7),
+      decoration: const pw.BoxDecoration(
+        color: _dunga,
+        border: pw.Border(left: pw.BorderSide(color: _primar, width: 2.5)),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: [
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Expanded(
+                child: pw.Text(antet, style: pw.TextStyle(font: f.bold, fontSize: 10)),
+              ),
+              if (document.isNotEmpty)
+                pw.Text(document, style: const pw.TextStyle(fontSize: 9.5, color: _gri)),
+            ],
+          ),
+          if (rezultat.isNotEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 2),
+              child: pw.Text(
+                rezultat,
+                style: pw.TextStyle(
+                  font: f.bold,
+                  fontSize: 9.5,
+                  color: rezultat.startsWith('Nefav')
+                      ? _nefavorabil
+                      : (rezultat.startsWith('Parțial') ? _partial : _favorabil),
+                ),
+              ),
+            ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            text,
+            textAlign: pw.TextAlign.justify,
+            style: const pw.TextStyle(fontSize: 10, lineSpacing: 1.3),
+          ),
+        ],
       ),
     ),
     TabelBloc(:final antet, :final randuri, :final latimi, :final marimeText) => pw.Table(
@@ -434,6 +510,29 @@ Uint8List raportDocx(Raport r) {
         align: 'both',
         cuUrmatorul: cuUrmatorul,
       ),
+      HotarareBloc(:final antet, :final document, :final rezultat, :final text) =>
+        _par(
+          _run(antet, bold: true, size: 10) +
+              (document.isEmpty ? '' : _run('  ·  $document', size: 9.5, culoare: '5A6273')),
+          inainte: 6,
+          dupa: 1,
+          cuUrmatorul: true,
+        ) +
+        (rezultat.isEmpty
+            ? ''
+            : _par(
+                _run(
+                  rezultat,
+                  bold: true,
+                  size: 9.5,
+                  culoare: rezultat.startsWith('Nefav')
+                      ? 'B4471A'
+                      : (rezultat.startsWith('Parțial') ? 'A86F00' : '13805A'),
+                ),
+                dupa: 1,
+                cuUrmatorul: true,
+              )) +
+        _par(_run(text, size: 10), align: 'both', dupa: 6),
       TabelBloc() => _tabel(b),
     });
   }

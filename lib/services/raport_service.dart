@@ -1,6 +1,7 @@
 import '../models/dosar_model.dart';
 import '../utils/formatare.dart';
 import 'calendar_sync_service.dart' show rezumatParti;
+import 'client_service.dart';
 
 /// Rapoartele Pro: săptămânal, lunar și anual. Tot ce e aici e calcul pur,
 /// din dosarele salvate; exportul în PDF și Word e în raport_export.dart.
@@ -135,6 +136,15 @@ TipSolutie tipSolutie(Sedinta s) {
 
 /// Numele soluției, pentru cele care nu sunt admite / respinge: „Alte
 /// soluții” se desface în soluțiile date efectiv (declinare, suspendare…).
+/// Numele rândurilor din „Hotărâri pronunțate”, spus pe față.
+String etichetaSolutieRaport(String categorie) => switch (categorie) {
+  'Favorabil' => 'Favorabile părții mele',
+  'Parțial' => 'Parțial favorabile părții mele',
+  'Nefavorabil' => 'Nefavorabile părții mele',
+  'Fără calitate clară' => 'Pe fond, fără partea mea marcată',
+  _ => categorie,
+};
+
 String numeSolutieDetaliat(Sedinta h) {
   String fara(String x) => x
       .toLowerCase()
@@ -145,9 +155,13 @@ String numeSolutieDetaliat(Sedinta h) {
   for (final text in [h.solutie, h.solutieSumar]) {
     final t = fara(text).trim();
     if (t.isEmpty) continue;
+    // „Soluționare”, „Hotărâre”: portalul nu spune soluția aici, ci în rezumat.
+    if (RegExp(r'^(solutionare|hotarare|pronuntare|solutie)\W*$').hasMatch(t)) continue;
     for (final (re, nume) in _solutiiCunoscute) {
       if (RegExp(re).hasMatch(t)) return nume;
     }
+    // „În temeiul art. …”, „În baza …”: începutul nu spune soluția.
+    if (RegExp(r'^(in temeiul|in baza|potrivit|conform)').hasMatch(t)) return 'Alte soluții';
     // Altfel, primele cuvinte ale soluției, cum le scrie instanța.
     final cuvinte = text.trim().split(RegExp(r'\s+')).take(3).join(' ');
     final scurt = cuvinte.length > 28 ? '${cuvinte.substring(0, 27)}…' : cuvinte;
@@ -159,6 +173,11 @@ String numeSolutieDetaliat(Sedinta h) {
 }
 
 const _solutiiCunoscute = [
+  (r'condamn', 'Condamnare'),
+  (r'achit', 'Achitare'),
+  (r'renunt\w* la aplicarea pedepsei', 'Renunțarea la aplicarea pedepsei'),
+  (r'aman\w* aplicar\w* pedepsei', 'Amânarea aplicării pedepsei'),
+  (r'inceteaza procesul penal|incetarea procesului penal', 'Încetarea procesului penal'),
   (r'declina competenta', 'Declinare competență'),
   (r'^admi\w* (in )?exceptia', 'Admite excepția'),
   (r'^declin', 'Declinare competență'),
@@ -227,6 +246,11 @@ class RandTermen {
 
   /// „Hotărâre 388/2026” sau tipul documentului, dacă nu are număr.
   String get document => documentSedinta(sedinta);
+
+  /// „Favorabil”, „Parțial”, „Nefavorabil” pentru partea mea, sau gol
+  /// (partea mea nemarcată ori calitate neclară).
+  String get rezultat =>
+      rezultatPentruClient(ClientService.instance.parteaClientului(dosar), sedinta);
 }
 
 /// „Hotărâre 388/2026” sau tipul documentului, dacă nu are număr.
@@ -392,17 +416,27 @@ class Raport {
 
   bool get anual => interval.perioada == PerioadaRaport.anual;
 
-  int _numara(TipSolutie tip) => hotarari.where((h) => tipSolutie(h.sedinta) == tip).length;
-
   int get amanari => termene.where((t) => tipSolutie(t.sedinta) == TipSolutie.amanare).length;
 
-  /// Hotărârile pe soluția dată: întâi admite, admite în parte, respinge,
-  /// apoi celelalte (declinare, suspendare…), cele mai dese primele.
+  /// Hotărârile față de partea mea: favorabile, parțial, nefavorabile; apoi
+  /// cele de fond la care partea mea nu e marcată (sau calitatea e neclară),
+  /// apoi celelalte soluții (declinare, suspendare…), cele mai dese primele.
   List<(String, int)> get solutiiDefalcate {
+    var fav = 0, partial = 0, nefav = 0, neclar = 0;
     final alte = <String, int>{};
     for (final h in hotarari) {
       final t = tipSolutie(h.sedinta);
       if (t == TipSolutie.admite || t == TipSolutie.admiteInParte || t == TipSolutie.respinge) {
+        switch (h.rezultat) {
+          case 'Favorabil':
+            fav++;
+          case 'Parțial':
+            partial++;
+          case 'Nefavorabil':
+            nefav++;
+          default:
+            neclar++;
+        }
         continue;
       }
       final n = numeSolutieDetaliat(h.sedinta);
@@ -411,9 +445,10 @@ class Raport {
     final restul = alte.entries.toList()
       ..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
     return [
-      ('Admite', _numara(TipSolutie.admite)),
-      ('Admite în parte', _numara(TipSolutie.admiteInParte)),
-      ('Respinge', _numara(TipSolutie.respinge)),
+      ('Favorabil', fav),
+      ('Parțial', partial),
+      ('Nefavorabil', nefav),
+      if (neclar > 0) ('Fără calitate clară', neclar),
       for (final e in restul) (e.key, e.value),
     ];
   }
@@ -427,7 +462,7 @@ class Raport {
       ('Termene amânate', '$amanari', false),
       ('Hotărâri pronunțate', '${hotarari.length}', false),
       for (final (i, (nume, n)) in defalcate.indexed)
-        if (i < 3 || n > 0) ('din care: ${nume[0].toLowerCase()}${nume.substring(1)}', '$n', true),
+        if (i < 3 || n > 0) ('din care: ${etichetaSolutieRaport(nume).toLowerCase()}', '$n', true),
       ('Căi de atac declarate', '${caiAtac.length}', false),
       (_eticheteUrmatoare, '${urmatoare.length}', false),
     ];

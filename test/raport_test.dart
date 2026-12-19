@@ -127,8 +127,9 @@ void main() {
       containsAll([
         'Dosare monitorizate la data întocmirii=3',
         'Hotărâri pronunțate=2',
-        'din care: admite în parte=1',
-        'din care: respinge=1',
+        'din care: favorabile părții mele=0',
+        'din care: nefavorabile părții mele=0',
+        'din care: pe fond, fără partea mea marcată=2',
       ]),
     );
     expect(
