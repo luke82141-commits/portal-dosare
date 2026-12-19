@@ -9,6 +9,7 @@ import '../services/raport_service.dart';
 import 'date_desktop.dart' show partiDouaRanduri;
 import 'shell_desktop.dart';
 import 'statistica_personalizata_desktop.dart' show culoareCategorie;
+import 'statistici_desktop.dart' show arataDosareStatistica;
 import 'stil.dart';
 
 /// Rapoarte pe site (macheta 14): în stânga perioada și beneficiarul, în
@@ -267,49 +268,87 @@ class _RapoarteDesktopState extends State<RapoarteDesktop> {
       PerioadaRaport.lunar => 'Termene în luna următoare',
       PerioadaRaport.anual => 'Termene în primele 30 de zile',
     };
-    final cifre = <(String, String, String, Color?)>[
-      ('Dosare monitorizate', '${r.dosareMonitorizate}', 'pe ${r.instante} instanțe', null),
+    final cifre = <(String, String, String, Color?, Iterable<Dosar>)>[
+      (
+        'Dosare monitorizate',
+        '${r.dosareMonitorizate}',
+        'pe ${r.instante} instanțe',
+        null,
+        [for (final s in BibliotecaService.instance.urmarite) s.dosar],
+      ),
       (
         'Termene în perioadă',
         '${r.termene.length}',
         r.termene.isEmpty ? 'niciun termen' : 'din care $amanari amânate ($procAm%)',
         null,
+        r.termene.map((t) => t.dosar),
       ),
       (
         'Hotărâri pronunțate',
         '${r.hotarari.length}',
         r.hotarari.isEmpty ? 'niciuna' : 'în $dosareCuHot ${dosareCuHot == 1 ? 'dosar' : 'dosare'}',
         null,
+        r.hotarari.map((t) => t.dosar),
       ),
-      ('Căi de atac declarate', '${r.caiAtac.length}', atac.isEmpty ? 'niciuna' : atac, null),
+      (
+        'Căi de atac declarate',
+        '${r.caiAtac.length}',
+        atac.isEmpty ? 'niciuna' : atac,
+        null,
+        r.caiAtac.map((c) => c.dosar),
+      ),
       (
         eticUrm,
         '${r.urmatoare.length}',
         urm == null ? 'niciunul' : 'primul pe ${dataScurta(urm)}',
         null,
+        r.urmatoare.map((t) => t.dosar),
       ),
-      ('Amânări', '$amanari', '$procAm% din termene', amanari > 0 ? D.portocaliu : null),
+      (
+        'Amânări',
+        '$amanari',
+        '$procAm% din termene',
+        amanari > 0 ? D.portocaliu : null,
+        [
+          for (final t in r.termene)
+            if (tipSolutie(t.sedinta) == TipSolutie.amanare) t.dosar,
+        ],
+      ),
     ];
 
-    Widget cifra((String, String, String, Color?) c) => Panou(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(c.$1, style: TextStyle(fontSize: 13, color: D.textSecundar)),
-          const SizedBox(height: 4),
-          Text(
-            c.$2,
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: c.$4 ?? D.text),
+    Widget cifra((String, String, String, Color?, Iterable<Dosar>) c) => Panou(
+      padding: EdgeInsets.zero,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () => arataDosareDinRaport(context, c.$1, c.$5),
+          hoverColor: D.hover,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(c.$1, style: TextStyle(fontSize: 13, color: D.textSecundar)),
+                const SizedBox(height: 4),
+                Text(
+                  c.$2,
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: c.$4 ?? D.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  c.$3,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: D.textSecundar),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            c.$3,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, color: D.textSecundar),
-          ),
-        ],
+        ),
       ),
     );
 
@@ -539,34 +578,43 @@ class _Solutii extends StatelessWidget {
     final alte = l.skip(3).where((x) => x.$2 > 0).toList();
     final nAlte = alte.fold(0, (a, x) => a + x.$2);
     String proc(int n) => total == 0 ? '—' : '${(n * 100 / total).round()}%';
-    Widget rand(String nume, int n, {bool sub = false}) => Container(
-      padding: EdgeInsets.fromLTRB(sub ? 18 : 0, 9, 0, 9),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: D.linieFina)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: culoareCategorie(nume), shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              etichetaSolutieRaport(nume),
-              style: TextStyle(fontSize: sub ? 13.5 : 14, color: sub ? D.textMediu : D.text),
+    Widget rand(String nume, int n, {bool sub = false}) => InkWell(
+      onTap: n == 0
+          ? null
+          : () => arataDosareDinRaport(context, etichetaSolutieRaport(nume), [
+              for (final h in r.hotarari)
+                if (Raport.categorieHotarare(h) == nume) h.dosar,
+            ]),
+      hoverColor: D.hover,
+      child: Container(
+        padding: EdgeInsets.fromLTRB(sub ? 18 : 0, 9, 0, 9),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: D.linieFina)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: culoareCategorie(nume), shape: BoxShape.circle),
             ),
-          ),
-          Text(
-            '$n',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: D.text),
-          ),
-          SizedBox(
-            width: 50,
-            child: Text(proc(n), textAlign: TextAlign.right, style: stilMic),
-          ),
-        ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                etichetaSolutieRaport(nume),
+                style: TextStyle(fontSize: sub ? 13.5 : 14, color: sub ? D.textMediu : D.text),
+              ),
+            ),
+            Text(
+              '$n',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: D.text),
+            ),
+            SizedBox(
+              width: 50,
+              child: Text(proc(n), textAlign: TextAlign.right, style: stilMic),
+            ),
+          ],
+        ),
       ),
     );
     return Panou(
@@ -676,11 +724,18 @@ class _PeInstante extends StatelessWidget {
               child: Text('Nicio activitate în perioada aleasă.', style: stilMic),
             ),
           for (final i in instante.take(8))
-            rand([
-              Text(i, maxLines: 2, overflow: TextOverflow.ellipsis, style: s()),
-              Text('${termene[i] ?? 0}', textAlign: TextAlign.right, style: s()),
-              Text('${hot[i] ?? 0}', textAlign: TextAlign.right, style: s()),
-            ]),
+            InkWell(
+              onTap: () => arataDosareDinRaport(context, i, [
+                for (final t in [...r.termene, ...r.hotarari])
+                  if (t.dosar.instanta == i) t.dosar,
+              ]),
+              hoverColor: D.hover,
+              child: rand([
+                Text(i, maxLines: 2, overflow: TextOverflow.ellipsis, style: s()),
+                Text('${termene[i] ?? 0}', textAlign: TextAlign.right, style: s()),
+                Text('${hot[i] ?? 0}', textAlign: TextAlign.right, style: s()),
+              ]),
+            ),
           if (instante.length > 8)
             Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -764,4 +819,16 @@ class _BifaState extends State<_Bifa> {
       ),
     );
   }
+}
+
+/// Dosarele din spatele unei cifre a raportului, ca în Statistici.
+void arataDosareDinRaport(BuildContext context, String titlu, Iterable<Dosar> dosare) {
+  final dupaCheie = {for (final s in BibliotecaService.instance.dosare) s.dosar.cheie: s};
+  final vazute = <String>{};
+  final l = [
+    for (final d in dosare)
+      if (vazute.add(d.cheie)) ?dupaCheie[d.cheie],
+  ];
+  if (l.isEmpty) return;
+  arataDosareStatistica(context, titlu: '$titlu · ${l.length}', dosare: l, cuRezultat: true);
 }

@@ -180,14 +180,14 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
         ?.showSnackBar(SnackBar(content: Text('Am descărcat „$titlu” în Excel.')));
   }
 
-  void _arataDosare(RandStatistica rand, String titlu) {
+  void _arataDosare(RandStatistica rand, String titlu, {String? categorie}) {
     final nav = NavigareDesktop.of(context);
     showDialog<void>(
       context: context,
       builder: (context) => _DosareDinRand(
         rand: rand,
         titlu: titlu,
-        categorie: _ev.activ,
+        categorie: categorie ?? _ev.activ,
         cuParte: _c.cuParte,
         laDosar: (d) {
           Navigator.pop(context);
@@ -251,6 +251,7 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
             '${r.config.masuraEfectiva.eticheta} · $cine'
             '${r.config.impartireEfectiva == Impartire.nimic ? '' : ', pe ${r.config.impartireEfectiva.eticheta.toLowerCase()}'}';
         final salvate = StatisticiSalvateService.instance.lista;
+        _ev.deschide = (c) => _arataDosare(r.total, titlu, categorie: c);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -288,7 +289,11 @@ class _StatisticaPersonalizataState extends State<StatisticaPersonalizata> {
             const SizedBox(height: 14),
             _constructor(r, parti, ani, alese, toate),
             const SizedBox(height: 18),
-            _Cifre(r: r, titluParte: _c.cuParte),
+            _Cifre(
+              r: r,
+              titluParte: _c.cuParte,
+              laClic: (c) => _arataDosare(r.total, titlu, categorie: c),
+            ),
             const SizedBox(height: 18),
             if (r.total.total == 0)
               Panou(
@@ -773,13 +778,16 @@ class _AlegePartiState extends State<_AlegeParti> {
 class _Cifre extends StatelessWidget {
   final RezultatStatistica r;
   final bool titluParte;
-  const _Cifre({required this.r, required this.titluParte});
+
+  /// Clic pe un card: dosarele lui (categoria cardului; null = toate).
+  final void Function(String? categorie) laClic;
+  const _Cifre({required this.r, required this.titluParte, required this.laClic});
 
   @override
   Widget build(BuildContext context) {
     final t = r.total;
     final m = r.config.masuraEfectiva;
-    final tile = <(String, String, String, Color?)>[
+    final tile = <(String, String, String, Color?, String?)>[
       (
         m == Masura.termene
             ? 'Termene'
@@ -789,18 +797,26 @@ class _Cifre extends StatelessWidget {
         '${t.total}',
         r.config.ani.isEmpty ? 'după filtrele alese' : 'în ${etichetaAni(r.config.ani)}',
         null,
+        null,
       ),
     ];
     switch (m) {
       case Masura.rezultat:
         final cu = t.cuRezultat;
-        tile.add(('Cu hotărâre', '${cu + t.n(catNeclar)}', '${t.n(catInCurs)} încă în curs', null));
+        tile.add((
+          'Cu hotărâre',
+          '${cu + t.n(catNeclar)}',
+          '${t.n(catInCurs)} încă în curs',
+          null,
+          null,
+        ));
         for (final c in [catFavorabil, catPartial, catNefavorabil]) {
           tile.add((
             c == catPartial ? 'Parțial favorabile' : '${c}e',
             '${t.n(c)}',
             cu == 0 ? '' : '${_procent(t.n(c) * 100 / cu)} din cele cu hotărâre',
             culoareCategorie(c),
+            c,
           ));
         }
       case Masura.durata:
@@ -809,6 +825,7 @@ class _Cifre extends StatelessWidget {
           t.medieZile == null ? '—' : _durata(t.medieZile!),
           'de la înregistrare',
           null,
+          null,
         ));
         for (final c in r.categorii.take(3)) {
           tile.add((
@@ -816,6 +833,7 @@ class _Cifre extends StatelessWidget {
             '${t.n(c)}',
             t.total == 0 ? '' : _procent(t.n(c) * 100 / t.total),
             culoareCategorie(c),
+            c,
           ));
         }
       case Masura.dosare:
@@ -824,10 +842,11 @@ class _Cifre extends StatelessWidget {
           '${r.randuri.length}',
           r.config.impartireEfectiva.eticheta.toLowerCase(),
           null,
+          null,
         ));
         if (r.randuri.isNotEmpty) {
           final x = r.randuri.first;
-          tile.add(('Cele mai multe', '${x.total}', x.eticheta, null));
+          tile.add(('Cele mai multe', '${x.total}', x.eticheta, null, null));
         }
       case Masura.solutii:
         for (final c in [catAdmite, catAdmiteInParte, catRespinge]) {
@@ -836,6 +855,7 @@ class _Cifre extends StatelessWidget {
             '${t.n(c)}',
             t.total == 0 ? '' : _procent(t.n(c) * 100 / t.total),
             culoareCategorie(c),
+            c,
           ));
         }
         final alte = [
@@ -848,6 +868,7 @@ class _Cifre extends StatelessWidget {
           '$nAlte',
           alte.isEmpty ? '0%' : alte.map((c) => c.split(' ').first).join(' · '),
           culoareCategorie(catAlte),
+          alte.length == 1 ? alte.first : null,
         ));
       default:
         for (final c in r.categorii.take(4)) {
@@ -856,37 +877,51 @@ class _Cifre extends StatelessWidget {
             '${t.n(c)}',
             t.total == 0 ? '' : _procent(t.n(c) * 100 / t.total),
             culoareCategorie(c),
+            c,
           ));
         }
     }
     return Row(
       children: [
-        for (final (i, (titlu, valoare, sub, culoare)) in tile.indexed) ...[
+        for (final (i, (titlu, valoare, sub, culoare, categorie)) in tile.indexed) ...[
           if (i > 0) const SizedBox(width: 14),
           Expanded(
             child: Panou(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(titlu, style: TextStyle(fontSize: 13, color: D.textSecundar)),
-                  const SizedBox(height: 4),
-                  Text(
-                    valoare,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      color: culoare == null || culoare == _gri ? D.text : culoare,
+              padding: EdgeInsets.zero,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: titlu == 'Rânduri' || titlu == 'Durata medie'
+                      ? null
+                      : () => laClic(categorie),
+                  hoverColor: D.hover,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(titlu, style: TextStyle(fontSize: 13, color: D.textSecundar)),
+                        const SizedBox(height: 4),
+                        Text(
+                          valoare,
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            color: culoare == null || culoare == _gri ? D.text : culoare,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          sub.isEmpty ? ' ' : sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12.5, color: D.textSecundar),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    sub.isEmpty ? ' ' : sub,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: D.textSecundar),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -912,6 +947,9 @@ class _Evidentiere extends ChangeNotifier {
     _hover = c;
     notifyListeners();
   }
+
+  /// Clic pe o categorie (legendă, antet): lista dosarelor ei.
+  void Function(String categorie)? deschide;
 
   void comuta(String c) {
     _fixat = _fixat == c ? null : c;
@@ -947,7 +985,12 @@ class _ZonaCategorie extends StatelessWidget {
     cursor: SystemMouseCursors.click,
     onEnter: (_) => ev.hover(categorie),
     onExit: (_) => ev.hover(null),
-    child: clic ? GestureDetector(onTap: () => ev.comuta(categorie), child: child) : child,
+    child: clic
+        ? GestureDetector(
+            onTap: () => ev.deschide != null ? ev.deschide!(categorie) : ev.comuta(categorie),
+            child: child,
+          )
+        : child,
   );
 }
 
@@ -1872,7 +1915,11 @@ class _TabelCifre extends StatelessWidget {
       color: activ ? culoareCategorie(categorie).withValues(alpha: 0.10) : Colors.transparent,
       child: copil,
     );
-    return i < 0 ? c : _ZonaCategorie(ev: ev, categorie: categorie, child: c);
+    // În rânduri, mouse-ul evidențiază coloana; clicul e al rândului (dosarele
+    // rândului din categoria de sub mouse).
+    return i < 0
+        ? MouseRegion(onEnter: (_) => ev.hover(categorie), onExit: (_) => ev.hover(null), child: c)
+        : _ZonaCategorie(ev: ev, categorie: categorie, child: c);
   }
 }
 
