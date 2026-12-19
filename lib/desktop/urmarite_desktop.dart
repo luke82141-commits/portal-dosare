@@ -134,12 +134,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
     ),
   );
 
-  Widget _baraFiltre(
-    List<DosarSalvat> toate,
-    Map<_Filtru, int> numar,
-    int afisate,
-    int total,
-  ) {
+  Widget _baraFiltre(List<DosarSalvat> toate, Map<_Filtru, int> numar, int afisate, int total) {
     final active = <(String, VoidCallback)>[
       for (final c in _criterii)
         for (final k in _filtre.din(c))
@@ -523,7 +518,6 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                                         tip: TipEticheta.verde,
                                       ),
                                     ],
-
                                   ],
                                 ),
                                 d.obiect,

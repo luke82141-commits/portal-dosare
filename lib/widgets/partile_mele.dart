@@ -122,7 +122,9 @@ class _PartileMeleState extends State<PartileMele> {
       final dreapta = _dreapta(etape);
       final subsol = Container(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.outline))),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.outline)),
+        ),
         child: Row(
           children: [
             Expanded(
@@ -159,7 +161,9 @@ class _PartileMeleState extends State<PartileMele> {
         children: [
           Container(
             padding: const EdgeInsets.fromLTRB(22, 16, 12, 14),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.outline))),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.outline)),
+            ),
             child: Row(
               children: [
                 Expanded(
@@ -262,7 +266,9 @@ class _PartileMeleState extends State<PartileMele> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       decoration: BoxDecoration(
-                        border: Border(bottom: BorderSide(color: AppColors.outline.withValues(alpha: 0.5))),
+                        border: Border(
+                          bottom: BorderSide(color: AppColors.outline.withValues(alpha: 0.5)),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -401,7 +407,8 @@ class _PartileMeleState extends State<PartileMele> {
                   style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.onSurface),
                 ),
                 TextSpan(
-                  text: '   ${d.instanta}${d.stadiuProcesual.isEmpty ? '' : ' · ${d.stadiuProcesual.toLowerCase()}'}',
+                  text:
+                      '   ${d.instanta}${d.stadiuProcesual.isEmpty ? '' : ' · ${d.stadiuProcesual.toLowerCase()}'}',
                   style: TextStyle(fontSize: 12.5, color: AppColors.onSurfaceVariant),
                 ),
               ],
@@ -444,7 +451,12 @@ class _Pastila extends StatelessWidget {
   final String calitate;
   final bool aleasa;
   final VoidCallback onTap;
-  const _Pastila({required this.text, this.calitate = '', required this.aleasa, required this.onTap});
+  const _Pastila({
+    required this.text,
+    this.calitate = '',
+    required this.aleasa,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -452,7 +464,9 @@ class _Pastila extends StatelessWidget {
     return Material(
       color: aleasa ? AppColors.accentContainer : Colors.transparent,
       shape: StadiumBorder(
-        side: BorderSide(color: aleasa ? AppColors.accent.withValues(alpha: 0.6) : AppColors.outline),
+        side: BorderSide(
+          color: aleasa ? AppColors.accent.withValues(alpha: 0.6) : AppColors.outline,
+        ),
       ),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -462,7 +476,11 @@ class _Pastila extends StatelessWidget {
           child: Text.rich(
             TextSpan(
               children: [
-                if (aleasa) TextSpan(text: '★ ', style: TextStyle(color: culoare)),
+                if (aleasa)
+                  TextSpan(
+                    text: '★ ',
+                    style: TextStyle(color: culoare),
+                  ),
                 TextSpan(
                   text: text,
                   style: TextStyle(
@@ -516,12 +534,11 @@ class _BandaPartileMeleState extends State<BandaPartileMele> {
               text: n == 1 ? 'Un dosar' : '$n dosare',
               style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.accent),
             ),
-            TextSpan(
-              text: n == 1 ? ' nu are partea ta marcată.' : ' nu au partea ta marcată.',
-            ),
+            TextSpan(text: n == 1 ? ' nu are partea ta marcată.' : ' nu au partea ta marcată.'),
             if (!widget.ingust)
               const TextSpan(
-                text: ' Fără ea, statisticile și rapoartele nu pot spune dacă o hotărâre e '
+                text:
+                    ' Fără ea, statisticile și rapoartele nu pot spune dacă o hotărâre e '
                     'favorabilă sau nu.',
               ),
           ],
