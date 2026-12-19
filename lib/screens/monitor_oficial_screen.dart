@@ -325,7 +325,7 @@ class _Act extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(act.denumire, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(act.denumireCuData, style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(act.titlu),
               const SizedBox(height: 4),

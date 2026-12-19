@@ -11,7 +11,7 @@ import '../services/sursa_legislatie_mo.dart';
 import '../services/termene_procedurale_service.dart';
 import '../web/cont.dart';
 import 'dosar_desktop.dart' show numeEtapa, numeFrumos;
-import 'monitor_oficial_desktop.dart' show FelAct, abreviereAct, felAct;
+import 'monitor_oficial_desktop.dart' show FelAct, PastilaEmitent, abreviereAct, felAct;
 import 'notificari_desktop.dart' show TipNotificare, descompuneSchimbarea;
 import 'shell_desktop.dart';
 import 'stil.dart';
@@ -1125,17 +1125,24 @@ class _RandActState extends State<_RandAct> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      a.denumire,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: D.text),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          a.denumireCuData,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: D.text,
+                          ),
+                        ),
+                        if (a.emitent.isNotEmpty) PastilaEmitent(a.emitent),
+                      ],
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      a.titlu,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, height: 1.4, color: D.textMediu),
-                    ),
+                    Text(a.titlu, style: TextStyle(fontSize: 13, height: 1.4, color: D.textMediu)),
                     const SizedBox(height: 6),
                     _Pastila(widget.g.domenii.join(', '), culoare: _auriuText, fundal: _auriuMoale),
                   ],

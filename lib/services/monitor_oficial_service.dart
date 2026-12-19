@@ -26,6 +26,9 @@ class ActPublicat {
   /// Unde se deschide actul (pagina oficială), dacă sursa îl dă.
   final String link;
 
+  /// Data actului („Ordin nr. 487 din 15 decembrie 2026”), dacă titlul o dă.
+  final DateTime? dataActului;
+
   const ActPublicat({
     required this.tip,
     required this.numar,
@@ -34,6 +37,7 @@ class ActPublicat {
     required this.monitor,
     required this.dataPublicarii,
     this.link = '',
+    this.dataActului,
   });
 
   /// Cheie stabilă, pentru dubluri și pentru „deja anunțat”.
@@ -48,6 +52,14 @@ class ActPublicat {
     return n.isEmpty || n == '0' ? t : '$t nr. $n';
   }
 
+  /// „Ordin nr. 487 din 15.12.2026”; fără data actului, doar denumirea.
+  String get denumireCuData {
+    final d = dataActului;
+    if (d == null) return denumire;
+    return '$denumire din ${d.day.toString().padLeft(2, '0')}.'
+        '${d.month.toString().padLeft(2, '0')}.${d.year}';
+  }
+
   Map<String, dynamic> toJson() => {
     'tip': tip,
     'numar': numar,
@@ -56,6 +68,7 @@ class ActPublicat {
     'monitor': monitor,
     'data': _ziIso(dataPublicarii),
     'link': link,
+    if (dataActului != null) 'dataActului': _ziIso(dataActului!),
   };
 
   factory ActPublicat.fromJson(Map<String, dynamic> j) => ActPublicat(
@@ -66,6 +79,7 @@ class ActPublicat {
     monitor: (j['monitor'] as String?) ?? '',
     dataPublicarii: DateTime.parse(j['data'] as String),
     link: (j['link'] as String?) ?? '',
+    dataActului: DateTime.tryParse((j['dataActului'] as String?) ?? ''),
   );
 }
 
@@ -514,8 +528,8 @@ class MonitorOficialService extends ChangeNotifier {
 
   static const _cheie = 'monitor_oficial_v1';
   // v2: în v1 zilele erau salvate goale (numărul Monitorului nu era citit
-  // din antet), iar zilele trecute nu se mai cer din nou.
-  static const _cheieActe = 'monitor_oficial_acte_v2';
+  // din antet), iar zilele trecute nu se mai cer din nou. v3: data actului.
+  static const _cheieActe = 'monitor_oficial_acte_v3';
 
   /// Sursa folosită; se setează la pornire (și în teste).
   SursaMonitorOficial? sursa;
