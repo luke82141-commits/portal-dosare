@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../utils/formatare.dart';
 import 'raport_service.dart';
+import 'client_service.dart' show faraEfect;
 
 // Raportul e descris o singură dată, ca blocuri (titluri, paragrafe,
 // tabele), apoi aceleași blocuri se scriu în PDF și în Word. Așa cele două
@@ -186,12 +187,13 @@ List<Bloc> blocuriRaport(Raport r) {
       blocuri.add(
         HotarareBloc(
           '${i + 1}. ${formateazaData(h.dataHotarare)} · ${h.dosar.instanta} · '
-              'dosar ${h.dosar.numar}',
+          'dosar ${h.dosar.numar}',
           h.document,
           switch (h.rezultat) {
             'Favorabil' => 'Favorabilă părții mele',
             'Parțial' => 'Parțial favorabilă părții mele',
             'Nefavorabil' => 'Nefavorabilă părții mele',
+            faraEfect => 'Fără efect asupra părții mele (calea de atac a Parchetului)',
             _ => '',
           },
           solutieIntreaga(
@@ -330,7 +332,9 @@ Future<Uint8List> raportPdf(Raport r, FonturiRaport f) {
                 style: pw.TextStyle(
                   font: f.bold,
                   fontSize: 9.5,
-                  color: rezultat.startsWith('Nefav')
+                  color: rezultat.startsWith('Fără')
+                      ? _gri
+                      : rezultat.startsWith('Nefav')
                       ? _nefavorabil
                       : (rezultat.startsWith('Parțial') ? _partial : _favorabil),
                 ),
@@ -467,7 +471,11 @@ String _tabel(TabelBloc t) {
     final fond = antet ? '1F3A93' : (dunga ? 'F2F4F9' : null);
     return '<w:tc><w:tcPr><w:tcW w:w="${tw(latime)}" w:type="dxa"/>'
         '${fond != null ? '<w:shd w:val="clear" w:color="auto" w:fill="$fond"/>' : ''}</w:tcPr>'
-        '${_par(_run(text, bold: antet, size: t.marimeText, culoare: antet ? 'FFFFFF' : null), dupa: 1, align: centrat ? 'center' : 'left')}</w:tc>';
+        '${_par(
+          _run(text, bold: antet, size: t.marimeText, culoare: antet ? 'FFFFFF' : null),
+          dupa: 1,
+          align: centrat ? 'center' : 'left',
+        )}</w:tc>';
   }
 
   final b = StringBuffer()
@@ -527,27 +535,29 @@ Uint8List raportDocx(Raport r) {
       ),
       HotarareBloc(:final antet, :final document, :final rezultat, :final text) =>
         _par(
-          _run(antet, bold: true, size: 10) +
-              (document.isEmpty ? '' : _run('  ·  $document', size: 9.5, culoare: '5A6273')),
-          inainte: 6,
-          dupa: 1,
-          cuUrmatorul: true,
-        ) +
-        (rezultat.isEmpty
-            ? ''
-            : _par(
-                _run(
-                  rezultat,
-                  bold: true,
-                  size: 9.5,
-                  culoare: rezultat.startsWith('Nefav')
-                      ? 'B4471A'
-                      : (rezultat.startsWith('Parțial') ? 'A86F00' : '13805A'),
-                ),
-                dupa: 1,
-                cuUrmatorul: true,
-              )) +
-        _par(_run(text, size: 10), align: 'both', dupa: 6),
+              _run(antet, bold: true, size: 10) +
+                  (document.isEmpty ? '' : _run('  ·  $document', size: 9.5, culoare: '5A6273')),
+              inainte: 6,
+              dupa: 1,
+              cuUrmatorul: true,
+            ) +
+            (rezultat.isEmpty
+                ? ''
+                : _par(
+                    _run(
+                      rezultat,
+                      bold: true,
+                      size: 9.5,
+                      culoare: rezultat.startsWith('Fără')
+                          ? '5A6273'
+                          : rezultat.startsWith('Nefav')
+                          ? 'B4471A'
+                          : (rezultat.startsWith('Parțial') ? 'A86F00' : '13805A'),
+                    ),
+                    dupa: 1,
+                    cuUrmatorul: true,
+                  )) +
+            _par(_run(text, size: 10), align: 'both', dupa: 6),
       TabelBloc() => _tabel(b),
     });
   }

@@ -144,6 +144,7 @@ String etichetaSolutieRaport(String categorie) => switch (categorie) {
   'Parțial' => 'Parțial favorabile părții mele',
   'Nefavorabil' => 'Nefavorabile părții mele',
   'Fără calitate clară' => 'Pe fond, fără partea mea marcată',
+  faraEfect => 'Fără efect asupra părții mele (calea de atac a Parchetului)',
   _ => categorie,
 };
 
@@ -295,7 +296,8 @@ class RandTermen {
 
   /// „Favorabil”, „Parțial”, „Nefavorabil” pentru partea mea, sau gol
   /// (partea mea nemarcată ori calitate neclară).
-  String get rezultat => rezultatPentruParti(ClientService.instance.partileMele(dosar), sedinta);
+  String get rezultat =>
+      rezultatPentruParti(ClientService.instance.partileMele(dosar), sedinta, toate: dosar.parti);
 }
 
 /// „Hotărâre 388/2026” sau tipul documentului, dacă nu are număr.
@@ -462,7 +464,7 @@ class Raport {
   /// cele de fond la care partea mea nu e marcată (sau calitatea e neclară),
   /// apoi celelalte soluții (declinare, suspendare…), cele mai dese primele.
   List<(String, int)> get solutiiDefalcate {
-    var fav = 0, partial = 0, nefav = 0, neclar = 0;
+    var fav = 0, partial = 0, nefav = 0, neclar = 0, faraEf = 0;
     final alte = <String, int>{};
     for (final h in hotarari) {
       final t = tipSolutie(h.sedinta);
@@ -474,6 +476,8 @@ class Raport {
             partial++;
           case 'Nefavorabil':
             nefav++;
+          case faraEfect:
+            faraEf++;
           default:
             neclar++;
         }
@@ -488,6 +492,7 @@ class Raport {
       ('Favorabil', fav),
       ('Parțial', partial),
       ('Nefavorabil', nefav),
+      if (faraEf > 0) (faraEfect, faraEf),
       if (neclar > 0) ('Fără calitate clară', neclar),
       for (final e in restul) (e.key, e.value),
     ];
