@@ -154,7 +154,7 @@ List<Bloc> blocuriRaport(Raport r) {
           [
             for (final (i, t) in r.termene.indexed)
               [
-                '${i + 1}',
+                '${i + 1}.',
                 t.dataOra.replaceFirst(', ', '\n'),
                 t.dosar.numar,
                 t.dosar.instanta,
@@ -210,7 +210,7 @@ List<Bloc> blocuriRaport(Raport r) {
         [
           for (final (i, c) in r.caiAtac.indexed)
             [
-              '${i + 1}',
+              '${i + 1}.',
               formateazaData(c.cale.dataDeclarare),
               c.dosar.numar,
               c.dosar.instanta,
@@ -240,7 +240,7 @@ List<Bloc> blocuriRaport(Raport r) {
         [
           for (final (i, t) in r.urmatoare.indexed)
             [
-              '${i + 1}',
+              '${i + 1}.',
               t.dataOra,
               t.dosar.numar,
               t.dosar.instanta,
@@ -367,10 +367,14 @@ Future<Uint8List> raportPdf(Raport r, FonturiRaport f) {
           pw.TableRow(
             decoration: k.isOdd ? const pw.BoxDecoration(color: _dunga) : null,
             children: [
-              for (final c in rand)
+              for (final (j, c) in rand.indexed)
                 pw.Padding(
                   padding: const pw.EdgeInsets.all(3),
-                  child: pw.Text(c, style: pw.TextStyle(fontSize: marimeText)),
+                  child: pw.Text(
+                    c,
+                    textAlign: j == 0 && antet.first == 'Nr.' ? pw.TextAlign.center : null,
+                    style: pw.TextStyle(fontSize: marimeText),
+                  ),
                 ),
             ],
           ),
@@ -453,11 +457,17 @@ String _par(
 
 String _tabel(TabelBloc t) {
   int tw(double cm) => (cm * 567).round();
-  String celula(String text, double latime, {bool antet = false, bool dunga = false}) {
+  String celula(
+    String text,
+    double latime, {
+    bool antet = false,
+    bool dunga = false,
+    bool centrat = false,
+  }) {
     final fond = antet ? '1F3A93' : (dunga ? 'F2F4F9' : null);
     return '<w:tc><w:tcPr><w:tcW w:w="${tw(latime)}" w:type="dxa"/>'
         '${fond != null ? '<w:shd w:val="clear" w:color="auto" w:fill="$fond"/>' : ''}</w:tcPr>'
-        '${_par(_run(text, bold: antet, size: t.marimeText, culoare: antet ? 'FFFFFF' : null), dupa: 1)}</w:tc>';
+        '${_par(_run(text, bold: antet, size: t.marimeText, culoare: antet ? 'FFFFFF' : null), dupa: 1, align: centrat ? 'center' : 'left')}</w:tc>';
   }
 
   final b = StringBuffer()
@@ -478,7 +488,12 @@ String _tabel(TabelBloc t) {
   for (final (k, rand) in t.randuri.indexed) {
     b
       ..write('<w:tr><w:trPr><w:cantSplit/></w:trPr>')
-      ..write([for (final (i, c) in rand.indexed) celula(c, t.latimi[i], dunga: k.isOdd)].join())
+      ..write(
+        [
+          for (final (i, c) in rand.indexed)
+            celula(c, t.latimi[i], dunga: k.isOdd, centrat: i == 0 && t.antet.first == 'Nr.'),
+        ].join(),
+      )
       ..write('</w:tr>');
   }
   b.write('</w:tbl>');
