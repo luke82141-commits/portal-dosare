@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../desktop/monitor_oficial_desktop.dart' show culoareRezultat, etichetaRezultat;
 import '../services/forma_consolidata.dart' show idDinLink;
 import '../services/legislatie_service.dart' show ActNormativ, etichetaTip, tipuriActe;
 import '../services/monitor_oficial_service.dart';
@@ -328,6 +329,16 @@ class _Act extends StatelessWidget {
               Text(act.denumireCuData, style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(act.titlu),
+              if (act.rezultat != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  etichetaRezultat(act),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: culoareRezultat(act.rezultat!),
+                  ),
+                ),
+              ],
               const SizedBox(height: 4),
               Text(
                 [

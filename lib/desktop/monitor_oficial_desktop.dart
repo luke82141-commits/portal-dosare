@@ -144,6 +144,120 @@ Color culoareEmitent(String emitent, {bool? inchis}) {
   return (inchis ?? temaNoapte) ? f.inchis : f.deschis;
 }
 
+/// „Sesizare admisă”, „Excepție respinsă ca inadmisibilă”...
+String etichetaRezultat(ActPublicat a) {
+  final f = fataDiacritice(a.dispozitiv.toLowerCase());
+  final (obiect, feminin) = f.contains('recursul in interesul legii')
+      ? ('Recurs în interesul legii', false)
+      : f.contains('sesizar')
+      ? ('Sesizare', true)
+      : f.contains('exceptia')
+      ? ('Excepție', true)
+      : f.contains('obiecti')
+      ? ('Obiecție', true)
+      : f.contains('contestati')
+      ? ('Contestație', true)
+      : ('', true);
+  final admis = feminin ? 'admisă' : 'admis';
+  final respins = feminin ? 'respinsă' : 'respins';
+  final cum = switch (a.rezultat) {
+    RezultatDecizie.admis => f.contains('admite in parte') ? '$admis în parte' : admis,
+    RezultatDecizie.inadmisibil => '$respins ca ${feminin ? 'inadmisibilă' : 'inadmisibil'}',
+    RezultatDecizie.respins when f.contains('neintemeiat') =>
+      '$respins ca ${feminin ? 'neîntemeiată' : 'neîntemeiat'}',
+    _ => respins,
+  };
+  if (obiect.isEmpty) return cum[0].toUpperCase() + cum.substring(1);
+  return '$obiect $cum';
+}
+
+Color culoareRezultat(RezultatDecizie r) => switch (r) {
+  RezultatDecizie.admis => D.verde,
+  RezultatDecizie.respins => D.portocaliu,
+  RezultatDecizie.inadmisibil => D.gri,
+};
+
+/// Rezultatul unei decizii CCR/ÎCCJ: verde plin la admitere, gri la
+/// inadmisibil.
+class PastilaRezultat extends StatelessWidget {
+  final ActPublicat act;
+  const PastilaRezultat(this.act, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = act.rezultat!;
+    final c = culoareRezultat(r);
+    final admis = r == RezultatDecizie.admis;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: admis ? c : c.withValues(alpha: temaNoapte ? .16 : .10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: admis ? c : c.withValues(alpha: .45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            admis
+                ? Icons.check_circle
+                : r == RezultatDecizie.inadmisibil
+                ? Icons.block
+                : Icons.cancel_outlined,
+            size: 13,
+            color: admis ? (temaNoapte ? const Color(0xFF0E131D) : Colors.white) : c,
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              etichetaRezultat(act),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: admis ? (temaNoapte ? const Color(0xFF0E131D) : Colors.white) : c,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Prima frază a dispozitivului, sub titlu, cu o bară în culoarea rezultatului.
+class DispozitivDecizie extends StatelessWidget {
+  final ActPublicat act;
+  const DispozitivDecizie(this.act, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = act.rezultat == null ? D.gri : culoareRezultat(act.rezultat!);
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: temaNoapte ? .08 : .05),
+        border: Border(left: BorderSide(color: c, width: 3)),
+        borderRadius: const BorderRadius.horizontal(right: Radius.circular(6)),
+      ),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: 'Dispozitiv: ',
+              style: TextStyle(fontWeight: FontWeight.w700, color: c),
+            ),
+            TextSpan(text: act.dispozitiv),
+          ],
+        ),
+        style: TextStyle(fontSize: 13, height: 1.4, color: D.textMediu),
+      ),
+    );
+  }
+}
+
 /// Emitentul ca pastilă colorată.
 class PastilaEmitent extends StatelessWidget {
   final String emitent;
@@ -1150,6 +1264,7 @@ class _FisaAurieState extends State<_FisaAurie> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: D.textSecundar),
               ),
+              if (a.rezultat != null) ...[const SizedBox(height: 8), PastilaRezultat(a)],
               const SizedBox(height: 10),
               Text(
                 'Deschide actul →',
@@ -1439,60 +1554,68 @@ class _RandActState extends State<_RandAct> {
               left: BorderSide(color: evidentiat ? D.auriu : Colors.transparent, width: 3),
             ),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: f.culoare, borderRadius: BorderRadius.circular(9)),
-                child: Text(
-                  ab,
-                  style: TextStyle(
-                    fontSize: ab.length > 2 ? 9.5 : 11,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
+          child: Opacity(
+            opacity: a.rezultat == RezultatDecizie.inadmisibil && !_peste ? .55 : 1,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: f.culoare,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Text(
+                    ab,
+                    style: TextStyle(
+                      fontSize: ab.length > 2 ? 9.5 : 11,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          a.denumireCuData,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: D.text,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            a.denumireCuData,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: D.text,
+                            ),
                           ),
-                        ),
-                        if (a.emitent.isNotEmpty) PastilaEmitent(a.emitent),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      a.titlu,
-                      style: TextStyle(fontSize: 13.5, height: 1.4, color: D.textMediu),
-                    ),
-                  ],
+                          if (a.emitent.isNotEmpty) PastilaEmitent(a.emitent),
+                          if (a.rezultat != null) PastilaRezultat(a),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        a.titlu,
+                        style: TextStyle(fontSize: 13.5, height: 1.4, color: D.textMediu),
+                      ),
+                      if (a.dispozitiv.isNotEmpty) DispozitivDecizie(a),
+                    ],
+                  ),
                 ),
-              ),
-              if (evidentiat) ...[
-                const SizedBox(width: 16),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 170),
-                  child: _PastilaAurie(widget.domenii.join(', ')),
-                ),
+                if (evidentiat) ...[
+                  const SizedBox(width: 16),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 170),
+                    child: _PastilaAurie(widget.domenii.join(', ')),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

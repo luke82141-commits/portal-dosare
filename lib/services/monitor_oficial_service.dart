@@ -29,6 +29,12 @@ class ActPublicat {
   /// Data actului („Ordin nr. 487 din 15 decembrie 2026”), dacă titlul o dă.
   final DateTime? dataActului;
 
+  /// La deciziile CCR și ÎCCJ: ce s-a hotărât, citit din dispozitiv.
+  final RezultatDecizie? rezultat;
+
+  /// Prima frază a dispozitivului („Admite sesizarea formulată de…”).
+  final String dispozitiv;
+
   const ActPublicat({
     required this.tip,
     required this.numar,
@@ -38,6 +44,8 @@ class ActPublicat {
     required this.dataPublicarii,
     this.link = '',
     this.dataActului,
+    this.rezultat,
+    this.dispozitiv = '',
   });
 
   /// Cheie stabilă, pentru dubluri și pentru „deja anunțat”.
@@ -69,6 +77,8 @@ class ActPublicat {
     'data': _ziIso(dataPublicarii),
     'link': link,
     if (dataActului != null) 'dataActului': _ziIso(dataActului!),
+    if (rezultat != null) 'rezultat': rezultat!.name,
+    if (dispozitiv.isNotEmpty) 'dispozitiv': dispozitiv,
   };
 
   factory ActPublicat.fromJson(Map<String, dynamic> j) => ActPublicat(
@@ -80,8 +90,14 @@ class ActPublicat {
     dataPublicarii: DateTime.parse(j['data'] as String),
     link: (j['link'] as String?) ?? '',
     dataActului: DateTime.tryParse((j['dataActului'] as String?) ?? ''),
+    rezultat: RezultatDecizie.values.asNameMap()[j['rezultat']],
+    dispozitiv: (j['dispozitiv'] as String?) ?? '',
   );
 }
+
+/// Ce a hotărât CCR sau ÎCCJ: admis (sesizarea, excepția, recursul în
+/// interesul legii, obiecția), respins pe fond sau respins ca inadmisibil.
+enum RezultatDecizie { admis, respins, inadmisibil }
 
 String _ziIso(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -529,8 +545,8 @@ class MonitorOficialService extends ChangeNotifier {
 
   static const _cheie = 'monitor_oficial_v1';
   // v2: în v1 zilele erau salvate goale (numărul Monitorului nu era citit
-  // din antet), iar zilele trecute nu se mai cer din nou. v3: data actului.
-  static const _cheieActe = 'monitor_oficial_acte_v3';
+  // din antet), iar zilele trecute nu se mai cer din nou. v3: data actului. v4: rezultatul deciziilor CCR/ÎCCJ.
+  static const _cheieActe = 'monitor_oficial_acte_v4';
 
   /// Sursa folosită; se setează la pornire (și în teste).
   SursaMonitorOficial? sursa;
