@@ -1022,9 +1022,18 @@ void arataDosareStatistica(
                     'Ultima hotărâre',
                   ],
                   flex: const [5, 18, 18, 24, 35],
-                  onRand: (i) {
+                  onRand: (i) async {
                     Navigator.of(ctx).pop();
-                    nav.deschideDosar(ordonate[i].dosar);
+                    await nav.deschideDosar(ordonate[i].dosar);
+                    // Înapoi din dosar: lista rămâne deschisă unde erai.
+                    if (context.mounted) {
+                      arataDosareStatistica(
+                        context,
+                        titlu: titlu,
+                        dosare: dosare,
+                        cuRezultat: cuRezultat,
+                      );
+                    }
                   },
                   randuri: [
                     for (final (i, s) in ordonate.indexed)
