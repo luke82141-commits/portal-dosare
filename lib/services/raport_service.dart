@@ -248,6 +248,70 @@ class RandCaleAtac {
   const RandCaleAtac(this.dosar, this.cale);
 }
 
+/// Judecătorie 0, tribunal 1, curte de apel 2, ÎCCJ și altele 3.
+int nivelInstanta(Dosar d) {
+  final i = '${d.institutie} ${d.instanta}'.toLowerCase();
+  if (i.startsWith('judecatoria') || i.startsWith('judecătoria')) return 0;
+  if (i.startsWith('tribunal')) return 1;
+  if (i.contains('curte')) return 2;
+  return 3;
+}
+
+/// Portalul arată aceeași cale de atac la fiecare etapă a dosarului (ex. apelul
+/// apare și la tribunal, și la curtea de apel, cu numele părții scris puțin
+/// diferit). Păstrăm o singură dată o cale (același număr, aceeași zi, același
+/// tip, aceeași parte), de la instanța cea mai mică, unde a fost declarată.
+/// Căile declarate de părți diferite rămân separate.
+List<T> caiAtacUnice<T>(
+  Iterable<T> randuri,
+  Dosar Function(T) dosar,
+  CaleAtac Function(T) cale,
+) {
+  String cheie(T r) {
+    final c = cale(r), d = c.dataDeclarare;
+    final zi = d == null ? '' : '${d.year}-${d.month}-${d.day}';
+    return '${dosar(r).numar.trim()}|$zi|${c.tip.trim().toLowerCase()}';
+  }
+
+  final grupe = <String, List<T>>{};
+  for (final r in randuri) {
+    final lista = grupe[cheie(r)] ??= [];
+    final i = lista.indexWhere(
+      (x) => aceeasiParte(cale(x).parteDeclaratoare, cale(r).parteDeclaratoare),
+    );
+    if (i < 0) {
+      lista.add(r);
+    } else if (nivelInstanta(dosar(r)) < nivelInstanta(dosar(lista[i]))) {
+      lista[i] = r;
+    }
+  }
+  final pastrate = {for (final g in grupe.values) ...g};
+  return [for (final r in randuri) if (pastrate.contains(r)) r];
+}
+
+/// „ISU «Șerban Cantacuzino» al județului Prahova” și „ISU al județului
+/// Prahova” sunt aceeași parte: cuvintele unuia se regăsesc toate în celălalt.
+bool aceeasiParte(String a, String b) {
+  Set<String> cuvinte(String s) {
+    const din = 'ăâîșşțţ', in_ = 'aaisstt';
+    final t = StringBuffer();
+    for (final ch in s.toLowerCase().split('')) {
+      final i = din.indexOf(ch);
+      t.write(i >= 0 ? in_[i] : ch);
+    }
+    return t
+        .toString()
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((w) => w.length > 1)
+        .toSet();
+  }
+
+  final x = cuvinte(a), y = cuvinte(b);
+  if (x.isEmpty || y.isEmpty) return x.isEmpty && y.isEmpty;
+  final mic = x.length <= y.length ? x : y, mare = identical(mic, x) ? y : x;
+  return mic.every(mare.contains);
+}
+
 /// Pe luni sau pe instanțe, pentru raportul anual.
 class Repartizare {
   final String eticheta;
@@ -428,7 +492,11 @@ Raport construiesteRaport(
   termene.sort((a, b) => a.moment.compareTo(b.moment));
   urmatoare.sort((a, b) => a.moment.compareTo(b.moment));
   hotarari.sort((a, b) => a.dataHotarare.compareTo(b.dataHotarare));
-  caiAtac.sort((a, b) => a.cale.dataDeclarare!.compareTo(b.cale.dataDeclarare!));
+  final unice = caiAtacUnice(caiAtac, (r) => r.dosar, (r) => r.cale);
+  caiAtac
+    ..clear()
+    ..addAll(unice)
+    ..sort((a, b) => a.cale.dataDeclarare!.compareTo(b.cale.dataDeclarare!));
 
   final peLuni = <Repartizare>[];
   final peInstante = <Repartizare>[];

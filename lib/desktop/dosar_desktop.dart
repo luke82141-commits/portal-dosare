@@ -6,7 +6,7 @@ import '../utils/instante.dart';
 import '../services/biblioteca_service.dart';
 import '../services/client_service.dart';
 import '../services/monitorizare_service.dart';
-import '../services/raport_service.dart' show numeSolutieDetaliat;
+import '../services/raport_service.dart' show caiAtacUnice, numeSolutieDetaliat;
 import '../utils/ruta.dart';
 import '../widgets/parcurs_dosar.dart';
 import '../widgets/fisa_dosar_actiune.dart';
@@ -384,10 +384,14 @@ class _DosarDesktopState extends State<DosarDesktop> {
           if (da == null || db == null) return da == null ? (db == null ? 0 : 1) : -1;
           return db.compareTo(da);
         });
-    final caiAtac = [
-      for (final d in etape)
-        for (final c in d.caiAtac) (c, d),
-    ];
+    final caiAtac = caiAtacUnice(
+      [
+        for (final d in etape)
+          for (final c in d.caiAtac) (c, d),
+      ],
+      (r) => r.$2,
+      (r) => r.$1,
+    );
     final lista = switch (_fila) {
       _Fila.sedinte => KeyedSubtree(
         key: _lista,
