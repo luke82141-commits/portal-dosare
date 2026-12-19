@@ -250,7 +250,7 @@ class RandTermen {
   /// „Favorabil”, „Parțial”, „Nefavorabil” pentru partea mea, sau gol
   /// (partea mea nemarcată ori calitate neclară).
   String get rezultat =>
-      rezultatPentruClient(ClientService.instance.parteaClientului(dosar), sedinta);
+      rezultatPentruParti(ClientService.instance.partileMele(dosar), sedinta);
 }
 
 /// „Hotărâre 388/2026” sau tipul documentului, dacă nu are număr.

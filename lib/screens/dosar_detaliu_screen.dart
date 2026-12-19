@@ -140,7 +140,11 @@ class _DosarDetaliuScreenState extends State<_DosarDetaliuMobil> {
                         listenable: ClientService.instance,
                         builder: (context, _) => SectiuneExtensibila(
                           icon: Icons.person,
-                          titlu: 'Părți',
+                          titlu: switch (ClientService.instance.partileMele(dosar).length) {
+                            0 => 'Părți',
+                            1 => 'Părți · ★ partea mea',
+                            final n => 'Părți · ★ $n ale mele',
+                          },
                           deschisInitial: false,
                           numar: dosar.parti.length,
                           copii: dosar.parti.isEmpty

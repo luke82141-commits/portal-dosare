@@ -896,12 +896,25 @@ class _Parti extends StatelessWidget {
       return null;
     }
 
-    final areMea = clienti.areParteaMea(dosar);
+    final mele = clienti.partileMele(dosar).length;
+    final areMea = mele > 0;
     return Panou(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AntetPanou('Părți', dreapta: Text('${dosar.parti.length}', style: stilMic)),
+          AntetPanou(
+            'Părți',
+            dreapta: areMea
+                ? Text(
+                    mele == 1 ? '★ Partea mea' : '★ Părțile mele · $mele',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: D.auriu,
+                    ),
+                  )
+                : Text('${dosar.parti.length}', style: stilMic),
+          ),
           if (dosar.parti.isEmpty)
             Padding(
               padding: const EdgeInsets.all(20),

@@ -6,6 +6,7 @@ import '../services/biblioteca_service.dart';
 import '../services/client_service.dart';
 import '../services/culori_service.dart';
 import '../widgets/parcurs_dosar.dart';
+import '../widgets/partile_mele.dart';
 import 'date_desktop.dart';
 import 'dosar_desktop.dart' show EtapaRand;
 import 'filtre_urmarite.dart';
@@ -405,6 +406,14 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                     : '${peNumar.length} ${peNumar.length == 1 ? 'dosar' : 'dosare'} · verificate automat pe portaluri',
                 actiuni: [
                   Buton(
+                    switch (dosareFaraParteaMea(toate, ClientService.instance).length) {
+                      0 => 'Părțile mele',
+                      final n => 'Părțile mele ($n)',
+                    },
+                    icon: Icons.star_outline_rounded,
+                    onPressed: () => deschidePartileMele(context),
+                  ),
+                  Buton(
                     'Google Calendar',
                     icon: Icons.event_repeat,
                     onPressed: () => Navigator.of(
@@ -424,6 +433,7 @@ class _UrmariteDesktopState extends State<UrmariteDesktop> {
                   ),
                 ],
               ),
+              const BandaPartileMele(margine: EdgeInsets.only(bottom: 14)),
               _baraFiltre(toate, numar, dosare.length, peNumar.length),
               const SizedBox(height: 14),
               if (dosare.length > 25) ...[
