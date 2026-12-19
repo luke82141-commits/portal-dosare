@@ -40,6 +40,34 @@ class ContMobil extends ChangeNotifier {
   static const _cheieCont = 'cont_mobil_v1';
   static const _cheieBaza = 'cont_mobil_baza_v1';
 
+  // Pe site, baza stă în memorie: pagina o aduce de pe cont la fiecare
+  // deschidere, iar în localStorage (Safari: ~2,5 milioane de caractere) nu
+  // mai încăpea lângă date.
+  static String? _bazaWeb;
+  static bool _bazaWebLuata = false;
+
+  String? _citesteBaza(SharedPreferences prefs) {
+    if (!kIsWeb) return prefs.getString(_cheieBaza);
+    if (!_bazaWebLuata) {
+      _bazaWebLuata = true;
+      _bazaWeb = ContWeb.bazaInitiala();
+    }
+    return _bazaWeb;
+  }
+
+  Future<void> _scrieBaza(SharedPreferences prefs, String? text) async {
+    if (kIsWeb) {
+      _bazaWeb = text;
+      _bazaWebLuata = true;
+      return;
+    }
+    if (text == null) {
+      await prefs.remove(_cheieBaza);
+    } else {
+      await prefs.setString(_cheieBaza, text);
+    }
+  }
+
   /// Ce se sincronizează: datele utilizatorului (ca în backup), nu și
   /// setările legate de telefon (calendarul ales, notificările din sistem).
   static const chei = [
@@ -121,7 +149,7 @@ class ContMobil extends ChangeNotifier {
     _idToken = null;
     // Prima legare: îmbinăm ce e pe telefon cu ce e pe cont.
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_cheieBaza);
+    await _scrieBaza(prefs, null);
     await _salveazaCont();
     notifyListeners();
     await sincronizeaza();
@@ -139,7 +167,7 @@ class ContMobil extends ChangeNotifier {
   Future<void> iesire() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_cheieCont);
-    await prefs.remove(_cheieBaza);
+    await _scrieBaza(prefs, null);
     _refresh = _uid = _email = _nume = _idToken = null;
     ultimaSincronizare = null;
     notifyListeners();
@@ -217,11 +245,7 @@ class ContMobil extends ChangeNotifier {
 
   /// Documentele de scris (text) sau de șters (null) pentru o schimbare a
   /// cheii [cheie]; [existente] = cheile documentelor aflate acum pe cont.
-  static Map<String, String?> documente(
-    String cheie,
-    String? valoare,
-    Iterable<String> existente,
-  ) {
+  static Map<String, String?> documente(String cheie, String? valoare, Iterable<String> existente) {
     final rezultat = <String, String?>{};
     final bucatiVechi = [
       for (final k in existente)
@@ -354,7 +378,7 @@ class ContMobil extends ChangeNotifier {
       await prefs.reload();
       final brut = await citesteBrut();
       final cont = asambleaza(brut);
-      final bazaText = prefs.getString(_cheieBaza);
+      final bazaText = _citesteBaza(prefs);
       final baza = bazaText == null
           ? const <String, String>{}
           : Map<String, String>.from(jsonDecode(bazaText) as Map);
@@ -385,7 +409,7 @@ class ContMobil extends ChangeNotifier {
       // Bucățile unei valori se scriu împreună, deci contul nu rămâne
       // niciodată cu o valoare pe jumătate.
       await _scrie(deTrimis);
-      await prefs.setString(_cheieBaza, jsonEncode(nouaBaza));
+      await _scrieBaza(prefs, jsonEncode(nouaBaza));
       ultimaSincronizare = DateTime.now();
       if (!kIsWeb) await _salveazaCont();
       if (schimbatLocal) await _reincarcaEcranele();
@@ -434,7 +458,7 @@ class ContMobil extends ChangeNotifier {
   /// Dacă ceva s-a schimbat aici de la ultima sincronizare.
   Future<bool> schimbatLocal() async {
     final prefs = await SharedPreferences.getInstance();
-    final bazaText = prefs.getString(_cheieBaza);
+    final bazaText = _citesteBaza(prefs);
     if (bazaText == null) return true;
     final baza = Map<String, String>.from(jsonDecode(bazaText) as Map);
     for (final cheie in chei) {
