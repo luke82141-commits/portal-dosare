@@ -142,6 +142,9 @@ class _NotificariDesktopState extends State<NotificariDesktop> {
   TipNotificare? _filtru;
   int _arata = 30;
 
+  /// Notificările citite sunt ascunse; se pot vedea la cerere.
+  bool _siCitite = false;
+
   Future<void> _marcheazaToate() async {
     final b = BibliotecaService.instance;
     for (final d in b.dosare.where((d) => d.necitite > 0).toList()) {
@@ -162,20 +165,24 @@ class _NotificariDesktopState extends State<NotificariDesktop> {
         final carduri = <_Card>[];
         var schimbariAzi = 0;
         final dosareAzi = <String>{};
+        var citite = 0;
         for (final s in b.dosare) {
           final peZile = <DateTime, List<(Modificare, Schimbare, bool)>>{};
           for (final (i, m) in s.modificari.indexed) {
-            final sch = descompuneSchimbarea(m.text);
-            numar[sch.tip] = (numar[sch.tip] ?? 0) + 1;
             if (!m.detectataLa.isBefore(azi)) {
               schimbariAzi++;
               dosareAzi.add(s.dosar.cheie);
             }
+            final necitit = i < s.necitite;
+            if (!necitit) citite++;
+            if (!necitit && !_siCitite) continue;
+            final sch = descompuneSchimbarea(m.text);
+            numar[sch.tip] = (numar[sch.tip] ?? 0) + 1;
             if (_filtru != null && sch.tip != _filtru) continue;
             peZile.putIfAbsent(DateUtils.dateOnly(m.detectataLa), () => []).add((
               m,
               sch,
-              i < s.necitite,
+              necitit,
             ));
           }
           for (final e in peZile.entries) {
@@ -214,6 +221,15 @@ class _NotificariDesktopState extends State<NotificariDesktop> {
                     'Notificări',
                     sub: sub,
                     actiuni: [
+                      if (citite > 0)
+                        Buton(
+                          _siCitite ? 'Ascunde citite' : 'Arată și citite ($citite)',
+                          icon: _siCitite ? Icons.visibility_off : Icons.history,
+                          onPressed: () => setState(() {
+                            _siCitite = !_siCitite;
+                            _arata = 30;
+                          }),
+                        ),
                       Buton(
                         'Marchează toate ca citite',
                         icon: Icons.done_all,
@@ -221,39 +237,42 @@ class _NotificariDesktopState extends State<NotificariDesktop> {
                       ),
                     ],
                   ),
-                  Panou(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _ChipFiltru(
-                          'Toate',
-                          total,
-                          ales: _filtru == null,
-                          onTap: () => setState(() => _filtru = null),
-                        ),
-                        for (final t in TipNotificare.values)
-                          if ((numar[t] ?? 0) > 0)
-                            _ChipFiltru(
-                              t.filtru,
-                              numar[t]!,
-                              ales: _filtru == t,
-                              onTap: () => setState(() {
-                                _filtru = t;
-                                _arata = 30;
-                              }),
-                            ),
-                      ],
+                  if (total > 0)
+                    Panou(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _ChipFiltru(
+                            'Toate',
+                            total,
+                            ales: _filtru == null,
+                            onTap: () => setState(() => _filtru = null),
+                          ),
+                          for (final t in TipNotificare.values)
+                            if ((numar[t] ?? 0) > 0)
+                              _ChipFiltru(
+                                t.filtru,
+                                numar[t]!,
+                                ales: _filtru == t,
+                                onTap: () => setState(() {
+                                  _filtru = t;
+                                  _arata = 30;
+                                }),
+                              ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 22),
+                  if (total > 0) const SizedBox(height: 22),
                   if (vizibile.isEmpty)
-                    const Panou(
+                    Panou(
                       child: PanouGol(
-                        icon: Icons.notifications_none,
-                        titlu: 'Nicio notificare',
-                        text: 'Când apare o soluție, un termen sau un document nou, îl vezi aici.',
+                        icon: citite > 0 ? Icons.done_all : Icons.notifications_none,
+                        titlu: citite > 0 ? 'Nicio notificare nouă' : 'Nicio notificare',
+                        text: citite > 0
+                            ? 'Le-ai citit pe toate. Când apare o soluție, un termen sau un document nou, îl vezi aici.'
+                            : 'Când apare o soluție, un termen sau un document nou, îl vezi aici.',
                       ),
                     ),
                   for (final (i, c) in vizibile.indexed) ...[

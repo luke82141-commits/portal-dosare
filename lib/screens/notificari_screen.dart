@@ -21,6 +21,9 @@ class NotificariScreen extends StatefulWidget {
 class _NotificariScreenState extends State<NotificariScreen> {
   TipNotificare? _filtru;
 
+  /// Notificările citite sunt ascunse; se pot vedea la cerere.
+  bool _siCitite = false;
+
   Future<void> _marcheazaToate() async {
     final b = BibliotecaService.instance;
     for (final d in b.dosare.where((d) => d.necitite > 0).toList()) {
@@ -38,15 +41,19 @@ class _NotificariScreenState extends State<NotificariScreen> {
           // Schimbările unui dosar din aceeași zi stau într-un singur card.
           final numar = <TipNotificare, int>{};
           final carduri = <_Card>[];
+          var citite = 0;
           for (final s in biblioteca.dosare) {
             final peZile = <DateTime, List<_Element>>{};
             for (final (i, m) in s.modificari.indexed) {
+              final necitit = i < s.necitite;
+              if (!necitit) citite++;
+              if (!necitit && !_siCitite) continue;
               final sch = descompuneSchimbarea(m.text);
               numar[sch.tip] = (numar[sch.tip] ?? 0) + 1;
               if (_filtru != null && sch.tip != _filtru) continue;
               peZile
                   .putIfAbsent(DateUtils.dateOnly(m.detectataLa), () => [])
-                  .add(_Element(m, sch, necitit: i < s.necitite));
+                  .add(_Element(m, sch, necitit: necitit));
             }
             for (final e in peZile.values) {
               e.sort(
@@ -116,17 +123,41 @@ class _NotificariScreenState extends State<NotificariScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 child: carduri.isEmpty
                     ? StareMesaj(
-                        icon: Icons.notifications_none,
-                        titlu: 'Nicio notificare',
-                        text:
-                            'Când apare un termen nou sau o soluție la un dosar '
-                            'monitorizat, o vei vedea aici.',
+                        icon: citite > 0
+                            ? Icons.done_all
+                            : Icons.notifications_none,
+                        titlu: citite > 0
+                            ? 'Nicio notificare nouă'
+                            : 'Nicio notificare',
+                        text: citite > 0
+                            ? 'Le-ai citit pe toate. Când apare un termen nou '
+                                  'sau o soluție, o vei vedea aici.'
+                            : 'Când apare un termen nou sau o soluție la un '
+                                  'dosar monitorizat, o vei vedea aici.',
                       )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [for (final c in carduri) _CardDosar(c)],
                       ),
               ),
+              if (citite > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  child: Center(
+                    child: TextButton.icon(
+                      onPressed: () => setState(() => _siCitite = !_siCitite),
+                      icon: Icon(
+                        _siCitite ? Icons.visibility_off : Icons.history,
+                        size: 18,
+                      ),
+                      label: Text(
+                        _siCitite
+                            ? 'Ascunde notificările citite'
+                            : 'Vezi și notificările citite ($citite)',
+                      ),
+                    ),
+                  ),
+                ),
             ],
           );
         },
