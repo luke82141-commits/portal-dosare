@@ -148,6 +148,41 @@ class _ActNormativScreenState extends State<ActNormativScreen> {
     }
   }
 
+  /// Actul a venit fără text (din Monitorul Oficial) și forma la zi nu s-a
+  /// putut citi: îl cerem serviciului după număr și, dacă îl găsim cu text,
+  /// îl redeschidem cu textul din Monitorul Oficial.
+  Future<bool> _deschideCuTextulDinServiciu() async {
+    if (!mounted || _act.text.isNotEmpty || _act.numar.trim().isEmpty) return false;
+    final an = RegExp(r'\b(19|20)\d{2}\b').allMatches(_act.publicatie).lastOrNull?.group(0);
+    try {
+      final p = await (widget.service ?? LegislatieService.instance).cauta(
+        CerereLegislatie(
+          numar: _act.numar,
+          tip: _act.tipAct.isEmpty ? null : _act.tipAct,
+          an: an == null ? null : int.parse(an),
+        ),
+      );
+      final id = idDinLink(_act.linkHtml);
+      final gasit = p.acte
+          .where((a) => a.text.isNotEmpty && (id == null || idDinLink(a.linkHtml) == id))
+          .firstOrNull;
+      if (gasit == null || !mounted) return false;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ActNormativScreen(
+            act: gasit,
+            articolInitial: widget.articolInitial,
+            service: widget.service,
+            formaService: widget.formaService,
+          ),
+        ),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Forma la zi și starea actului, de pe pagina lui de pe portal.
   Future<void> _incarcaLaZi() async {
     final id = idDinLink(_act.linkHtml);
@@ -184,6 +219,7 @@ class _ActNormativScreenState extends State<ActNormativScreen> {
         _eroareLaZi = !areText;
         if (areText && !_formaInitiala) _schimbaBlocuri(f.blocuri);
       });
+      if (!areText && await _deschideCuTextulDinServiciu()) return;
       final art = widget.articolInitial;
       if (art != null) {
         WidgetsBinding.instance.addPostFrameCallback(
@@ -192,6 +228,7 @@ class _ActNormativScreenState extends State<ActNormativScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => _eroareLaZi = true);
+      if (await _deschideCuTextulDinServiciu()) return;
       final art = widget.articolInitial;
       if (art != null && mounted) _mergiLaArticol(art);
     }
