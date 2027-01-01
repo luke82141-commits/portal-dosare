@@ -105,6 +105,24 @@ String? idActDinCiot(List<BlocAct> blocuri, {String? idPropriu}) {
   return text.length <= 300 ? ids.single : null;
 }
 
+/// Textul întreg al actului e doar antetul altui act („ORDIN nr. 1.517 din
+/// 3 noiembrie 2026”): la ordinele comune, portalul pune textul la actul
+/// comun, iar fiecare emitent are o fișă care trimite la el.
+({String tip, String numar, int an})? ciotDinText(String text) {
+  final t = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (t.length > 120) return null;
+  final m = RegExp(
+    r'^([A-ZĂÂÎȘŞȚŢ][A-ZĂÂÎȘŞȚŢ ]{2,40}?) nr\. ?([\d.]+) din \d{1,2} '
+    r'[a-zA-ZăâîșşțţĂÂÎȘŞȚŢ]+ (\d{4})\.?$',
+  ).firstMatch(t);
+  if (m == null) return null;
+  return (
+    tip: m.group(1)!.trim(),
+    numar: m.group(2)!.replaceAll('.', ''),
+    an: int.parse(m.group(3)!),
+  );
+}
+
 /// O trimitere din text către alt act: caracterele [start, end) din text.
 class Legatura {
   final int start;
