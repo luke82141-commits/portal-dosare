@@ -152,7 +152,8 @@ class _ActNormativScreenState extends State<ActNormativScreen> {
   /// putut citi: îl cerem serviciului după număr și, dacă îl găsim cu text,
   /// îl redeschidem cu textul din Monitorul Oficial.
   Future<bool> _deschideCuTextulDinServiciu() async {
-    if (!mounted || _act.text.isNotEmpty || _act.numar.trim().isEmpty) return false;
+    if (!mounted || _act.numar.trim().isEmpty) return false;
+    if (_act.text.isNotEmpty) return _urmeazaCiot(_act.text);
     final an = RegExp(r'\b(19|20)\d{2}\b').allMatches(_act.publicatie).lastOrNull?.group(0);
     try {
       final p = await (widget.service ?? LegislatieService.instance).cauta(
@@ -167,20 +168,54 @@ class _ActNormativScreenState extends State<ActNormativScreen> {
           .where((a) => a.text.isNotEmpty && (id == null || idDinLink(a.linkHtml) == id))
           .firstOrNull;
       if (gasit == null || !mounted) return false;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => ActNormativScreen(
-            act: gasit,
-            articolInitial: widget.articolInitial,
-            service: widget.service,
-            formaService: widget.formaService,
-          ),
-        ),
-      );
+      if (await _urmeazaCiot(gasit.text)) return true;
+      if (!mounted) return false;
+      _deschideInLoc(gasit);
       return true;
     } catch (_) {
       return false;
     }
+  }
+
+  /// Textul e doar antetul actului comun („ORDIN nr. 1.517 din 3 noiembrie
+  /// 2026”): căutăm actul cu textul întreg și îl deschidem în locul fișei.
+  Future<bool> _urmeazaCiot(String text) async {
+    final c = ciotDinText(text);
+    if (c == null) return false;
+    try {
+      final p = await (widget.service ?? LegislatieService.instance).cauta(
+        CerereLegislatie(numar: c.numar, tip: c.tip, an: c.an),
+      );
+      final id = idDinLink(_act.linkHtml);
+      final candidati = p.acte
+          .where((a) => a.text.length > 300 && (id == null || idDinLink(a.linkHtml) != id))
+          .toList()
+        ..sort((x, y) => y.text.length.compareTo(x.text.length));
+      final propriu = _act.numar.replaceAll('.', '').trim();
+      // Actul comun are ambele numere în titlu („1.517/184/2026”).
+      final comun = candidati
+              .where((a) => a.titlu.replaceAll('.', '').contains(propriu))
+              .firstOrNull ??
+          candidati.firstOrNull;
+      if (comun == null || !mounted) return false;
+      _deschideInLoc(comun);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _deschideInLoc(ActNormativ act) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => ActNormativScreen(
+          act: act,
+          articolInitial: widget.articolInitial,
+          service: widget.service,
+          formaService: widget.formaService,
+        ),
+      ),
+    );
   }
 
   /// Forma la zi și starea actului, de pe pagina lui de pe portal.
